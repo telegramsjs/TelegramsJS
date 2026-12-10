@@ -2,7 +2,7 @@
   <h1>Telegramsjs</h1><br>
   <img src="https://raw.githubusercontent.com/Sempai-07/Telegramsjs/main/docs/avatar.png"><br>
 
-[![Bot API](https://img.shields.io/badge/Bot%20API-v.10.3-00aced.svg?style=flat-square&logo=telegram)](https://core.telegram.org/bots/api)
+[![Bot API](https://img.shields.io/badge/Bot%20API-v.10.5-00aced.svg?style=flat-square&logo=telegram)](https://core.telegram.org/bots/api)
 [![NPM Version](https://img.shields.io/npm/v/telegramsjs.svg?maxAge=3600)](https://www.npmjs.com/package/telegramsjs)
 [![NPM Downloads](https://img.shields.io/npm/dt/telegramsjs.svg?maxAge=3600)](https://www.npmjs.com/package/telegramsjs)
 
@@ -25,6 +25,16 @@ npm install telegramsjs
 yarn add telegramsjs
 ```
 
+Deno ([JSR](https://jsr.io/@telegramts/telegramsjs)):
+
+```bash
+deno add jsr:@telegramts/telegramsjs
+```
+
+```ts
+import { TelegramClient } from "jsr:@telegramts/telegramsjs";
+```
+
 ## Support the Project 💖
 
 > Support the developer with a cup of tea—after all, solo covers the package.  
@@ -34,7 +44,6 @@ yarn add telegramsjs
 
 - **[@telegram.ts/collection](https://github.com/telegramsjs/collection)**: Collection utilities for `TelegramsJS`.
 - **[@telegram.ts/types](https://github.com/telegramsjs/types)**: `TypeScript` types for Telegram API objects.
-- **[@telegram.ts/emoji](https://github.com/telegramsjs/emoji)**: Emoji utilities for `TelegramsJS`.
 - **[@telegram.ts/formatters](https://github.com/telegramsjs/formatters)**: Formatters for text and messages in `TelegramsJS`.
 
 ## Example usage
@@ -129,7 +138,7 @@ client.login();
 
 ## Documentation
 
-For more information and detailed documentation, please visit the [documentation](https://telegramsjs.vercel.app/).
+For more information and detailed documentation, please visit the [documentation](https://telegramsjs.dev/).
 
 ## Contributions
 

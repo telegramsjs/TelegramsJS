@@ -33,6 +33,7 @@ import {
   OwnedGifts,
   Story,
   BotAccessSettings,
+  UniqueGift,
 } from "../structures/index";
 import {
   ChatPermissions,
@@ -121,6 +122,12 @@ interface EventHandlers {
   callbackQuery: (
     query: import("../structures/CallbackQuery").CallbackQuery,
   ) => PossiblyAsync<void>;
+  widgetQuery: (
+    query: import("../structures/WidgetQuery").WidgetQuery,
+  ) => PossiblyAsync<void>;
+  sharedWidgetQuery: (
+    query: import("../structures/WidgetQuery").SharedWidgetQuery,
+  ) => PossiblyAsync<void>;
   shippingQuery: (
     query: import("../structures/ShippingQuery").ShippingQuery,
   ) => PossiblyAsync<void>;
@@ -184,6 +191,8 @@ type EventHandlerParameters =
   | import("../structures/InlineQuery").InlineQuery
   | import("../structures/ChosenInlineResult").ChosenInlineResult
   | import("../structures/CallbackQuery").CallbackQuery
+  | import("../structures/WidgetQuery").WidgetQuery
+  | import("../structures/WidgetQuery").SharedWidgetQuery
   | import("../structures/ShippingQuery").ShippingQuery
   | import("../structures/PreCheckoutQuery").PreCheckoutQuery
   | import("../structures/media/poll/Poll").Poll
@@ -325,7 +334,7 @@ class BaseClient extends EventEmitter {
     );
   }
 
-  /** A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a User object. */
+  /** A simple method for testing your bot's authentication token. Requires no parameters. Returns information about the bot in form of a BotFullInfo object. */
   async getMe(): Promise<MethodsLibReturnType["getMe"]> {
     return this.rest
       .request<MethodsApiReturnType["getMe"]>("getMe")
@@ -517,8 +526,7 @@ class BaseClient extends EventEmitter {
       );
   }
 
-  /** Use this method to send video messages. On success, the sent Message is returned.
-  As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long. */
+  /** Use this method to send a rounded square MPEG4 video of up to 1 minute long. On success, the sent Message is returned. */
   async sendVideoNote(
     params: MethodParameters["sendVideoNote"],
   ): Promise<MethodsLibReturnType["sendVideoNote"]> {
@@ -530,6 +538,35 @@ class BaseClient extends EventEmitter {
       .then(
         (res) =>
           new Message(this, res) as MethodsLibReturnType["sendVideoNote"],
+      );
+  }
+
+  /** Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  async sendWidget(
+    params: MethodParameters["sendWidget"],
+  ): Promise<MethodsLibReturnType["sendWidget"]> {
+    return this.rest
+      .request<MethodsApiReturnType["sendWidget"]>(
+        "sendWidget",
+        toSnakeCase(params),
+      )
+      .then(
+        (res) => new Message(this, res) as MethodsLibReturnType["sendWidget"],
+      );
+  }
+
+  /** Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  async sendSharedWidget(
+    params: MethodParameters["sendSharedWidget"],
+  ): Promise<MethodsLibReturnType["sendSharedWidget"]> {
+    return this.rest
+      .request<MethodsApiReturnType["sendSharedWidget"]>(
+        "sendSharedWidget",
+        toSnakeCase(params),
+      )
+      .then(
+        (res) =>
+          new Message(this, res) as MethodsLibReturnType["sendSharedWidget"],
       );
   }
 
@@ -1264,6 +1301,18 @@ class BaseClient extends EventEmitter {
       .then((res) => new OwnedGifts(this, res));
   }
 
+  /**
+   * Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
+   * @param name - Unique name of the gift
+   */
+  async getUniqueGift(
+    name: string,
+  ): Promise<MethodsLibReturnType["getUniqueGift"]> {
+    return this.rest
+      .request<MethodsApiReturnType["getUniqueGift"]>("getUniqueGift", { name })
+      .then((res) => new UniqueGift(this, res));
+  }
+
   /** Use this method to get information about the connection of the bot with a business account. Returns a BusinessConnection object on success. */
   async getBusinessConnection(
     businessConnectionId: string,
@@ -1308,6 +1357,17 @@ class BaseClient extends EventEmitter {
             (msg) => new Message(this, msg),
           ) as unknown as MethodsLibReturnType["getUserPersonalChatMessages"],
       );
+  }
+
+  /** Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns an Array of ChatShareThemeBackdrop objects. */
+  async getChatShareThemeBackdrops(): Promise<
+    MethodsLibReturnType["getChatShareThemeBackdrops"]
+  > {
+    return this.rest
+      .request<MethodsApiReturnType["getChatShareThemeBackdrops"]>(
+        "getChatShareThemeBackdrops",
+      )
+      .then((res) => res.backdrops);
   }
 
   /** Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success. */
@@ -1479,7 +1539,7 @@ class BaseClient extends EventEmitter {
     >("unpinAllGeneralForumTopicMessages", { chat_id: chatId });
   }
 
-  /** Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
+  /** Use this method to send answers to callback queries sent from inline keyboards or rich messages. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
 
   Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via @BotFather and accept the terms. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter. */
   async answerCallbackQuery(
@@ -1488,6 +1548,24 @@ class BaseClient extends EventEmitter {
     return this.rest.request<MethodsApiReturnType["answerCallbackQuery"]>(
       "answerCallbackQuery",
       toSnakeCase(params),
+    );
+  }
+
+  /**
+   * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
+   * @param widgetQueryId - Unique identifier for the query to be answered
+   * @param data - Data to be returned to the widget, 0-1024 bytes
+   */
+  async answerWidgetQuery(
+    widgetQueryId: string,
+    data?: string,
+  ): Promise<MethodsLibReturnType["answerWidgetQuery"]> {
+    return this.rest.request<MethodsApiReturnType["answerWidgetQuery"]>(
+      "answerWidgetQuery",
+      {
+        widget_query_id: widgetQueryId,
+        ...(data !== undefined && { data }),
+      },
     );
   }
 
@@ -1609,6 +1687,16 @@ class BaseClient extends EventEmitter {
     return this.rest.request<MethodsApiReturnType["setMyProfilePhoto"]>(
       "setMyProfilePhoto",
       { photo },
+    );
+  }
+
+  /** Use this method to change settings of the bot. Settings that aren't specified remain unchanged. Returns True on success. */
+  async setMySettings(
+    params: MethodParameters["setMySettings"],
+  ): Promise<MethodsLibReturnType["setMySettings"]> {
+    return this.rest.request<MethodsApiReturnType["setMySettings"]>(
+      "setMySettings",
+      toSnakeCase(params),
     );
   }
 
@@ -1905,6 +1993,26 @@ class BaseClient extends EventEmitter {
       );
   }
 
+  /** Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned. */
+  async editMessageWidgetData(
+    params: MethodParameters["editMessageWidgetData"],
+  ): Promise<MethodsLibReturnType["editMessageWidgetData"]> {
+    return this.rest.request<MethodsApiReturnType["editMessageWidgetData"]>(
+      "editMessageWidgetData",
+      toSnakeCase(params),
+    );
+  }
+
+  /** Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned. */
+  async editSharedWidgetData(
+    params: MethodParameters["editSharedWidgetData"],
+  ): Promise<MethodsLibReturnType["editSharedWidgetData"]> {
+    return this.rest.request<MethodsApiReturnType["editSharedWidgetData"]>(
+      "editSharedWidgetData",
+      toSnakeCase(params),
+    );
+  }
+
   /** Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
   async editMessageReplyMarkup(
     params: MethodParameters["editMessageReplyMarkup"],
@@ -2193,6 +2301,24 @@ class BaseClient extends EventEmitter {
     });
   }
 
+  /**
+   * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field totalCount of the Gift is omitted) and wasn't refunded. Returns True on success.
+   * @param businessConnectionId - Unique identifier of the business connection
+   * @param ownedGiftId - Unique identifier of the regular gift that should be deleted
+   */
+  async deleteBusinessAccountGift(
+    businessConnectionId: string,
+    ownedGiftId: string,
+  ): Promise<MethodsLibReturnType["deleteBusinessAccountGift"]> {
+    return this.rest.request<MethodsApiReturnType["deleteBusinessAccountGift"]>(
+      "deleteBusinessAccountGift",
+      {
+        business_connection_id: businessConnectionId,
+        owned_gift_id: ownedGiftId,
+      },
+    );
+  }
+
   /** Use this method to delete a sticker set that was created by the bot. Returns True on success. */
   async deleteStickerSet(
     name: string,
@@ -2203,7 +2329,7 @@ class BaseClient extends EventEmitter {
     );
   }
 
-  /** Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
+  /** Use this method to send answers to callback queries sent from inline keyboards or rich messages. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
 
   Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via @BotFather and accept the terms. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter. */
   async answerInlineQuery(
@@ -2290,14 +2416,20 @@ class BaseClient extends EventEmitter {
    * Verifies a user on behalf of the organization which is represented by the bot. Returns True on success.
    * @param userId - Unique identifier of the target user.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    */
   async verifyUser(
     userId: string | number,
     description?: string,
+    options: Omit<
+      MethodParameters["verifyUser"],
+      "userId" | "customDescription"
+    > = {},
   ): Promise<MethodsLibReturnType["verifyUser"]> {
     return this.rest.request<MethodsApiReturnType["verifyUser"]>("verifyUser", {
       user_id: userId,
       ...(description && { custom_description: description }),
+      ...toSnakeCase(options),
     });
   }
 
@@ -2305,14 +2437,20 @@ class BaseClient extends EventEmitter {
    * Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success.
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username).
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    */
   async verifyChat(
     chatId: string | number,
     description?: string,
+    options: Omit<
+      MethodParameters["verifyChat"],
+      "chatId" | "customDescription"
+    > = {},
   ): Promise<MethodsLibReturnType["verifyChat"]> {
     return this.rest.request<MethodsApiReturnType["verifyChat"]>("verifyChat", {
       chat_id: chatId,
       ...(description && { custom_description: description }),
+      ...toSnakeCase(options),
     });
   }
 

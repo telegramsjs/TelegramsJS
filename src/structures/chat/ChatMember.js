@@ -279,7 +279,7 @@ class ChatMember extends Base {
       throw new TelegramError(ErrorCodes.UserIdNotAvailable);
     }
 
-    return this.client.banChatMember({
+    return this.client.unbanChatMember({
       userId: this.id,
       chatId: this.chatId,
       ...(onlyIfBanned && { onlyIfBanned }),

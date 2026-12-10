@@ -420,6 +420,7 @@ export interface InputRichMessageMedia {
 - RichTextEmailAddress
 - RichTextPhoneNumber
 - RichTextBankCardNumber
+- RichTextTonAddress
 - RichTextMention
 - RichTextHashtag
 - RichTextCashtag
@@ -449,6 +450,7 @@ export type RichText =
   | RichTextEmailAddress
   | RichTextPhoneNumber
   | RichTextBankCardNumber
+  | RichTextTonAddress
   | RichTextMention
   | RichTextHashtag
   | RichTextCashtag
@@ -611,6 +613,15 @@ export interface RichTextBankCardNumber {
   bank_card_number: string;
 }
 
+/** An address in the TON blockchain. */
+export interface RichTextTonAddress {
+  /** Type of the rich text, always “ton_address” */
+  type: "ton_address";
+  /** Text of the address */
+  text: RichText;
+  /** The address */
+  address: string;
+}
 /** A mention by a username. */
 export interface RichTextMention {
   /** Type of the rich text, always “mention” */
@@ -857,12 +868,12 @@ export interface RichBlockBlockQuotation {
   credit?: RichText;
 }
 
-/** A block quotation, corresponding to the HTML tag \<blockquote> with custom attribute "collapsed". */
+/** A block quotation, corresponding to the HTML tag \<blockquote> with custom attribute "expandable". */
 export interface RichBlockExpandableBlockQuotation {
   /** Type of the block, always “expandable_blockquote” */
   type: "expandable_blockquote";
   /** Content of the block */
-  text: RichText;
+  blocks: RichBlock[];
   /** Credit of the block */
   credit?: RichText;
 }
@@ -1014,8 +1025,8 @@ export interface RichBlockMap {
   type: "map";
   /** Location of the center of the map */
   location: Location;
-  /** Map zoom level; 13-20 */
-  zoom: 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+  /** Map zoom level */
+  zoom: number;
   /** Expected width of the map */
   width: number;
   /** Expected height of the map */
@@ -1240,12 +1251,12 @@ export interface InputRichBlockBlockQuotation {
   credit?: RichText;
 }
 
-/** A block quotation, corresponding to the HTML tag \<blockquote> with custom attribute "collapsed". */
+/** A block quotation, corresponding to the HTML tag \<blockquote> with custom attribute "expandable". */
 export interface InputRichBlockExpandableBlockQuotation {
   /** Type of the block, always “expandable_blockquote” */
   type: "expandable_blockquote";
   /** Content of the block */
-  text: RichText;
+  blocks: InputRichBlock[];
   /** Credit of the block */
   credit?: RichText;
 }
@@ -1315,11 +1326,11 @@ export interface InputRichBlockMap {
   /** Location of the center of the map */
   location: Location;
   /** Map zoom level; 0-24 */
-  zoom: number;
+  zoom?: number;
   /** Map width; 0-10000 */
-  width: number;
+  width?: number;
   /** Map height; 0-10000 */
-  height: number;
+  height?: number;
   /** Caption of the block */
   caption?: RichBlockCaption;
 }

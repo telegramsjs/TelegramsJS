@@ -23,6 +23,10 @@ module.exports.PollAnswer = require("./PollAnswer").PollAnswer;
 module.exports.PreCheckoutQuery =
   require("./PreCheckoutQuery").PreCheckoutQuery;
 module.exports.ShippingQuery = require("./ShippingQuery").ShippingQuery;
+module.exports.WidgetQuery = require("./WidgetQuery").WidgetQuery;
+module.exports.SharedWidgetQuery = require("./WidgetQuery").SharedWidgetQuery;
+module.exports.Widget = require("./media/Widget").Widget;
+module.exports.TonWalletCard = require("./misc/TonWalletCard").TonWalletCard;
 module.exports.ChatBoost = require("./boost/ChatBoost").ChatBoost;
 module.exports.ChatBoostSource =
   require("./boost/ChatBoostSource").ChatBoostSource;

@@ -49,6 +49,8 @@ const Events = {
   InlineQuery: "inlineQuery",
   ChosenInlineResult: "chosenInlineResult",
   CallbackQuery: "callbackQuery",
+  WidgetQuery: "widgetQuery",
+  SharedWidgetQuery: "sharedWidgetQuery",
   ShippingQuery: "shippingQuery",
   PreCheckoutQuery: "preCheckoutQuery",
   Poll: "poll",
@@ -64,7 +66,7 @@ const Events = {
   RemovedChatBoost: "removedChatBoost",
   PurchasedPaidMedia: "purchasedPaidMedia",
   ManagedBotUpdated: "managedBotUpdated",
-  Subscription: "Subscription",
+  Subscription: "subscription",
   MessageGenerationStopped: "messageGenerationStopped",
 } as const;
 

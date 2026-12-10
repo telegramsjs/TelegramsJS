@@ -20,6 +20,7 @@ const { Sticker } = require("../media/Sticker");
 const { Video } = require("../media/video/Video");
 const { VideoNote } = require("../media/video/VideoNote");
 const { Voice } = require("../media/Voice");
+const { Widget } = require("../media/Widget");
 const { PaidMediaInfo } = require("../media/paid/PaidMediaInfo");
 const { LivePhoto } = require("../media/LivePhoto");
 const { SuccessfulPayment } = require("../invoice/SuccessfulPayment");
@@ -188,7 +189,7 @@ class Message extends Base {
 
     if ("caption" in data) {
       /**
-       * Caption for the animation, audio, document, photo, video or voice
+       * Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget
        * @type {string | undefined}
        */
       this.caption = data.caption;
@@ -363,7 +364,7 @@ class Message extends Base {
 
     if ("show_caption_above_media" in data) {
       /**
-       * True, if the caption must be shown above the message media
+       * True, if the caption must be shown above the message media or the widget
        * @type {true | undefined}
        */
       this.showAboveMedia = data.show_caption_above_media;
@@ -661,6 +662,7 @@ class Message extends Base {
        * @typedef {Object} WiteAccessAllowed
        * @property {boolean} [authorRequest] - True, if the access was granted after the user accepted an explicit request from a Web App sent by the method requestWriteAccess
        * @property {string} [appName] - Name of the Web App, if the access was granted when the Web App was launched from a link
+       * @property {import("../misc/user/User").User} [inviter] - The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link https://t.me/botinvite/<bot_username>
        * @property {boolean} [authorAttachmentMenu] - True, if the access was granted when the bot was added to the attachment or side menu
        */
 
@@ -676,13 +678,19 @@ class Message extends Base {
         writeAccessAllowed.appName = data.write_access_allowed.web_app_name;
       }
 
+      if ("inviter" in data.write_access_allowed) {
+        writeAccessAllowed.inviter = this.client.users._add(
+          data.write_access_allowed.inviter,
+        );
+      }
+
       if ("from_attachment_menu" in data.write_access_allowed) {
         writeAccessAllowed.authorAttachmentMenu =
           data.write_access_allowed.from_attachment_menu;
       }
 
       /**
-       * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess
+       * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
        * @type {WiteAccessAllowed | undefined}
        */
       this.writeAccessAllowed = writeAccessAllowed;
@@ -881,6 +889,14 @@ class Message extends Base {
       /** Service message: the price for paid messages has changed in the chat; The new number of Telegram Stars that must be paid by non-administrator users of the supergroup chat for each sent message */
       this.paidPriceStartCount =
         data.paid_message_price_changed.paid_message_star_count;
+    }
+
+    if ("paid_messages_waived" in data) {
+      /**
+       * Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars
+       * @type {{} | undefined}
+       */
+      this.paidMessagesWaived = {};
     }
 
     if ("direct_message_price_changed" in data) {
@@ -1114,6 +1130,29 @@ class Message extends Base {
       );
     }
 
+    if ("ton_wallet_transfer" in data) {
+      /**
+       * @typedef {Object} TonWalletTransfer
+       * @property {string} transactionId - Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet
+       * @property {string} peerAddress - Address of the transfer peer in the TON blockchain
+       * @property {string} amount - The amount of transferred cryptocurrency, in the smallest units of the cryptocurrency, as a decimal number; negative for outgoing transfers
+       * @property {string} [comment] - Comment added to the transfer; omitted if the comment is encrypted
+       */
+
+      /**
+       * Service message: a transfer with a TON wallet
+       * @type {TonWalletTransfer | undefined}
+       */
+      this.tonWalletTransfer = {
+        transactionId: data.ton_wallet_transfer.transaction_id,
+        peerAddress: data.ton_wallet_transfer.peer_address,
+        amount: data.ton_wallet_transfer.amount,
+        ...(data.ton_wallet_transfer.comment !== undefined && {
+          comment: data.ton_wallet_transfer.comment,
+        }),
+      };
+    }
+
     if ("animation" in data) {
       /**
        * Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set
@@ -1184,6 +1223,14 @@ class Message extends Base {
        * @type {Voice | undefined}
        */
       this.voice = new Voice(this.client, data.voice);
+    }
+
+    if ("widget" in data) {
+      /**
+       * Message is an HTML widget, information about the widget
+       * @type {Widget | undefined}
+       */
+      this.widget = new Widget(this.client, data.widget);
     }
 
     if ("sticker" in data) {
@@ -1585,6 +1632,24 @@ class Message extends Base {
       chatId: this.chat.id,
       messageId: this.id,
       ...options,
+    });
+  }
+
+  /**
+   * Use this method to edit data of the widget in this message. Public data of a shared widget can be changed at most once per second.
+   * @param {{ publicData?: string; chatData?: string }} data - New public data and/or new data of the widget, which is specific to the message; pass an empty string to remove the data. If omitted, then the data isn't changed.
+   * @returns {Promise<true>} - On success, True is returned.
+   */
+  editWidgetData({ publicData, chatData }) {
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    return this.client.editMessageWidgetData({
+      chatId: this.chat.id,
+      messageId: this.id,
+      ...(publicData !== undefined && { publicData }),
+      ...(chatData !== undefined && { chatData }),
     });
   }
 

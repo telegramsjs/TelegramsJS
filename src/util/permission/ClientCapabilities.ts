@@ -13,7 +13,9 @@ type ClientCapabilityString =
   | "topicsEnabled"
   | "userTopicCreation"
   | "manageBots"
-  | "joinRequestQueries";
+  | "joinRequestQueries"
+  | "inlineQueryLocation"
+  | "topicSidebar";
 
 /**
  * Interface representing the bot capability flags.
@@ -29,6 +31,8 @@ interface ClientCapabilityFlags {
   userTopicCreation?: boolean;
   manageBots?: boolean;
   joinRequestQueries?: boolean;
+  inlineQueryLocation?: boolean;
+  topicSidebar?: boolean;
 }
 
 /**
@@ -69,6 +73,8 @@ class ClientCapabilities extends PermissionManager<
     userTopicCreation: 8,
     manageBots: 9,
     joinRequestQueries: 10,
+    inlineQueryLocation: 11,
+    topicSidebar: 12,
   };
 }
 

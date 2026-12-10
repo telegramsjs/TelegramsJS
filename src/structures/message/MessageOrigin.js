@@ -614,7 +614,7 @@ class MessageOrigin extends Base {
   /**
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param {number} [sendDate] - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns {Promise<true>} - Returns True on success.
+   * @returns {Promise<true>} - Returns True on success.
    */
   approveSuggestedPost(sendDate) {
     if (!this.id) {

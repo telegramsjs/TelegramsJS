@@ -102,6 +102,7 @@ function applyToClass(structure) {
     "awaitReactions",
     "createMessageComponentCollector",
     "send",
+    "sendRich",
     "leave",
     "verify",
     "removeVerification",

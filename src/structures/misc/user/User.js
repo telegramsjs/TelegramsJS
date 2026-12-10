@@ -12,7 +12,7 @@ const { Base } = require("../../Base");
 class User extends Base {
   /**
    * @param {import("../../../client/TelegramClient").TelegramClient | import("../../../client/BaseClient").BaseClient} client - The client that instantiated this
-   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").UserFromGetMe} data - represents a Telegram user or bot
+   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").BotFullInfo} data - represents a Telegram user or bot
    */
   constructor(client, data) {
     super(client);
@@ -27,7 +27,7 @@ class User extends Base {
   }
 
   /**
-   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").UserFromGetMe} data - represents a Telegram user or bot
+   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").BotFullInfo} data - represents a Telegram user or bot
    * @override
    */
   _patch(data) {
@@ -62,13 +62,15 @@ class User extends Base {
      * True, if this user is a Telegram Premium user
      * @type {boolean}
      */
-    this.isPremium = Boolean(data.is_premium);
+    this.isPremium = "is_premium" in data && Boolean(data.is_premium);
 
     /**
      * True, if this user added the bot to the attachment menu
      * @type {boolean}
      */
-    this.inAttachmentMenu = Boolean(data.added_to_attachment_menu);
+    this.inAttachmentMenu =
+      "added_to_attachment_menu" in data &&
+      Boolean(data.added_to_attachment_menu);
 
     return data;
   }
@@ -219,6 +221,20 @@ class User extends Base {
   }
 
   /**
+   * Use this method to get a list of profile audios for a user.
+   * @param {number} [offset=0] - Sequential number of the first audio to be returned. By default, all audios are returned
+   * @param {number} [limit=100] - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
+   * @returns {Promise<import("./UserProfileAudios").UserProfileAudios>} - Returns a UserProfileAudios object.
+   */
+  fetchProfileAudios(offset = 0, limit = 100) {
+    return this.client.getUserProfileAudios({
+      userId: this.id,
+      limit,
+      offset,
+    });
+  }
+
+  /**
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param {number} [limit=10] - The maximum number of messages to return; 1-20
    * @returns {Promise<import("../../message/Message").Message[]>} - On success, an Array of Message objects is returned.
@@ -269,10 +285,11 @@ class User extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param {string} [description] - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param {Omit<MethodParameters["verifyUser"], "userId" | "customDescription">} [options={}] - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns {Promise<true>} - Returns True on success.
    */
-  verify(description) {
-    return this.client.verifyUser(this.id, description);
+  verify(description, options = {}) {
+    return this.client.verifyUser(this.id, description, options);
   }
 
   /**

@@ -14,6 +14,7 @@ import { ChosenInlineResult } from "../structures/ChosenInlineResult";
 import { MessageReactionUpdated } from "../structures/MessageReactionUpdated";
 import { MessageReactionCountUpdated } from "../structures/MessageReactionCountUpdated";
 import { CallbackQuery } from "../structures/CallbackQuery";
+import { WidgetQuery, SharedWidgetQuery } from "../structures/WidgetQuery";
 import { BusinessConnection } from "../structures/business/BusinessConnection";
 import { BusinessMessagesDeleted } from "../structures/business/BusinessMessagesDeleted";
 import { PaidMediaPurchased } from "../structures/PaidMediaPurchased";
@@ -32,6 +33,8 @@ type UpdateResult =
   | InlineQuery
   | ChosenInlineResult
   | CallbackQuery
+  | WidgetQuery
+  | SharedWidgetQuery
   | ShippingQuery
   | PreCheckoutQuery
   | Poll
@@ -119,6 +122,14 @@ class WorkerClient {
 
     if ("callback_query" in data && data.callback_query) {
       return this.onCallbackQuery(data.callback_query);
+    }
+
+    if ("widget_query" in data && data.widget_query) {
+      return this.onWidgetQuery(data.widget_query);
+    }
+
+    if ("shared_widget_query" in data && data.shared_widget_query) {
+      return this.onSharedWidgetQuery(data.shared_widget_query);
     }
 
     if ("shipping_query" in data && data.shipping_query) {
@@ -288,6 +299,28 @@ class WorkerClient {
     const callback = new CallbackQuery(this.client, data);
     this.client.emit(Events.CallbackQuery, callback);
     return callback;
+  }
+
+  /**
+   * Handles incoming queries from a widget in a message sent by the bot or via the bot.
+   * @param data - The widget query data.
+   */
+  onWidgetQuery(data: NonNullable<Update["widget_query"]>): WidgetQuery {
+    const query = new WidgetQuery(this.client, data);
+    this.client.emit(Events.WidgetQuery, query);
+    return query;
+  }
+
+  /**
+   * Handles incoming queries from a forwarded message with a shared widget.
+   * @param data - The shared widget query data.
+   */
+  onSharedWidgetQuery(
+    data: NonNullable<Update["shared_widget_query"]>,
+  ): SharedWidgetQuery {
+    const query = new SharedWidgetQuery(this.client, data);
+    this.client.emit(Events.SharedWidgetQuery, query);
+    return query;
   }
 
   /**

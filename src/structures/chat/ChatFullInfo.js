@@ -7,6 +7,8 @@ const { Audio } = require("../media/Audio");
 const { ReactionType } = require("../misc/ReactionType");
 const { UserRating } = require("../misc/user/UserRating");
 const { Message } = require("../message/Message");
+const { TonWalletCard } = require("../misc/TonWalletCard");
+const { UniqueGift } = require("../gift/UniqueGift");
 const { ChatPermissions } = require("../../util/permission/ChatPermissions");
 
 class ChatFullInfo extends Chat {
@@ -544,6 +546,47 @@ class ChatFullInfo extends Chat {
         id: data.community.id,
         name: data.community.name,
       };
+    }
+
+    if ("ton_wallet_card" in data && data.ton_wallet_card) {
+      /**
+       * For private chats, the TON wallet card of the user, which is shown on their profile page
+       * @type {TonWalletCard | undefined}
+       */
+      this.tonWalletCard = new TonWalletCard(this.client, data.ton_wallet_card);
+    }
+
+    if ("share_theme" in data && data.share_theme) {
+      /**
+       * @typedef {{ type: "emoji"; emojis: ({ type: "emoji"; emoji: string } | { type: "custom_emoji"; customEmojiId: string })[]; backgroundBackdropId?: number } | { type: "unique_gift"; gift: UniqueGift }} ChatShareTheme
+       */
+
+      const theme = data.share_theme;
+
+      /**
+       * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+       * @type {ChatShareTheme | undefined}
+       */
+      this.shareTheme =
+        theme.type === "unique_gift"
+          ? {
+              type: "unique_gift",
+              gift: new UniqueGift(this.client, theme.gift),
+            }
+          : {
+              type: "emoji",
+              emojis: theme.emojis.map((emoji) =>
+                emoji.type === "custom_emoji"
+                  ? {
+                      type: "custom_emoji",
+                      customEmojiId: emoji.custom_emoji_id,
+                    }
+                  : { type: "emoji", emoji: emoji.emoji },
+              ),
+              ...(theme.background_backdrop_id !== undefined && {
+                backgroundBackdropId: theme.background_backdrop_id,
+              }),
+            };
     }
 
     return data;

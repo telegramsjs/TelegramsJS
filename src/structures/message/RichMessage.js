@@ -490,7 +490,7 @@ class RichBlockButtons extends Base {
 class RichBlockExpandableBlockQuotation extends Base {
   /**
    * @param {import("../../client/TelegramClient").TelegramClient | import("../../client/BaseClient").BaseClient} client - The client that instantiated this
-   * @param {import("@telegram.ts/types").RichBlockExpandableBlockQuotation} data - Data about the "Thinking…" placeholder block
+   * @param {import("@telegram.ts/types").RichBlockExpandableBlockQuotation} data - Data about the expandable block quotation block
    */
   constructor(client, data) {
     super(client);
@@ -499,7 +499,7 @@ class RichBlockExpandableBlockQuotation extends Base {
     this.type = data.type;
 
     /** Content of the block */
-    this.text = data.text;
+    this.blocks = data.blocks.map((block) => resolveRichBlock(client, block));
 
     if ("credit" in data) {
       /** Credit of the block */
@@ -554,7 +554,9 @@ function resolveRichBlock(client, data) {
   const RichBlockClass = RichBlockTypes[type];
 
   if (typeof RichBlockClass !== "function") {
-    throw new TypeError(`Invalid rich block constructor for type: "${data.type}"`);
+    throw new TypeError(
+      `Invalid rich block constructor for type: "${data.type}"`,
+    );
   }
 
   // Each block class accepts its own narrowed block type, while the lookup
