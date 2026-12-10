@@ -6,6 +6,7 @@ const {
 
 /**
  * @typedef {import("../../../client/interfaces/Language").LanguageCode} LanguageCode
+ * @typedef {import("../../../types").MethodParameters} MethodParameters
  */
 
 class ClientUser extends User {
@@ -145,6 +146,15 @@ class ClientUser extends User {
    */
   setName(name, language) {
     return this.client.setMyName(name, language);
+  }
+
+  /**
+   * Use this method to change settings of the bot. Settings that aren't specified remain unchanged.
+   * @param {MethodParameters["setMySettings"]} settings - New settings of the bot
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  setSettings(settings) {
+    return this.client.setMySettings(settings);
   }
 
   /**

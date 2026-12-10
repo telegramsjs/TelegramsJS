@@ -392,6 +392,15 @@ class BusinessConnection extends Base {
   }
 
   /**
+   * Deletes a regular gift owned by the business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited and wasn't refunded.
+   * @param {string} ownedGiftId - Unique identifier of the regular gift that should be deleted.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  deleteGift(ownedGiftId) {
+    return this.client.deleteBusinessAccountGift(this.id, ownedGiftId);
+  }
+
+  /**
    * Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade is paid.
    * @param {string} ownedGiftId - Unique identifier of the regular gift that should be upgraded to a unique one.
    * @param {Omit<MethodParameters["upgradeGift"], "businessConnectionId" | "ownedGiftId">} [options={}] - out parameters.
@@ -438,10 +447,11 @@ class BusinessConnection extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param {string} [description] - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param {Omit<MethodParameters["verifyUser"], "userId" | "customDescription">} [options={}] - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns {Promise<true>} - Returns True on success.
    */
-  verify(description) {
-    return this.client.verifyUser(this.userChatId, description);
+  verify(description, options = {}) {
+    return this.client.verifyUser(this.userChatId, description, options);
   }
 
   /**

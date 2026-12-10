@@ -766,6 +766,16 @@ export declare class User extends Base {
     limit?: number,
   ): Promise<UserProfilePhotos>;
   /**
+   * Use this method to get a list of profile audios for a user.
+   * @param offset - Sequential number of the first audio to be returned. By default, all audios are returned
+   * @param limit - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
+   * @returns Returns a UserProfileAudios object.
+   */
+  fetchProfileAudios(
+    offset?: number,
+    limit?: number,
+  ): Promise<UserProfileAudios>;
+  /**
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param limit - The maximum number of messages to return; 1-20
    * @returns On success, an Array of Message objects is returned.
@@ -799,9 +809,16 @@ export declare class User extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
    */
-  verify(description?: string): Promise<true>;
+  verify(
+    description?: string,
+    options?: Omit<
+      MethodParameters["verifyUser"],
+      "userId" | "customDescription"
+    >,
+  ): Promise<true>;
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
@@ -3037,7 +3054,7 @@ export declare class MessageOrigin extends Base {
   /**
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns Returns True on success.
+   * @returns Returns True on success.
    */
   approveSuggestedPost(sendDate?: number): Promise<true>;
   /**
@@ -4698,6 +4715,16 @@ export declare class SharedUser extends Base {
     limit?: number,
   ): Promise<UserProfilePhotos>;
   /**
+   * Use this method to get a list of profile audios for a user.
+   * @param offset - Sequential number of the first audio to be returned. By default, all audios are returned
+   * @param limit - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
+   * @returns Returns a UserProfileAudios object.
+   */
+  fetchProfileAudios(
+    offset?: number,
+    limit?: number,
+  ): Promise<UserProfileAudios>;
+  /**
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param limit - The maximum number of messages to return; 1-20
    * @returns On success, an Array of Message objects is returned.
@@ -4731,9 +4758,16 @@ export declare class SharedUser extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
    */
-  verify(description?: string): Promise<true>;
+  verify(
+    description?: string,
+    options?: Omit<
+      MethodParameters["verifyUser"],
+      "userId" | "customDescription"
+    >,
+  ): Promise<true>;
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
@@ -4995,11 +5029,35 @@ export declare class ChatShared extends Base {
       >
   >;
   /**
+   * Send to the current message
+   * @param richMessage - The message to be sent
+   * @param options - out parameters
+   * @returns On success, the sent Message is returned.
+   */
+  sendRich(
+    richMessage: InputRichMessage,
+    options?: Omit<
+      MethodParameters["sendRichMessage"],
+      "richMessage" | "chatId"
+    >,
+  ): Promise<
+    Message & {
+      richMessage: RichMessage;
+    }
+  >;
+  /**
    * Verifies a chat on behalf of the organization which is represented by the bot.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
    */
-  verify(description?: string): Promise<true>;
+  verify(
+    description?: string,
+    options?: Omit<
+      MethodParameters["verifyChat"],
+      "chatId" | "customDescription"
+    >,
+  ): Promise<true>;
   /**
    * Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @returns Returns True on success.
@@ -5042,7 +5100,7 @@ export declare class ChatShared extends Base {
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param id - Unique identifier for the target direct messages chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns Returns True on success.
+   * @returns Returns True on success.
    */
   approveSuggestedPost(id: number | string, sendDate?: number): Promise<true>;
   /**
@@ -7233,7 +7291,7 @@ export declare class Message extends Base {
   /**
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns Returns True on success.
+   * @returns Returns True on success.
    */
   approveSuggestedPost(sendDate?: number): Promise<true>;
   /**
@@ -8491,9 +8549,16 @@ export declare class Chat extends Base {
   /**
    * Verifies a chat on behalf of the organization which is represented by the bot.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
    */
-  verify(description?: string): Promise<true>;
+  verify(
+    description?: string,
+    options?: Omit<
+      MethodParameters["verifyChat"],
+      "chatId" | "customDescription"
+    >,
+  ): Promise<true>;
   /**
    * Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @returns Returns True on success.
@@ -8545,7 +8610,7 @@ export declare class Chat extends Base {
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param id - Unique identifier for the target direct messages chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns {Promise<true>} - Returns True on success.
+   * @returns Returns True on success.
    */
   approveSuggestedPost(id: number | string, sendDate?: number): Promise<true>;
   /**
@@ -9342,6 +9407,32 @@ export declare class Chat extends Base {
       videoNote: VideoNote;
     }
   >;
+  /**
+   * Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded.
+   * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level
+   * @param options - out parameters
+   * @returns On success, the sent Message is returned.
+   */
+  sendWidget(
+    html: string,
+    options?: Omit<
+      MethodParameters["sendWidget"],
+      "html" | "chatId" | "messageThreadId"
+    >,
+  ): Promise<Message & { widget: Widget }>;
+  /**
+   * Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded.
+   * @param widgetId - Unique identifier of the shared widget created by the bot
+   * @param options - out parameters
+   * @returns On success, the sent Message is returned.
+   */
+  sendSharedWidget(
+    widgetId: string,
+    options?: Omit<
+      MethodParameters["sendSharedWidget"],
+      "widgetId" | "chatId" | "messageThreadId"
+    >,
+  ): Promise<Message & { widget: Widget & { id: string } }>;
   /**
    * Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type.
    * @param media - media
@@ -10403,6 +10494,12 @@ export declare class BusinessConnection extends Base {
    */
   convertGiftsToStars(ownedGiftId: string): Promise<true>;
   /**
+   * Deletes a regular gift owned by the business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited and wasn't refunded.
+   * @param ownedGiftId - Unique identifier of the regular gift that should be deleted.
+   * @returns Returns True on success.
+   */
+  deleteGift(ownedGiftId: string): Promise<true>;
+  /**
    * Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade is paid.
    * @param ownedGiftId - Unique identifier of the regular gift that should be upgraded to a unique one.
    * @param options - out parameters.
@@ -10438,9 +10535,16 @@ export declare class BusinessConnection extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
    */
-  verify(description?: string): Promise<true>;
+  verify(
+    description?: string,
+    options?: Omit<
+      MethodParameters["verifyUser"],
+      "userId" | "customDescription"
+    >,
+  ): Promise<true>;
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
@@ -11299,7 +11403,6 @@ export declare class BaseClient extends EventEmitter {
     chatJoinRequestQueryId: string,
     webAppURL: string,
   ): Promise<MethodsLibReturnType["sendChatJoinRequestWebApp"]>;
-  /** Use this method to decline a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success. */
   /** Use this method to decline a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success. */
   declineChatJoinRequest(
     chatId: number | string,
@@ -12346,6 +12449,12 @@ export declare class ClientUser extends User {
    * @returns Returns True on success.
    */
   setName(name?: string, language?: LanguageCode): Promise<true>;
+  /**
+   * Use this method to change settings of the bot. Settings that aren't specified remain unchanged.
+   * @param settings - New settings of the bot
+   * @returns Returns True on success.
+   */
+  setSettings(settings: MethodParameters["setMySettings"]): Promise<true>;
   /**
    * Use this method to get the current bot name for the given user language.
    * @param language - A two-letter ISO 639-1 language code or an empty string

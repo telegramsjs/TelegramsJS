@@ -207,6 +207,20 @@ class SharedUser extends Base {
   }
 
   /**
+   * Use this method to get a list of profile audios for a user.
+   * @param {number} [offset=0] - Sequential number of the first audio to be returned. By default, all audios are returned
+   * @param {number} [limit=100] - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
+   * @returns {Promise<import("./UserProfileAudios").UserProfileAudios>} - Returns a UserProfileAudios object.
+   */
+  fetchProfileAudios(offset = 0, limit = 100) {
+    return this.client.getUserProfileAudios({
+      userId: this.userId,
+      limit,
+      offset,
+    });
+  }
+
+  /**
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param {number} [limit=10] - The maximum number of messages to return; 1-20
    * @returns {Promise<import("../../message/Message").Message[]>} - On success, an Array of Message objects is returned.
@@ -257,10 +271,11 @@ class SharedUser extends Base {
   /**
    * Verifies a user on behalf of the organization which is represented by the bot.
    * @param {string} [description] - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param {Omit<MethodParameters["verifyUser"], "userId" | "customDescription">} [options={}] - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns {Promise<true>} - Returns True on success.
    */
-  verify(description) {
-    return this.client.verifyUser(this.userId, description);
+  verify(description, options = {}) {
+    return this.client.verifyUser(this.userId, description, options);
   }
 
   /**

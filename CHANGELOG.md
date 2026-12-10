@@ -19,6 +19,20 @@
 - **ExternalReplyInfo:** new field `widget`
 - **InputMessageContentBuilder:** new methods `widget()`, `sharedWidget()`
 - **ErrorCodes:** new code `WidgetNotShared`
+- **Chat:** new methods `sendWidget`, `sendSharedWidget`
+- **User / SharedUser:** new method `fetchProfileAudios`
+- **BusinessConnection:** new method `deleteGift`
+- **ClientUser:** new method `setSettings`
+- **User / SharedUser / Chat / BusinessConnection:** `verify` accepts `options` with `customDescriptionParseMode` and `customDescriptionEntities`
+
+## **Bug Fixes**
+
+- **Chat / ChatMember:** `unban` called `banChatMember` instead of `unbanChatMember`
+- **ChatShared:** add missing `sendRich` (copied from `Chat` like `send`); `verify` typings now accept `options`
+
+## **Typings**
+
+- Unify declaration style: inline nested types, single-line JSDoc comments
 
 ## **Breaking Changes**
 

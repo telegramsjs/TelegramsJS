@@ -292,10 +292,11 @@ class Chat extends Base {
   /**
    * Verifies a chat on behalf of the organization which is represented by the bot.
    * @param {string} [description] - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param {Omit<MethodParameters["verifyChat"], "chatId" | "customDescription">} [options={}] - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns {Promise<true>} - Returns True on success.
    */
-  verify(description) {
-    return this.client.verifyChat(this.id, description);
+  verify(description, options = {}) {
+    return this.client.verifyChat(this.id, description, options);
   }
 
   /**
@@ -327,7 +328,7 @@ class Chat extends Base {
    * @returns {Promise<true>} - Returns True on success.
    */
   unban(userId, onlyIfBanned) {
-    return this.client.banChatMember({
+    return this.client.unbanChatMember({
       userId,
       chatId: this.id,
       ...(onlyIfBanned && { onlyIfBanned }),
@@ -566,7 +567,7 @@ class Chat extends Base {
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param {number | string} id - Unique identifier for the target direct messages chat.
    * @param {number} [sendDate] - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
-   * @retutns {Promise<true>} - Returns True on success.
+   * @returns {Promise<true>} - Returns True on success.
    */
   approveSuggestedPost(id, sendDate) {
     return this.client.approveSuggestedPost({
@@ -965,6 +966,36 @@ class Chat extends Base {
   sendVideoNote(videoNote, options = {}) {
     return this.client.sendVideoNote({
       videoNote,
+      chatId: this.id,
+      ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
+      ...options,
+    });
+  }
+
+  /**
+   * Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded.
+   * @param {string} html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level
+   * @param {Omit<MethodParameters["sendWidget"], "html" | "chatId" | "messageThreadId">} [options={}] - out parameters
+   * @returns {Promise<import("../message/Message").Message & { widget: import("../media/Widget").Widget }>} - On success, the sent Message is returned.
+   */
+  sendWidget(html, options = {}) {
+    return this.client.sendWidget({
+      html,
+      chatId: this.id,
+      ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
+      ...options,
+    });
+  }
+
+  /**
+   * Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded.
+   * @param {string} widgetId - Unique identifier of the shared widget created by the bot
+   * @param {Omit<MethodParameters["sendSharedWidget"], "widgetId" | "chatId" | "messageThreadId">} [options={}] - out parameters
+   * @returns {Promise<import("../message/Message").Message & { widget: import("../media/Widget").Widget & { id: string } }>} - On success, the sent Message is returned.
+   */
+  sendSharedWidget(widgetId, options = {}) {
+    return this.client.sendSharedWidget({
+      widgetId,
       chatId: this.id,
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       ...options,
