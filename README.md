@@ -25,6 +25,16 @@ npm install telegramsjs
 yarn add telegramsjs
 ```
 
+Deno ([JSR](https://jsr.io/@telegramts/telegramsjs)):
+
+```bash
+deno add jsr:@telegramts/telegramsjs
+```
+
+```ts
+import { TelegramClient } from "jsr:@telegramts/telegramsjs";
+```
+
 ## Support the Project 💖
 
 > Support the developer with a cup of tea—after all, solo covers the package.  
@@ -34,7 +44,6 @@ yarn add telegramsjs
 
 - **[@telegram.ts/collection](https://github.com/telegramsjs/collection)**: Collection utilities for `TelegramsJS`.
 - **[@telegram.ts/types](https://github.com/telegramsjs/types)**: `TypeScript` types for Telegram API objects.
-- **[@telegram.ts/emoji](https://github.com/telegramsjs/emoji)**: Emoji utilities for `TelegramsJS`.
 - **[@telegram.ts/formatters](https://github.com/telegramsjs/formatters)**: Formatters for text and messages in `TelegramsJS`.
 
 ## Example usage

@@ -1,0 +1,17 @@
+{
+  "name": "@telegramts/telegramsjs",
+  "version": "4.16.0",
+  "license": "MIT",
+  "exports": "./mod.js",
+  "nodeModulesDir": "none",
+  "imports": {
+    "@telegram.ts/types": "npm:@telegram.ts/types@^1.34.0",
+    "@telegram.ts/collection": "npm:@telegram.ts/collection@^2.0.1",
+    "node-fetch": "npm:@types/node-fetch@^2.6.11",
+    "sandwich-stream": "npm:sandwich-stream@^2.0.2"
+  },
+  "unstable": ["sloppy-imports"],
+  "publish": {
+    "include": ["mod.js", "typings/**/*.d.ts", "README.md", "CHANGELOG.md", "LICENSE"]
+  }
+}
