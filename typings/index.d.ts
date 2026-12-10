@@ -94,9 +94,7 @@ import {
   InputRichMessage,
 } from "./telegram/index";
 
-/**
- * Type representing the string literals for chat permissions.
- */
+/** Type representing the string literals for chat permissions. */
 export type ChatPermissionString =
   | "isAnonymous"
   | "editTag"
@@ -119,9 +117,7 @@ export type ChatPermissionString =
   | "manageDirectMessages"
   | "welcomeMessages";
 
-/**
- * Interface representing the chat permission flags.
- */
+/** Interface representing the chat permission flags. */
 export interface ChatPermissionFlags {
   isAnonymous?: boolean;
   editTag?: boolean;
@@ -145,9 +141,7 @@ export interface ChatPermissionFlags {
   welcomeMessages?: boolean;
 }
 
-/**
- * Represents a set of chat permissions and provides methods to manage them.
- */
+/** Represents a set of chat permissions and provides methods to manage them. */
 export declare class ChatPermissions extends PermissionManager<
   ChatPermissionString,
   ChatPermissionFlags
@@ -163,15 +157,11 @@ export declare class ChatPermissions extends PermissionManager<
    * @returns `true` if the permission is valid, otherwise `false`.
    */
   static isValid(permission: string): boolean;
-  /**
-   * A mapping of chat permission strings to their numeric equivalents.
-   */
+  /** A mapping of chat permission strings to their numeric equivalents. */
   static Flags: Record<ChatPermissionString, number>;
 }
 
-/**
- * Type representing a value that can be resolved to chat permissions.
- */
+/** Type representing a value that can be resolved to chat permissions. */
 export type ChatPermissionResolvable =
   ChatPermissionString | ChatPermissionFlags | ChatPermissions;
 
@@ -204,9 +194,7 @@ export declare class MultipartStream extends SandwichStream {
   static isStream(stream: any): stream is Stream;
 }
 
-/**
- * Interface representing the configuration for an API request.
- */
+/** Interface representing the configuration for an API request. */
 export interface IApiConfig {
   method: string;
   compress: boolean;
@@ -215,21 +203,13 @@ export interface IApiConfig {
   agent?: RequestInit["agent"];
 }
 
-/**
- * A class for handling media data and preparing configuration for API requests.
- */
+/** A class for handling media data and preparing configuration for API requests. */
 export declare class MediaData {
-  /**
-   * Mapping of media type extensions.
-   */
+  /** Mapping of media type extensions. */
   readonly extensions: Record<string, string>;
-  /**
-   * Fields in the form data that should be JSON-encoded.
-   */
+  /** Fields in the form data that should be JSON-encoded. */
   readonly formDataJsonFields: string[];
-  /**
-   * Parameters that can contain media data.
-   */
+  /** Parameters that can contain media data. */
   readonly sourceParametersMedia: string[];
   /**
    * Checks if the given value is a media-related object.
@@ -313,9 +293,7 @@ export type IRestOptions = {
   enableRateLimit?: boolean;
 } & Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
 
-/**
- * Handles API requests to the Telegram Bot API.
- */
+/** Handles API requests to the Telegram Bot API. */
 export declare class Rest extends EventEmitter {
   readonly options?: IRestOptions;
   media: MediaData;
@@ -373,29 +351,17 @@ export declare class InputFile extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").File,
   );
-  /**
-   * The unique identifier for this file
-   */
+  /** The unique identifier for this file */
   id: string;
-  /**
-   * The unique identifier for this file, which is supposed to be consistent across different bots
-   */
+  /** The unique identifier for this file, which is supposed to be consistent across different bots */
   uniqueId: string;
-  /**
-   * The size of the file in bytes, if available
-   */
+  /** The size of the file in bytes, if available */
   size: number | null;
-  /**
-   * The path to the file on the Telegram server, if available
-   */
+  /** The path to the file on the Telegram server, if available */
   path: string | null;
-  /**
-   * Gets the URL to access the file on the Telegram server.
-   */
+  /** Gets the URL to access the file on the Telegram server. */
   get url(): string | null;
-  /**
-   * Fetch about the file
-   */
+  /** Fetch about the file */
   fetch(): Promise<InputFile>;
   /**
    * Downloads the file from the Telegram server.
@@ -482,9 +448,7 @@ export declare class UserProfileAudios extends Base {
   count: number;
   /** Requested profile audios */
   audios: Collection<string, Audio>;
-  /**
-   * Makes the class iterable, returning each `Audio` object.
-   */
+  /** Makes the class iterable, returning each `Audio` object. */
   [Symbol.iterator](): IterableIterator<Audio>;
 }
 
@@ -531,25 +495,15 @@ export declare class User extends Base {
   ):
     | import("@telegram.ts/types").User
     | import("@telegram.ts/types").UserFromGetMe;
-  /**
-   * User's or bot's last name
-   */
+  /** User's or bot's last name */
   lastName?: string;
-  /**
-   * User's or bot's username
-   */
+  /** User's or bot's username */
   username?: string;
-  /**
-   * IETF language tag of the user's language
-   */
+  /** IETF language tag of the user's language */
   language?: string;
-  /**
-   * True, if this user is a Telegram Premium user
-   */
+  /** True, if this user is a Telegram Premium user */
   isPremium?: boolean;
-  /**
-   * True, if this user added the bot to the attachment menu
-   */
+  /** True, if this user added the bot to the attachment menu */
   inAttachmentMenu?: boolean;
   /**
    * Fetches this user
@@ -864,9 +818,7 @@ export declare class User extends Base {
 export type Constructable<Entity> = new (...args: any[]) => Entity;
 
 export interface ICachedOptions<T> {
-  /**
-   * Optional maximum cache size. If not set, the cache is unlimited.
-   */
+  /** Optional maximum cache size. If not set, the cache is unlimited. */
   cacheSize?: number;
   /**
    * Optional filter function to determine if an item should be cached.
@@ -881,9 +833,7 @@ export interface IFetchOptions {
    * Defaults to `false`.
    */
   force?: boolean;
-  /**
-   * Whether to cache the fetched data. Defaults to `true`.
-   */
+  /** Whether to cache the fetched data. Defaults to `true`. */
   cache?: boolean;
   /**
    * Whether to retrieve complete, detailed information.
@@ -913,9 +863,7 @@ export declare class BaseManager<
     iterable: ApiObject[],
     options?: ICachedOptions<T>,
   );
-  /**
-   * The client that instantiated this
-   */
+  /** The client that instantiated this */
   get client(): TelegramClient | BaseClient;
   /**
    * Adds or updates an entry in the cache.
@@ -959,9 +907,7 @@ export declare class BaseManager<
   [Symbol.iterator](): IterableIterator<[string, T]>;
 }
 
-/**
- * Type representing the string literals for bot capabilities.
- */
+/** Type representing the string literals for bot capabilities. */
 export type ClientCapabilityString =
   | "joinGroups"
   | "readAllMessages"
@@ -976,9 +922,7 @@ export type ClientCapabilityString =
   | "inlineQueryLocation"
   | "topicSidebar";
 
-/**
- * Interface representing the bot capability flags.
- */
+/** Interface representing the bot capability flags. */
 export interface ClientCapabilityFlags {
   joinGroups?: boolean;
   readAllMessages?: boolean;
@@ -994,9 +938,7 @@ export interface ClientCapabilityFlags {
   topicSidebar?: boolean;
 }
 
-/**
- * Represents a set of bot capabilities and provides methods to manage them.
- */
+/** Represents a set of bot capabilities and provides methods to manage them. */
 export declare class ClientCapabilities extends PermissionManager<
   ClientCapabilityString,
   ClientCapabilityFlags
@@ -1012,21 +954,15 @@ export declare class ClientCapabilities extends PermissionManager<
    * @returns `true` if the capability is valid, otherwise `false`.
    */
   static isValid(capability: string): boolean;
-  /**
-   * A mapping of bot capability strings to their numeric equivalents.
-   */
+  /** A mapping of bot capability strings to their numeric equivalents. */
   static Flags: Record<ClientCapabilityString, number>;
 }
 
-/**
- * Type representing a value that can be resolved to bot capabilities.
- */
+/** Type representing a value that can be resolved to bot capabilities. */
 export type ClientCapabilityResolvable =
   ClientCapabilityString | ClientCapabilityFlags | ClientCapabilities;
 
-/**
- * Type representing the string literals for user permissions.
- */
+/** Type representing the string literals for user permissions. */
 export type UserPermissionString =
   | "manageChat"
   | "deleteMessages"
@@ -1047,9 +983,7 @@ export type UserPermissionString =
   | "manageDirectMessages"
   | "welcomeMessages";
 
-/**
- * Interface representing the user permission flags.
- */
+/** Interface representing the user permission flags. */
 export interface UserPermissionFlags {
   manageChat?: boolean;
   deleteMessages?: boolean;
@@ -1071,9 +1005,7 @@ export interface UserPermissionFlags {
   welcomeMessages?: boolean;
 }
 
-/**
- * Represents a set of user permissions and provides methods to manage them.
- */
+/** Represents a set of user permissions and provides methods to manage them. */
 export declare class UserPermissions extends PermissionManager<
   UserPermissionString,
   UserPermissionFlags
@@ -1089,21 +1021,15 @@ export declare class UserPermissions extends PermissionManager<
    * @returns `true` if the permission is valid, otherwise `false`.
    */
   static isValid(permission: string): boolean;
-  /**
-   * A mapping of user permission strings to their numeric equivalents.
-   */
+  /** A mapping of user permission strings to their numeric equivalents. */
   static Flags: Record<UserPermissionString, number>;
 }
 
-/**
- * Type representing a value that can be resolved to user permissions.
- */
+/** Type representing a value that can be resolved to user permissions. */
 export type UserPermissionResolvable =
   UserPermissionString | UserPermissionFlags | UserPermissions;
 
-/**
- * Type representing the string literals for user permissions.
- */
+/** Type representing the string literals for user permissions. */
 export type BusinessPermissionString =
   | "canReply"
   | "readMessages"
@@ -1121,9 +1047,7 @@ export type BusinessPermissionString =
   | "transferAndUpgradeGifts"
   | "transferStars"
   | "manageStories";
-/**
- * Interface representing the user permission flags.
- */
+/** Interface representing the user permission flags. */
 export interface BusinessPermissionFlags {
   canReply?: boolean;
   readMessages?: boolean;
@@ -1143,9 +1067,7 @@ export interface BusinessPermissionFlags {
   manageStories?: boolean;
 }
 
-/**
- * Represents a set of user permissions and provides methods to manage them.
- */
+/** Represents a set of user permissions and provides methods to manage them. */
 export declare class BusinessPermissions extends PermissionManager<
   BusinessPermissionString,
   BusinessPermissionFlags
@@ -1161,15 +1083,11 @@ export declare class BusinessPermissions extends PermissionManager<
    * @returns `true` if the permission is valid, otherwise `false`.
    */
   static isValid(permission: string): boolean;
-  /**
-   * A mapping of user permission strings to their numeric equivalents.
-   */
+  /** A mapping of user permission strings to their numeric equivalents. */
   static Flags: Record<BusinessPermissionString, number>;
 }
 
-/**
- * Type representing a value that can be resolved to user permissions.
- */
+/** Type representing a value that can be resolved to user permissions. */
 export type BusinessPermissionResolvable =
   BusinessPermissionString | BusinessPermissionFlags | BusinessPermissions;
 
@@ -1305,9 +1223,7 @@ export class InputChecklistBuilder {
     id: number,
     updates: Partial<Omit<InputChecklistTask, "id">>,
   ): this;
-  /**
-   * Clear all tasks
-   */
+  /** Clear all tasks */
   clearTasks(): this;
   /**
    * Set whether others can add tasks
@@ -1324,17 +1240,11 @@ export class InputChecklistBuilder {
    * @param id Task ID to find
    */
   getTask(id: number): InputChecklistTask | null;
-  /**
-   * Get all tasks
-   */
+  /** Get all tasks */
   getTasks(): readonly InputChecklistTask[];
-  /**
-   * Get task count
-   */
+  /** Get task count */
   getTaskCount(): number;
-  /**
-   * Create a deep clone of this builder
-   */
+  /** Create a deep clone of this builder */
   clone(): InputChecklistBuilder;
   /**
    * Merge tasks from another source
@@ -1376,9 +1286,7 @@ export class InputChecklistBuilder {
   ): InputChecklistTask;
 }
 
-/**
- * Interface representing the options for the collector.
- */
+/** Interface representing the options for the collector. */
 export interface ICollectorOptions<EventCtx, Collected> {
   dispose?: boolean;
   filter?: (
@@ -1391,9 +1299,7 @@ export interface ICollectorOptions<EventCtx, Collected> {
   time?: number;
 }
 
-/**
- * Interface representing the events for the collector.
- */
+/** Interface representing the events for the collector. */
 export interface ICollectorEvent<K, V> {
   /**
    * Triggered when a new item is collected. The `collect` function receives the
@@ -1439,26 +1345,16 @@ export interface ICollectorEvent<K, V> {
   ) => PossiblyAsync<void>;
 }
 
-/**
- * Abstract class representing a generic collector.
- */
+/** Abstract class representing a generic collector. */
 export declare abstract class Collector<K, V> extends EventEmitter {
   readonly options: ICollectorOptions<K, V>;
-  /**
-   * Indicates whether the collector has ended.
-   */
+  /** Indicates whether the collector has ended. */
   isEnded: boolean;
-  /**
-   * Filter function to determine if data should be collected.
-   */
+  /** Filter function to determine if data should be collected. */
   filter: Required<ICollectorOptions<K, V>>["filter"];
-  /**
-   * Collection of collected data.
-   */
+  /** Collection of collected data. */
   collected: Collection<K, V>;
-  /**
-   * Timestamp of the last collected item.
-   */
+  /** Timestamp of the last collected item. */
   lastCollectedTimestamp: Date | null;
   /**
    * Creates an instance of Collector.
@@ -1475,9 +1371,7 @@ export declare abstract class Collector<K, V> extends EventEmitter {
     event: T,
     listener: ICollectorEvent<K, V>[T],
   ): this;
-  /**
-   * Gets the timestamp of the last collected item.
-   */
+  /** Gets the timestamp of the last collected item. */
   get lastCollectedAt(): Date | null;
   /**
    * Handles the collection of a new item.
@@ -1489,9 +1383,7 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    * @param msg - The item to dispose.
    */
   handleDispose(msg: V): Promise<void>;
-  /**
-   * Returns a promise that resolves with the next collected item.
-   */
+  /** Returns a promise that resolves with the next collected item. */
   get next(): Promise<V>;
   /**
    * Stops the collector.
@@ -1508,13 +1400,9 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    * @returns True if the collector should end, false otherwise.
    */
   checkEnd(): boolean;
-  /**
-   * Async generator for iterating over collected items.
-   */
+  /** Async generator for iterating over collected items. */
   [Symbol.asyncIterator](): AsyncGenerator<[V, Collection<K, V>]>;
-  /**
-   * Gets the reason for ending the collector.
-   */
+  /** Gets the reason for ending the collector. */
   get endReason(): string | null;
   /**
    * Abstract method to collect an item.
@@ -1531,21 +1419,13 @@ export declare abstract class Collector<K, V> extends EventEmitter {
 }
 
 export type SearchResult = {
-  /**
-   * - The index of the entity.
-   */
+  /** The index of the entity. */
   index: number;
-  /**
-   * - The starting offset of the entity.
-   */
+  /** The starting offset of the entity. */
   offset: number;
-  /**
-   * - The length of the entity.
-   */
+  /** The length of the entity. */
   length: number;
-  /**
-   * - The text that matches the entity.
-   */
+  /** The text that matches the entity. */
   search: string;
 };
 
@@ -1561,9 +1441,7 @@ export declare class MessageEntities extends Base {
     searchText: string,
     entities: import("@telegram.ts/types").MessageEntity[],
   );
-  /**
-   * The text to search within.
-   */
+  /** The text to search within. */
   public readonly searchText: string;
   /**
    * Retrieves all mention entities from the message.
@@ -1761,9 +1639,7 @@ export declare class MessageEntities extends Base {
 }
 
 export declare class ReactionType {
-  /**
-   * @param data - Data about the describes the type of a reaction
-   */
+  /** @param data - Data about the describes the type of a reaction */
   constructor(
     data:
       | import("@telegram.ts/types").ReactionType
@@ -1865,16 +1741,12 @@ export declare class ReactionType {
   };
 }
 
-/**
- * Collector class for handling messages in a specific chat.
- */
+/** Collector class for handling messages in a specific chat. */
 export declare class MessageCollector extends Collector<string, Message> {
   readonly client: TelegramClient;
   readonly chat: Chat;
   readonly options: ICollectorOptions<string, Message>;
-  /**
-   * The number of received messages.
-   */
+  /** The number of received messages. */
   received: number;
   /**
    * Creates an instance of MessageCollector.
@@ -1906,9 +1778,7 @@ export declare class MessageCollector extends Collector<string, Message> {
   get endReason(): string | null;
 }
 
-/**
- * Interface for reaction event collector.
- */
+/** Interface for reaction event collector. */
 export interface IReactionEventCollector extends ICollectorEvent<
   string,
   MessageReactionUpdated
@@ -1927,9 +1797,7 @@ export interface IReactionEventCollector extends ICollectorEvent<
   create: (data: MessageReactionUpdated) => PossiblyAsync<void>;
 }
 
-/**
- * Collector class for handling message reactions in a specific chat.
- */
+/** Collector class for handling message reactions in a specific chat. */
 export declare class ReactionCollector extends Collector<
   string,
   MessageReactionUpdated
@@ -1937,13 +1805,9 @@ export declare class ReactionCollector extends Collector<
   readonly client: TelegramClient;
   readonly chat: Chat;
   readonly options: ICollectorOptions<string, MessageReactionUpdated>;
-  /**
-   * The number of received reactions.
-   */
+  /** The number of received reactions. */
   received: number;
-  /**
-   * Collection of users and their reactions.
-   */
+  /** Collection of users and their reactions. */
   users: Collection<string, MessageReactionUpdated[]>;
   /**
    * Creates an instance of ReactionCollector.
@@ -2034,17 +1898,11 @@ export declare class MessageReactionUpdated extends Base {
   );
   /** Unique identifier of the message inside the chat */
   id: string;
-  /**
-   * The chat containing the message the user reacted to
-   */
+  /** The chat containing the message the user reacted to */
   chat: Chat;
-  /**
-   * The user that changed the reaction, if the user isn't anonymous
-   */
+  /** The user that changed the reaction, if the user isn't anonymous */
   user?: User;
-  /**
-   * The chat on behalf of which the reaction was changed, if the user is anonymous
-   */
+  /** The chat on behalf of which the reaction was changed, if the user is anonymous */
   actorChat: Chat;
   /** Date of the change in Unix time */
   createdUnixTime: number;
@@ -2287,45 +2145,31 @@ export declare class MessageReactionUpdated extends Base {
     added: boolean;
     removed: boolean;
   };
-  /**
-   * Return the timestamp change, in milliseconds
-   */
+  /** Return the timestamp change, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date of the change
-   */
+  /** Date of the change */
   get createdAt(): Date;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -2337,9 +2181,7 @@ export declare class MessageReactionUpdated extends Base {
       string,
     ]
   >;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -2347,9 +2189,7 @@ export declare class MessageReactionUpdated extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /**
-   * @param options - inline keyboard collector options
-   */
+  /** @param options - inline keyboard collector options */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -2776,29 +2616,17 @@ export declare class MessageOrigin extends Base {
   override _patch(
     data: import("@telegram.ts/types").MessageOrigin,
   ): import("@telegram.ts/types").MessageOrigin;
-  /**
-   * Unique message identifier inside this chat. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent
-   */
+  /** Unique message identifier inside this chat. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent */
   id?: string;
-  /**
-   * User that sent the message originally
-   */
+  /** User that sent the message originally */
   senderUser?: User;
-  /**
-   * Name of the user that sent the message originally
-   */
+  /** Name of the user that sent the message originally */
   username?: string;
-  /**
-   * Chat that sent the message originally
-   */
+  /** Chat that sent the message originally */
   senderChat?: Chat;
-  /**
-   * Channel chat to which the message was originally sent
-   */
+  /** Channel chat to which the message was originally sent */
   chat?: Chat;
-  /**
-   * Signature of the original post author
-   */
+  /** Signature of the original post author */
   authorSignature?: string;
 
   isUser(): this is this & {
@@ -2819,37 +2647,27 @@ export declare class MessageOrigin extends Base {
     chat: Chat;
     authorSignature?: string;
   };
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -2861,9 +2679,7 @@ export declare class MessageOrigin extends Base {
       string,
     ]
   >;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -2871,9 +2687,7 @@ export declare class MessageOrigin extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /**
-   * @param options - inline keyboard collector options
-   */
+  /** @param options - inline keyboard collector options */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -3292,20 +3106,14 @@ export declare class MessageOrigin extends Base {
         location: Location;
       })
   >;
-  /**
-   * Return the timestamp message was sent originally, in milliseconds
-   */
+  /** Return the timestamp message was sent originally, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date the message was sent originally
-   */
+  /** Date the message was sent originally */
   get createdAt(): Date;
 }
 
 export declare class LinkPreviewOptions {
-  /**
-   * @param data - Data about the options used for link preview generation
-   */
+  /** @param data - Data about the options used for link preview generation */
   constructor(data: import("@telegram.ts/types").LinkPreviewOptions);
   /** True, if the link preview is disabled */
   disabled?: boolean;
@@ -3328,9 +3136,7 @@ export declare class LivePhoto extends InputFile {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").PhotoSize,
   );
-  /**
-   * Available sizes of the corresponding static photo
-   */
+  /** Available sizes of the corresponding static photo */
   photo?: Photo[];
   /** Video width as defined by the sender */
   width: number;
@@ -3338,9 +3144,7 @@ export declare class LivePhoto extends InputFile {
   height: number;
   /** Duration of the video in seconds as defined by the sender */
   duration: number;
-  /**
-   * MIME type of the file as defined by the sender
-   */
+  /** MIME type of the file as defined by the sender */
   mimeType?: string;
 }
 
@@ -3480,9 +3284,7 @@ export declare class Story extends Base {
   );
   /** Unique identifier for the story in the chat */
   id: number;
-  /**
-   * Chat that posted the story
-   */
+  /** Chat that posted the story */
   chat: Chat;
 }
 
@@ -3511,11 +3313,9 @@ export declare class Video extends InputFile {
   thumbnail?: Photo;
   /** MIME type of the file as defined by sender */
   mimeType?: string;
-  /** */
+  /** List of available qualities of the video */
   qualities?: Collection<string, VideoQuality>;
-  /**
-   * Date the video was sent. Timestamp in seconds from which the video will play in the message
-   */
+  /** Date the video was sent. Timestamp in seconds from which the video will play in the message */
   get createdAt(): Date | null;
 }
 
@@ -3569,9 +3369,7 @@ export declare class Voice extends InputFile {
 }
 
 export declare class Contact {
-  /**
-   * @param data - Data about the represents a phone contact
-   */
+  /** @param data - Data about the represents a phone contact */
   constructor(data: import("@telegram.ts/types").Contact);
   /** Contact's phone number */
   phoneNumber: string;
@@ -3586,9 +3384,7 @@ export declare class Contact {
 }
 
 export declare class Dice {
-  /**
-   * @param data - Data about the represents an animated emoji that displays a random value
-   */
+  /** @param data - Data about the represents an animated emoji that displays a random value */
   constructor(data: import("@telegram.ts/types").Dice);
   /** Emoji on which the dice throw animation is based */
   emoji: string;
@@ -3792,9 +3588,7 @@ export declare class Gifts {
    * @returns True if both objects are instances of Gifts and are equal based on key properties, otherwise false.
    */
   equals(other: Gifts): boolean;
-  /**
-   * Makes the class iterable, returning each `Gift` object.
-   */
+  /** Makes the class iterable, returning each `Gift` object. */
   [Symbol.iterator](): IterableIterator<Gift>;
 }
 
@@ -3837,13 +3631,9 @@ export class OwnedGiftRegular extends Base {
   convertStarCount?: number;
   /** Number of Telegram Stars that were paid by the sender for the ability to upgrade the gift */
   prepaidUpgradeStarCount?: number;
-  /**
-   * Return the timestamp message was sent, in milliseconds
-   */
+  /** Return the timestamp message was sent, in milliseconds */
   get senderTimestamp(): number;
-  /**
-   * Date the message was sent. It is always a positive number, representing a valid date
-   */
+  /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
 }
 
@@ -3879,9 +3669,7 @@ export class OwnedGiftUnique extends Base {
   gift: UniqueGift;
   /** Unique identifier of the gift for the bot; for gifts received on behalf of business accounts only */
   ownedGiftId?: string;
-  /**
-   * Sender of the gift if it is a known user
-   */
+  /** Sender of the gift if it is a known user */
   senderUser: User;
   /** Date the gift was sent in Unix time */
   senderUnixTime: number;
@@ -3893,21 +3681,13 @@ export class OwnedGiftUnique extends Base {
   transferStarCount?: number;
   /** Point in time (Unix timestamp) when the gift can be transferred. If it is in the past, then the gift can be transferred now */
   nextTransferUnixTime?: number;
-  /**
-   * Return the timestamp gift can be transferred. If it is in the past, then the gift can be transferred now
-   */
+  /** Return the timestamp gift can be transferred. If it is in the past, then the gift can be transferred now */
   get nextTransferTimestamp(): number | null;
-  /**
-   * Date the gift can be transferred. If it is in the past, then the gift can be transferred now
-   */
+  /** Date the gift can be transferred. If it is in the past, then the gift can be transferred now */
   get nextTransferAt(): null | Date;
-  /**
-   * Return the timestamp message was sent, in milliseconds
-   */
+  /** Return the timestamp message was sent, in milliseconds */
   get senderTimestamp(): number;
-  /**
-   * Date the message was sent. It is always a positive number, representing a valid date
-   */
+  /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
 }
 
@@ -3970,9 +3750,7 @@ export class UniqueGift extends Base {
     /** The number of unique gifts that receive this model for every 1000 gift upgrades. Always 0 for crafted gifts */
     rarityPerMille: number;
   };
-  /**
-   * The color scheme that can be used by the gift's owner for the chat's name, replies to messages and link previews
-   */
+  /** The color scheme that can be used by the gift's owner for the chat's name, replies to messages and link previews */
   colors?: {
     /** Custom emoji identifier of the unique gift's model */
     modelCustomEmojiId: string;
@@ -4033,13 +3811,9 @@ export class UniqueGiftInfo extends Base {
   nextTransferUnixTime?: number;
   /** True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone will be able to see them */
   isPrivate: boolean;
-  /**
-   * Return the timestamp gift can be transferred. If it is in the past, then the gift can be transferred now
-   */
+  /** Return the timestamp gift can be transferred. If it is in the past, then the gift can be transferred now */
   get nextTransferTimestamp(): number | null;
-  /**
-   * Date the gift can be transferred. If it is in the past, then the gift can be transferred now
-   */
+  /** Date the gift can be transferred. If it is in the past, then the gift can be transferred now */
   get nextTransferAt(): null | Date;
 }
 
@@ -4052,9 +3826,7 @@ export declare class Giveaway extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").Giveaway,
   );
-  /**
-   * The list of chats which the user must join to participate in the giveaway
-   */
+  /** The list of chats which the user must join to participate in the giveaway */
   chats: Collection<string, Chat>;
   /** Point in time (Unix timestamp) when winners of the giveaway will be selected */
   selectedUnixTime: number;
@@ -4072,13 +3844,9 @@ export declare class Giveaway extends Base {
   starCount?: number;
   /** The number of months the Telegram Premium subscription won from the giveaway will be active for; for Telegram Premium giveaways only */
   subscriptionMonthCount?: number;
-  /**
-   * Return the timestamp winners of the giveaway will be selected, in milliseconds
-   */
+  /** Return the timestamp winners of the giveaway will be selected, in milliseconds */
   get selectedTimestamp(): number;
-  /**
-   * Point in time when winners of the giveaway will be selected
-   */
+  /** Point in time when winners of the giveaway will be selected */
   get selectedAt(): Date;
   /**
    * Checks if this giveaway is equal to another giveaway.
@@ -4097,9 +3865,7 @@ export declare class GiveawayWinners extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").GiveawayWinners,
   );
-  /**
-   * The chat that created the giveaway
-   */
+  /** The chat that created the giveaway */
   chat: Chat;
   /** Identifier of the messsage with the giveaway in the chat */
   messageId: string;
@@ -4107,9 +3873,7 @@ export declare class GiveawayWinners extends Base {
   selectionUnixTime: number;
   /** Total number of winners in the giveaway */
   count: number;
-  /**
-   * List of up to 100 winners of the giveaway
-   */
+  /** List of up to 100 winners of the giveaway */
   winners: Collection<string, User>;
   /**
    * @param data - Data about the represents a message about the completion of a giveaway with public winners
@@ -4118,41 +3882,23 @@ export declare class GiveawayWinners extends Base {
   override _patch(
     data: import("@telegram.ts/types").GiveawayWinners,
   ): import("@telegram.ts/types").GiveawayWinners;
-  /**
-   * The number of other chats the user had to join in order to be eligible for the giveaway
-   */
+  /** The number of other chats the user had to join in order to be eligible for the giveaway */
   addChatCount?: number;
-  /**
-   * The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-   */
+  /** The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only */
   starCount?: number;
-  /**
-   * The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-   */
+  /** The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only */
   subscriptionMonthCount?: number;
-  /**
-   * Number of undistributed prizes
-   */
+  /** Number of undistributed prizes */
   unclaimedPrizeCount?: number;
-  /**
-   * True, if only users who had joined the chats after the giveaway started were eligible to win
-   */
+  /** True, if only users who had joined the chats after the giveaway started were eligible to win */
   onlyNewMembers?: boolean;
-  /**
-   * True, if the giveaway was canceled because the payment for it was refunded
-   */
+  /** True, if the giveaway was canceled because the payment for it was refunded */
   refunded?: true;
-  /**
-   * Description of additional giveaway prize
-   */
+  /** Description of additional giveaway prize */
   description?: string;
-  /**
-   * Return the timestamp winners of the giveaway were selected, in milliseconds
-   */
+  /** Return the timestamp winners of the giveaway were selected, in milliseconds */
   get selectionTimestamp(): number;
-  /**
-   * Point in time when winners of the giveaway were selected
-   */
+  /** Point in time when winners of the giveaway were selected */
   get selectionAt(): Date;
   /**
    * Checks if this giveaway winners object is equal to another giveaway winners object.
@@ -4160,9 +3906,7 @@ export declare class GiveawayWinners extends Base {
    * @returns True if both objects are instances of GiveawayWinners and are equal based on key properties, otherwise false.
    */
   equals(other: GiveawayWinners): boolean;
-  /**
-   * Makes the class iterable, returning each `User` object.
-   */
+  /** Makes the class iterable, returning each `User` object. */
   [Symbol.iterator](): IterableIterator<User>;
 }
 
@@ -4265,25 +4009,15 @@ export declare class PaidMedia extends Base {
   override _patch(
     data: import("@telegram.ts/types").PaidMedia,
   ): import("@telegram.ts/types").PaidMedia;
-  /**
-   * Media width as defined by the sender
-   */
+  /** Media width as defined by the sender */
   width?: number;
-  /**
-   * Media height as defined by the sender
-   */
+  /** Media height as defined by the sender */
   height?: number;
-  /**
-   * Duration of the media in seconds as defined by the sender
-   */
+  /** Duration of the media in seconds as defined by the sender */
   duration?: number;
-  /**
-   * The photo
-   */
+  /** The photo */
   photo?: Photo[];
-  /**
-   * The video
-   */
+  /** The video */
   video?: Video;
 
   isPreview(): this is this & {
@@ -4352,34 +4086,20 @@ export declare class Poll extends Base {
   override _patch(
     data: import("@telegram.ts/types").Poll,
   ): import("@telegram.ts/types").Poll;
-  /**
-   * Special entities that appear in the question. Currently, only custom emoji entities are allowed in poll questions
-   */
+  /** Special entities that appear in the question. Currently, only custom emoji entities are allowed in poll questions */
   questionEntities?: MessageEntities;
-  /**
-   * List of poll options
-   */
+  /** List of poll options */
   options?: {
-    /**
-     * - Option text, 1-100 characters
-     */
+    /** Option text, 1-100 characters */
     text: string;
-    /**
-     * - Media added to the poll option
-     */
+    /** Media added to the poll option */
     media?: PollMedia;
-    /**
-     * - Special entities that appear in the option text. Currently, only custom emoji entities are allowed in poll option texts
-     */
+    /** Special entities that appear in the option text. Currently, only custom emoji entities are allowed in poll option texts */
     entities: MessageEntities;
-    /**
-     * - Number of users that voted for this option
-     */
+    /** Number of users that voted for this option */
     voterCount: number;
   }[];
-  /**
-   * Array of 0-based identifiers of the correct answer options. Available only for polls in quiz mode which are closed or were sent (not forwarded) by the bot or to the private chat with the bot.
-   */
+  /** Array of 0-based identifiers of the correct answer options. Available only for polls in quiz mode which are closed or were sent (not forwarded) by the bot or to the private chat with the bot. */
   correctOptionIds?: number[];
   /** Description of the poll; for polls inside the Message object only */
   description?: string;
@@ -4389,34 +4109,20 @@ export declare class Poll extends Base {
   descriptionEntities?: MessageEntity[];
   /** A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll. */
   countryCodes?: string[];
-  /**
-   * Media added to the poll description; for polls inside the Message object only
-   */
+  /** Media added to the poll description; for polls inside the Message object only */
   media?: PollMedia;
-  /**
-   * Text that is shown when a user chooses an incorrect answer or taps on the lamp icon in a quiz-style poll, 0-200 characters
-   */
+  /** Text that is shown when a user chooses an incorrect answer or taps on the lamp icon in a quiz-style poll, 0-200 characters */
   explanation?: string;
-  /**
-   * Special entities like usernames, URLs, bot commands, etc. that appear in the explanation
-   */
+  /** Special entities like usernames, URLs, bot commands, etc. that appear in the explanation */
   explanationEntities?: MessageEntities;
-  /**
-   * Amount of time in seconds the poll will be active after creation
-   */
+  /** Amount of time in seconds the poll will be active after creation */
   openPeriod?: number;
-  /**
-   * Point in time (Unix timestamp) when the poll will be automatically closed
-   */
+  /** Point in time (Unix timestamp) when the poll will be automatically closed */
   closeUnixTime?: number;
 
-  /**
-   * Return the timestamp poll will be automatically closed, in milliseconds
-   */
+  /** Return the timestamp poll will be automatically closed, in milliseconds */
   get closeTimestamp(): number | null;
-  /**
-   * Point in time when the poll will be automatically closed
-   */
+  /** Point in time when the poll will be automatically closed */
   get closedAt(): Date | null;
   /**
    * Use this method to stop a poll which was sent by the bot. ONLY BOT POLL
@@ -4480,105 +4186,55 @@ export declare class ExternalReplyInfo extends Base {
   override _patch(
     data: import("@telegram.ts/types").ExternalReplyInfo,
   ): import("@telegram.ts/types").ExternalReplyInfo;
-  /**
-   * Chat the original message belongs to. Available only if the chat is a supergroup or a channel
-   */
+  /** Chat the original message belongs to. Available only if the chat is a supergroup or a channel */
   chat?: Chat;
-  /**
-   * Unique message identifier inside the original chat. Available only if the original chat is a supergroup or a channel
-   */
+  /** Unique message identifier inside the original chat. Available only if the original chat is a supergroup or a channel */
   messageId?: string;
-  /**
-   * Options used for link preview generation for the original message, if it is a text message
-   */
+  /** Options used for link preview generation for the original message, if it is a text message */
   linkPreviewOpts?: LinkPreviewOptions;
-  /**
-   * Message is an animation, information about the animation
-   */
+  /** Message is an animation, information about the animation */
   animation?: Animation;
-  /**
-   * Message is an audio file, information about the file
-   */
+  /** Message is an audio file, information about the file */
   audio?: Audio;
-  /**
-   * Message is a general file, information about the file
-   */
+  /** Message is a general file, information about the file */
   document?: Document;
-  /**
-   * Message is a live photo, information about the live photo
-   */
+  /** Message is a live photo, information about the live photo */
   livePhoto?: LivePhoto;
-  /**
-   * Message is a photo, available sizes of the photo
-   */
+  /** Message is a photo, available sizes of the photo */
   photo?: Photo[];
-  /**
-   * Message is a sticker, information about the sticker
-   */
+  /** Message is a sticker, information about the sticker */
   sticker?: Sticker;
-  /**
-   * Message is a forwarded story
-   */
+  /** Message is a forwarded story */
   story?: Story;
-  /**
-   * Message is a video, information about the video
-   */
+  /** Message is a video, information about the video */
   video?: Video;
-  /**
-   * Message is a video note, information about the video message
-   */
+  /** Message is a video note, information about the video message */
   videoNote?: VideoNote;
-  /**
-   * Message is a voice message, information about the file
-   */
+  /** Message is a voice message, information about the file */
   voice?: Voice;
-  /**
-   * Message is an HTML widget, information about the widget
-   */
+  /** Message is an HTML widget, information about the widget */
   widget?: Widget;
-  /**
-   * True, if the message media is covered by a spoiler animation
-   */
+  /** True, if the message media is covered by a spoiler animation */
   mediaSpoiler?: true;
-  /**
-   * Message is a shared contact, information about the contact
-   */
+  /** Message is a shared contact, information about the contact */
   contact?: Contact;
-  /**
-   * Message is a dice with random value
-   */
+  /** Message is a dice with random value */
   dice?: Dice;
-  /**
-   * Message is a game, information about the game.
-   */
+  /** Message is a game, information about the game. */
   game?: Game;
-  /**
-   * Message is a scheduled giveaway, information about the giveaway
-   */
+  /** Message is a scheduled giveaway, information about the giveaway */
   giveaway?: Giveaway;
-  /**
-   * A giveaway with public winners was completed
-   */
+  /** A giveaway with public winners was completed */
   giveawayWinners?: GiveawayWinners;
-  /**
-   * Message is an invoice for a payment, information about the invoice.
-   */
+  /** Message is an invoice for a payment, information about the invoice. */
   invoice?: Invoice;
-  /**
-   * Message is a shared location, information about the location
-   */
+  /** Message is a shared location, information about the location */
   location?: Location;
-  /**
-   * Message contains paid media; information about the paid media
-   */
+  /** Message contains paid media; information about the paid media */
   paidMedia?: PaidMediaInfo;
-  /**
-   * Message is a native poll, information about the poll
-   */
+  /** Message is a native poll, information about the poll */
   poll?: Poll;
-  /**
-   * Message is a venue, information about the venue
-   */
+  /** Message is a venue, information about the venue */
   venue?: Venue;
 }
 
@@ -4652,9 +4308,7 @@ export declare class Forum extends Base {
 }
 
 export declare class OrderInfo {
-  /**
-   * @param data - Data about the represents information about an order
-   */
+  /** @param data - Data about the represents information about an order */
   constructor(data: import("@telegram.ts/types").OrderInfo);
   /** User name */
   name?: string;
@@ -4662,33 +4316,19 @@ export declare class OrderInfo {
   phoneNumber?: string;
   /** User email */
   email?: string;
-  /**
-   * This object represents a shipping address
-   */
+  /** This object represents a shipping address */
   shippingAddress?: {
-    /**
-     * - Two-letter ISO 3166-1 alpha-2 country code
-     */
+    /** Two-letter ISO 3166-1 alpha-2 country code */
     countryCode: string;
-    /**
-     * - State, if applicable
-     */
+    /** State, if applicable */
     state: string;
-    /**
-     * - City
-     */
+    /** City */
     city: string;
-    /**
-     * - First line for the address
-     */
+    /** First line for the address */
     streetLine1: string;
-    /**
-     * - Second line for the address
-     */
+    /** Second line for the address */
     streetLine2: string;
-    /**
-     * - Address post code
-     */
+    /** Address post code */
     postCode: string;
   };
 }
@@ -4722,13 +4362,9 @@ export declare class SuccessfulPayment extends Base {
   telegramPaymentId: string;
   /** Provider payment identifier */
   providedPaymentId: string;
-  /**
-   * Return the timestamp subscription, in milliseconds
-   */
+  /** Return the timestamp subscription, in milliseconds */
   get subscriptionExpirationTimestamp(): null | number;
-  /**
-   * Date the subscription
-   */
+  /** Date the subscription */
   get editedAt(): null | Date;
   /**
    * Refunds a successful payment in Telegram Stars.
@@ -4793,21 +4429,13 @@ export declare class SharedUser extends Base {
   override _patch(
     data: import("@telegram.ts/types").SharedUser,
   ): import("@telegram.ts/types").SharedUser;
-  /**
-   * First name of the user, if the name was requested by the bot
-   */
+  /** First name of the user, if the name was requested by the bot */
   firstName?: string;
-  /**
-   * Last name of the user, if the name was requested by the bot
-   */
+  /** Last name of the user, if the name was requested by the bot */
   lastName?: string;
-  /**
-   * Username of the user, if the username was requested by the bot
-   */
+  /** Username of the user, if the username was requested by the bot */
   username?: string;
-  /**
-   * Available sizes of the chat photo, if the photo was requested by the bot
-   */
+  /** Available sizes of the chat photo, if the photo was requested by the bot */
   photo?: Photo[];
   /**
    * Fetches this user
@@ -5120,9 +4748,7 @@ export declare class SharedUser extends Base {
 }
 
 export class StarAmount {
-  /**
-   * @param data - Data about the describes an amount of Telegram Stars.
-   */
+  /** @param data - Data about the describes an amount of Telegram Stars. */
   constructor(data: import("@telegram.ts/types").StarAmount);
   /** Integer amount of Telegram Stars, rounded to 0; can be negative */
   amount: number;
@@ -5196,29 +4822,21 @@ export declare class ChatShared extends Base {
     member: ChatMember | string,
     checkAdmin?: boolean,
   ): Promise<UserPermissions | null>;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -5226,9 +4844,7 @@ export declare class ChatShared extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /**
-   * @param options - inline keyboard collector options
-   */
+  /** @param options - inline keyboard collector options */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -6376,13 +5992,9 @@ export declare class PassportFile extends InputFile {
   );
   /** Unix time when the file was uploaded */
   createdUnixTime: number;
-  /**
-   * Return the timestamp file was uploaded, in milliseconds
-   */
+  /** Return the timestamp file was uploaded, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date when the file was uploaded
-   */
+  /** Date when the file was uploaded */
   get createdAt(): Date;
 }
 
@@ -6419,33 +6031,19 @@ export declare class EncryptedPassportElement extends Base {
   override _patch(
     data: import("@telegram.ts/types").EncryptedPassportElement,
   ): import("@telegram.ts/types").EncryptedPassportElement;
-  /**
-   * Base64-encoded encrypted Telegram Passport element data provided by the user; available only for “personal_details”, “passport”, “driver_license”, “identity_card”, “internal_passport” and “address” types. Can be decrypted and verified using the accompanying EncryptedCredentials
-   */
+  /** Base64-encoded encrypted Telegram Passport element data provided by the user; available only for “personal_details”, “passport”, “driver_license”, “identity_card”, “internal_passport” and “address” types. Can be decrypted and verified using the accompanying EncryptedCredentials */
   data?: string;
-  /**
-   *  User's verified phone number; available only for type "phone_number"
-   */
+  /** User's verified phone number; available only for type "phone_number" */
   phoneNumber?: string;
-  /**
-   * User's verified email address; available only for type "email"
-   */
+  /** User's verified email address; available only for type "email" */
   email?: string;
-  /**
-   * Collection of encrypted files with documents provided by the user; This array is available only for types "utility_bill", "bank_statement", "rental_agreement", "passport_registration", and "temporary_registration". The files can be decrypted and verified using the accompanying EncryptedCredentials
-   */
+  /** Collection of encrypted files with documents provided by the user; This array is available only for types "utility_bill", "bank_statement", "rental_agreement", "passport_registration", and "temporary_registration". The files can be decrypted and verified using the accompanying EncryptedCredentials */
   files?: ReadonlyCollection<string, InputFile>;
-  /**
-   * Encrypted file with the front side of the document, provided by the user; This file is available only for types "passport", "driver_license", "identity_card", and "internal_passport". It can be decrypted and verified using the accompanying EncryptedCredentials
-   */
+  /** Encrypted file with the front side of the document, provided by the user; This file is available only for types "passport", "driver_license", "identity_card", and "internal_passport". It can be decrypted and verified using the accompanying EncryptedCredentials */
   frontSide?: PassportFile;
-  /**
-   * Encrypted file with the reverse side of the document, provided by the user; This file is available only for types "driver_license" and "identity_card". It can be decrypted and verified using the accompanying EncryptedCredentials
-   */
+  /** Encrypted file with the reverse side of the document, provided by the user; This file is available only for types "driver_license" and "identity_card". It can be decrypted and verified using the accompanying EncryptedCredentials */
   reverseSide?: PassportFile;
-  /**
-   * Encrypted file with the selfie of the user holding a document, provided by the user. This file is available if requested for types "passport", "driver_license", "identity_card", and "internal_passport". It can be decrypted and verified using the accompanying EncryptedCredentials
-   */
+  /** Encrypted file with the selfie of the user holding a document, provided by the user. This file is available if requested for types "passport", "driver_license", "identity_card", and "internal_passport". It can be decrypted and verified using the accompanying EncryptedCredentials */
   selfie?: PassportFile;
   /**
    * Collection of encrypted files with translated versions of documents provided by the user; This array is available only for types "passport", "driver_license", "identity_card", "internal_passport", "utility_bill", "bank_statement", "rental_agreement", "passport_registration", and "temporary_registration".
@@ -6484,29 +6082,17 @@ export class PassportData extends Base {
 }
 
 export declare class BackgroundFill {
-  /**
-   * @param data - Data about the describes the way a background is filled based on the selected colors
-   */
+  /** @param data - Data about the describes the way a background is filled based on the selected colors */
   constructor(data: import("@telegram.ts/types").BackgroundFill);
-  /**
-   * The color of the background fill in the RGB24 format
-   */
+  /** The color of the background fill in the RGB24 format */
   color?: number;
-  /**
-   * Top color of the gradient in the RGB24 format
-   */
+  /** Top color of the gradient in the RGB24 format */
   topColor?: number;
-  /**
-   * Bottom color of the gradient in the RGB24 format
-   */
+  /** Bottom color of the gradient in the RGB24 format */
   bottomColor?: number;
-  /**
-   * Clockwise rotation angle of the background fill in degrees; 0-359
-   */
+  /** Clockwise rotation angle of the background fill in degrees; 0-359 */
   rotationAngle?: number;
-  /**
-   * A list of the 3 or 4 base colors that are used to generate the freeform gradient in the RGB24 format
-   */
+  /** A list of the 3 or 4 base colors that are used to generate the freeform gradient in the RGB24 format */
   colors?: number[];
 
   isSolid(): this is this & {
@@ -6533,37 +6119,21 @@ export declare class BackgroundType {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").BackgroundType,
   );
-  /**
-   * The background fill
-   */
+  /** The background fill */
   fill?: BackgroundFill;
-  /**
-   * Dimming of the background in dark themes, as a percentage; 0-100
-   */
+  /** Dimming of the background in dark themes, as a percentage; 0-100 */
   darkDimming?: number;
-  /**
-   * Document with the wallpaper
-   */
+  /** Document with the wallpaper */
   document?: Document;
-  /**
-   * True, if the wallpaper is downscaled to fit in a 450x450 square and then box-blurred with radius 12
-   */
+  /** True, if the wallpaper is downscaled to fit in a 450x450 square and then box-blurred with radius 12 */
   blurred?: true;
-  /**
-   * True, if the background moves slightly when the device is tilted
-   */
+  /** True, if the background moves slightly when the device is tilted */
   moving?: true;
-  /**
-   * Intensity of the pattern when it is shown above the filled background; 0-100
-   */
+  /** Intensity of the pattern when it is shown above the filled background; 0-100 */
   intensity: number;
-  /**
-   * True, if the background fill must be applied only to the pattern itself. All other pixels are black in this case. For dark themes only
-   */
+  /** True, if the background fill must be applied only to the pattern itself. All other pixels are black in this case. For dark themes only */
   inverted?: true;
-  /**
-   * Name of the chat theme, which is usually an emoji
-   */
+  /** Name of the chat theme, which is usually an emoji */
   themeName?: string;
 
   isFill(): this is this & {
@@ -6641,21 +6211,13 @@ export declare class GiveawayCompleted {
 }
 
 export declare class VideoChatScheduled {
-  /**
-   * @param data - Data about the represents a service message about a video chat scheduled in the chat
-   */
+  /** @param data - Data about the represents a service message about a video chat scheduled in the chat */
   constructor(data: import("@telegram.ts/types").VideoChatScheduled);
-  /**
-   * Point in time (Unix timestamp) when the video chat is supposed to be started by a chat administrator
-   */
+  /** Point in time (Unix timestamp) when the video chat is supposed to be started by a chat administrator */
   startedUnixTime: number;
-  /**
-   * Return the timestamp video chat is supposed to be started by a chat administrator
-   */
+  /** Return the timestamp video chat is supposed to be started by a chat administrator */
   get startedTimestamp(): number;
-  /**
-   * Point in time when the video chat is supposed to be started by a chat administrator
-   */
+  /** Point in time when the video chat is supposed to be started by a chat administrator */
   get startedAt(): Date;
 }
 
@@ -6678,9 +6240,7 @@ export class Checklist extends Base {
   othersCanAddTasks?: true;
   /** True, if users other than the creator of the list can mark tasks as done or not done */
   othersCanMarkTasksAsDone?: true;
-  /**
-   * Get completed tasks
-   */
+  /** Get completed tasks */
   get completedTasks(): ReadonlyCollection<
     number,
     ChecklistTask & {
@@ -6690,9 +6250,7 @@ export class Checklist extends Base {
       completedByUser: User;
     }
   >;
-  /**
-   * Get pending tasks
-   */
+  /** Get pending tasks */
   get pendingTasks(): ReadonlyCollection<
     number,
     ChecklistTask & {
@@ -6702,17 +6260,11 @@ export class Checklist extends Base {
       completedByUser: undefined;
     }
   >;
-  /**
-   * Get total number of tasks
-   */
+  /** Get total number of tasks */
   get totalTasks(): number;
-  /**
-   * Get number of completed tasks
-   */
+  /** Get number of completed tasks */
   get completedTasksCount(): number;
-  /**
-   * Makes the class iterable, returning each check task list
-   */
+  /** Makes the class iterable, returning each check task list */
   [Symbol.iterator](): IterableIterator<ChecklistTask>;
 }
 
@@ -6731,27 +6283,17 @@ export class ChecklistTask extends Base {
   text: string;
   /** Special entities that appear in the task text */
   entities?: MessageEntities;
-  /**
-   * User that completed the task; omitted if the task wasn't completed by a user
-   */
+  /** User that completed the task; omitted if the task wasn't completed by a user */
   completedByUser?: User;
-  /**
-   * Chat that completed the task; omitted if the task wasn't completed by a chat
-   */
+  /** Chat that completed the task; omitted if the task wasn't completed by a chat */
   completedByChat?: Chat;
   /** Point in time (Unix timestamp) when the task was completed; 0 if the task wasn't completed */
   completionUnixTime?: number;
-  /**
-   * Return the timestamp task was completed, in milliseconds
-   */
+  /** Return the timestamp task was completed, in milliseconds */
   get completionTimestamp(): number | null;
-  /**
-   * Date the task was completed
-   */
+  /** Date the task was completed */
   get completedAt(): null | Date;
-  /**
-   * True if the task is completed
-   */
+  /** True if the task is completed */
   get isCompleted(): boolean;
 }
 
@@ -6764,19 +6306,13 @@ export class ChecklistTasksAdded extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ChecklistTasksAdded,
   );
-  /**
-   * Message containing the checklist to which the tasks were added
-   */
+  /** Message containing the checklist to which the tasks were added */
   checklistMessage?: Message;
   /** List of tasks added to the checklist */
   tasks: ChecklistTask[];
-  /**
-   * Get number of tasks added
-   */
+  /** Get number of tasks added */
   get addedTasksCount(): number;
-  /**
-   * Get task IDs that were added
-   */
+  /** Get task IDs that were added */
   get addedTaskIds(): number[];
   /**
    * Get task by ID
@@ -6788,17 +6324,11 @@ export class ChecklistTasksAdded extends Base {
    * @param completed - Whether to get completed or pending tasks
    */
   getTasksByStatus(completed: boolean): ChecklistTask[];
-  /**
-   * Get completed tasks from added tasks
-   */
+  /** Get completed tasks from added tasks */
   get completedTasks(): ChecklistTask[];
-  /**
-   * Get pending tasks from added tasks
-   */
+  /** Get pending tasks from added tasks */
   get pendingTasks(): ChecklistTask[];
-  /**
-   * Makes the class iterable, returning each check task list
-   */
+  /** Makes the class iterable, returning each check task list */
   [Symbol.iterator](): IterableIterator<ChecklistTask>;
 }
 
@@ -6811,29 +6341,19 @@ export class ChecklistTasksDone extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ChecklistTasksDone,
   );
-  /**
-   * Message containing the checklist whose tasks were marked as done or not done
-   */
+  /** Message containing the checklist whose tasks were marked as done or not done */
   checklistMessage?: Message;
   /** Identifiers of the tasks that were marked as done */
   markedAsDoneTaskIds?: number[];
   /** Identifiers of the tasks that were marked as not done */
   markedAsNotDoneTaskIds?: number[];
-  /**
-   * Get all affected task IDs
-   */
+  /** Get all affected task IDs */
   get allAffectedTaskIds(): number[];
-  /**
-   * Get total number of tasks affected
-   */
+  /** Get total number of tasks affected */
   get totalAffectedTasks(): number;
-  /**
-   * Get number of tasks marked as done
-   */
+  /** Get number of tasks marked as done */
   get doneTasksCount(): number;
-  /**
-   * Get number of tasks marked as not done
-   */
+  /** Get number of tasks marked as not done */
   get notDoneTasksCount(): number;
 }
 
@@ -6865,13 +6385,9 @@ export declare class VideoChatParticipantsInvited extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").VideoChatParticipantsInvited,
   );
-  /**
-   * New members that were invited to the video chat
-   */
+  /** New members that were invited to the video chat */
   users: Collection<string, User>;
-  /**
-   * Makes the class iterable, returning each `User` object.
-   */
+  /** Makes the class iterable, returning each `User` object. */
   [Symbol.iterator](): IterableIterator<User>;
 }
 
@@ -6886,13 +6402,9 @@ export declare class Message extends Base {
   );
   /** Unique message identifier inside this chat. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent */
   id: string;
-  /**
-   * Date the message was sent in Unix time. It is always a positive number, representing a valid date
-   */
+  /** Date the message was sent in Unix time. It is always a positive number, representing a valid date */
   createdUnixTime: number;
-  /**
-   * Date the message was last edited in Unix time
-   */
+  /** Date the message was last edited in Unix time */
   editedUnixTime?: number;
   /**
    * @param data - Data about the message
@@ -6901,514 +6413,274 @@ export declare class Message extends Base {
   override _patch(
     data: import("@telegram.ts/types").Message,
   ): import("@telegram.ts/types").Message;
-  /**
-   * Unique identifier of a message thread or forum topic to which the message belongs; for supergroups and private chats only
-   */
+  /** Unique identifier of a message thread or forum topic to which the message belongs; for supergroups and private chats only */
   threadId?: string;
-  /**
-   * Sender of the message; may be empty for messages sent to channels. For backward compatibility, if the message was sent on behalf of a chat, the field contains a fake sender user in non-channel chats
-   */
+  /** Sender of the message; may be empty for messages sent to channels. For backward compatibility, if the message was sent on behalf of a chat, the field contains a fake sender user in non-channel chats */
   author?: User;
-  /**
-   * Sender of the message when sent on behalf of a chat. For example, the supergroup itself for messages sent by its anonymous administrators or a linked channel for messages automatically forwarded to the channel's discussion group. For backward compatibility, if the message was sent on behalf of a chat, the field *from* contains a fake sender user in non-channel chats.
-   */
+  /** Sender of the message when sent on behalf of a chat. For example, the supergroup itself for messages sent by its anonymous administrators or a linked channel for messages automatically forwarded to the channel's discussion group. For backward compatibility, if the message was sent on behalf of a chat, the field *from* contains a fake sender user in non-channel chats. */
   chat?: Chat;
-  /**
-   * Member that were added to the message group or supergroup and information about them
-   */
+  /** Member that were added to the message group or supergroup and information about them */
   member?: ChatMember;
-  /**
-   * For ephemeral messages, the user who received the message
-   */
+  /** For ephemeral messages, the user who received the message */
   receiverUser?: User;
-  /**
-   * For ephemeral messages, identifier of the ephemeral message inside this chat. The identifier may be reused for another ephemeral message after the message is deleted or expires.
-   */
+  /** For ephemeral messages, identifier of the ephemeral message inside this chat. The identifier may be reused for another ephemeral message after the message is deleted or expires. */
   ephemeralMessageId?: number;
-  /**
-   * For text messages, the actual UTF-8 text of the message
-   */
+  /** For text messages, the actual UTF-8 text of the message */
   content?: string;
-  /**
-   * Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget
-   */
+  /** Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget */
   caption?: string;
-  /**
-   * For messages with a caption, special entities like usernames, URLs, bot commands, etc. that appear in the caption
-   */
+  /** For messages with a caption, special entities like usernames, URLs, bot commands, etc. that appear in the caption */
   captionEntities?: MessageEntities;
-  /**
-   * For text messages, special entities like usernames, URLs, bot commands, etc. that appear in the text
-   */
+  /** For text messages, special entities like usernames, URLs, bot commands, etc. that appear in the text */
   entities?: MessageEntities;
-  /**
-   * Message is a rich formatted message
-   */
+  /** Message is a rich formatted message */
   rich_message?: RichMessage;
-  /**
-   * If the sender of the message boosted the chat, the number of boosts added by the user
-   */
+  /** If the sender of the message boosted the chat, the number of boosts added by the user */
   senderBoostCount?: number;
-  /**
-   * The bot that actually sent the message on behalf of the business account. Available only for outgoing messages sent on behalf of the connected business account.
-   */
+  /** The bot that actually sent the message on behalf of the business account. Available only for outgoing messages sent on behalf of the connected business account. */
   senderBusinessBot?: User;
-  /**
-   * For messages in channels and replies to channel messages in supergroups, the tag of the message sender
-   */
+  /** For messages in channels and replies to channel messages in supergroups, the tag of the message sender */
   senderTag?: string;
-  /**
-   * Information about the original message for forwarded messages
-   */
+  /** Information about the original message for forwarded messages */
   forwardOrigin?: MessageOrigin;
-  /**
-   * True, if the message is a channel post that was automatically forwarded to the connected discussion group
-   */
+  /** True, if the message is a channel post that was automatically forwarded to the connected discussion group */
   automaticForward?: boolean;
-  /**
-   * For replies in the same chat and message thread, the original message. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply. If the message is a reply to an ephemeral message, then this field may be omitted.
-   */
+  /** For replies in the same chat and message thread, the original message. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply. If the message is a reply to an ephemeral message, then this field may be omitted. */
   originalMessage?: Message;
-  /**
-   * Identifier of the specific checklist task that is being replied to
-   */
+  /** Identifier of the specific checklist task that is being replied to */
   checklistTaskId?: number;
-  /**
-   * Persistent identifier of the specific poll option that is being replied to
-   */
+  /** Persistent identifier of the specific poll option that is being replied to */
   pollOptionId?: string;
-  /**
-   * True, if the message is a paid post. Note that such posts must not be deleted for 24 hours to receive the payment and can't be edited.
-   */
+  /** True, if the message is a paid post. Note that such posts must not be deleted for 24 hours to receive the payment and can't be edited. */
   isPaidPost?: true;
-  /**
-   * Information about the message that is being replied to, which may come from another chat or forum topic
-   */
+  /** Information about the message that is being replied to, which may come from another chat or forum topic */
   externalReply?: ExternalReplyInfo;
-  /**
-   * For replies that quote part of the original message, the quoted part of the message
-   */
+  /** For replies that quote part of the original message, the quoted part of the message */
   quote?: TextQuote;
-  /**
-   * For replies to a story, the original message
-   */
+  /** For replies to a story, the original message */
   story?: Story;
-  /**
-   * Bot through which the message was sent
-   */
+  /** Bot through which the message was sent */
   viaBot?: User;
-  /**
-   * For a message sent by a guest bot, this is the user whose original message triggered the bot's response.
-   */
+  /** For a message sent by a guest bot, this is the user whose original message triggered the bot's response. */
   guestBotCallerUser?: User;
-  /**
-   * For a message sent by a guest bot, this is the chat whose original message triggered the bot's response.
-   */
+  /** For a message sent by a guest bot, this is the chat whose original message triggered the bot's response. */
   guestBotCallerChat?: Chat;
-  /**
-   * True, if the message can't be forwarded
-   */
+  /** True, if the message can't be forwarded */
   protectedContent?: true;
-  /**
-   * True, if the caption must be shown above the message media or the widget
-   */
+  /** True, if the caption must be shown above the message media or the widget */
   showAboveMedia?: true;
-  /**
-   * True, if the message was sent by an implicit action, for example, as an away or a greeting business message, or as a scheduled message
-   */
+  /** True, if the message was sent by an implicit action, for example, as an away or a greeting business message, or as a scheduled message */
   authorOffline?: true;
-  /**
-   * Signature of the post author for messages in channels, or the custom title of an anonymous group administrator
-   */
+  /** Signature of the post author for messages in channels, or the custom title of an anonymous group administrator */
   authorSignature?: string;
-  /**
-   * Options used for link preview generation for the message, if it is a text message and link preview options were changed
-   */
+  /** Options used for link preview generation for the message, if it is a text message and link preview options were changed */
   linkPreviewOpts?: LinkPreviewOptions;
-  /**
-   * Unique identifier of the message effect added to the message
-   */
+  /** Unique identifier of the message effect added to the message */
   effectId?: string;
-  /**
-   * The number of Telegram Stars that were paid by the sender of the message to send it
-   */
+  /** The number of Telegram Stars that were paid by the sender of the message to send it */
   paidStarCount?: number;
-  /**
-   * Chat that sent the message originally
-   */
+  /** Chat that sent the message originally */
   senderChat?: Chat;
-  /**
-   * The unique identifier for the guest query. Use this identifier with the method answerGuestQuery to send a response message. If non-empty, the message belongs to the chat where the guest bot was summoned, which may not coincide with other existing bot chats sharing the same identifier.
-   */
+  /** The unique identifier for the guest query. Use this identifier with the method answerGuestQuery to send a response message. If non-empty, the message belongs to the chat where the guest bot was summoned, which may not coincide with other existing bot chats sharing the same identifier. */
   guestQueryId?: string;
-  /**
-   * Unique identifier of the business connection from which the message was received. If non-empty, the message belongs to a chat of the corresponding business account that is independent from any potential bot chat which might share the same identifier
-   */
+  /** Unique identifier of the business connection from which the message was received. If non-empty, the message belongs to a chat of the corresponding business account that is independent from any potential bot chat which might share the same identifier */
   businessId?: string;
-  /**
-   * If the message is sent to a forum topic
-   */
+  /** If the message is sent to a forum topic */
   forum?: Forum;
-  /**
-   * True, if the message is sent to a topic in a forum supergroup or a private chat with the bot
-   */
+  /** True, if the message is sent to a topic in a forum supergroup or a private chat with the bot */
   inTopic?: boolean;
-  /**
-   * Information about the direct messages chat topic that contains the message.
-   */
+  /** Information about the direct messages chat topic that contains the message. */
   directMessagesTopic?: {
-    /**
-     * Unique identifier of the topic.
-     */
+    /** Unique identifier of the topic. */
     id: number;
-    /**
-     * Information about the user that created the topic. Currently, it is always present.
-     */
+    /** Information about the user that created the topic. Currently, it is always present. */
     user: User;
   };
-  /**
-   * New members that were added to the group or supergroup and information about them (the bot itself may be one of these members)
-   */
+  /** New members that were added to the group or supergroup and information about them (the bot itself may be one of these members) */
   newChatMembers?: Collection<string, User>;
-  /**
-   * A member was removed from the group, information about them (this member may be the bot itself)
-   */
+  /** A member was removed from the group, information about them (this member may be the bot itself) */
   leftChatMember?: User;
-  /**
-   * A chat title was changed to this value
-   */
+  /** A chat title was changed to this value */
   newChatTitle?: string;
-  /**
-   * A chat photo was change to this value
-   */
+  /** A chat photo was change to this value */
   newChatPhoto?: Photo[];
-  /**
-   * Service message: the chat photo was deleted
-   */
+  /** Service message: the chat photo was deleted */
   deleteChatPhoto?: true;
-  /**
-   * Service message: the group has been created
-   */
+  /** Service message: the group has been created */
   groupChatCreated?: true;
-  /**
-   * Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup
-   */
+  /** Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup */
   supergroupChatCreated?: true;
-  /**
-   * Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel
-   */
+  /** Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel */
   channelChatCreated?: true;
-  /**
-   * User created a bot that will be managed by the current bot.
-   */
+  /** User created a bot that will be managed by the current bot. */
   managedBotCreated?: User;
-  /**
-   * Answer option was added to a poll
-   */
+  /** Answer option was added to a poll */
   pollOptionAdded?: {
-    /**
-     * - Message containing the poll to which the option was added. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-     */
+    /** Message containing the poll to which the option was added. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
     message?: Message;
-    /**
-     * - Unique identifier of the added option.
-     */
+    /** Unique identifier of the added option. */
     persistentId: string;
-    /**
-     * - Optional text
-     */
+    /** Optional text */
     text: string;
-    /**
-     * - Special entities that appear in the option_text.
-     */
+    /** Special entities that appear in the option_text. */
     entities?: MessageEntities;
   };
-  /**
-   * Answer option was deleted from a poll
-   */
+  /** Answer option was deleted from a poll */
   pollOptionDeleted?: {
-    /**
-     * - Message containing the poll from which the option was deleted. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-     */
+    /** Message containing the poll from which the option was deleted. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
     message?: Message;
-    /**
-     * - Unique identifier of the deleted option.
-     */
+    /** Unique identifier of the deleted option. */
     persistentId: string;
-    /**
-     * - Option text
-     */
+    /** Option text */
     text: string;
-    /**
-     * - Special entities that appear in the option_text.
-     */
+    /** Special entities that appear in the option_text. */
     entities?: MessageEntities;
   };
-  /**
-   * Service message: auto-delete timer settings changed in the chat
-   */
+  /** Service message: auto-delete timer settings changed in the chat */
   autoDelTimerChanged?: {
-    /**
-     * - New auto-delete time for messages in the chat; in seconds
-     */
+    /** New auto-delete time for messages in the chat; in seconds */
     autoDelTime: number;
   };
-  /**
-   * The supergroup has been migrated from a group with the specified identifier
-   */
+  /** The supergroup has been migrated from a group with the specified identifier */
   migrateFromChatId?: string;
-  /**
-   * Message is a service message about a successful payment, information about the payment.
-   */
+  /** Message is a service message about a successful payment, information about the payment. */
   successfulPayment?: SuccessfulPayment;
-  /**
-   * Message is a service message about a refunded payment, information about the payment.
-   */
+  /** Message is a service message about a refunded payment, information about the payment. */
   refundedPayment?: RefundedPayment;
-  /**
-   * Service message: users were shared with the bot
-   */
+  /** Service message: users were shared with the bot */
   usersShared?: UsersShared;
-  /**
-   * Service message: a chat was shared with the bot
-   */
+  /** Service message: a chat was shared with the bot */
   chatShared?: ChatShared;
-  /**
-   * The domain name of the website on which the user has logged in.
-   */
+  /** The domain name of the website on which the user has logged in. */
   connectedWebsite?: string;
-  /**
-   * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
-   */
+  /** Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot */
   writeAccessAllowed?: {
-    /**
-     * - True, if the access was granted after the user accepted an explicit request from a Web App sent by the method requestWriteAccess
-     */
+    /** True, if the access was granted after the user accepted an explicit request from a Web App sent by the method requestWriteAccess */
     authorRequest?: boolean;
-    /**
-     * - Name of the Web App, if the access was granted when the Web App was launched from a link
-     */
+    /** Name of the Web App, if the access was granted when the Web App was launched from a link */
     appName?: string;
-    /**
-     * - The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link https://t.me/botinvite/<bot_username>
-     */
+    /** The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link https://t.me/botinvite/<bot_username> */
     inviter?: User;
-    /**
-     * - True, if the access was granted when the bot was added to the attachment or side menu
-     */
+    /** True, if the access was granted when the bot was added to the attachment or side menu */
     authorAttachmentMenu?: boolean;
   };
-  /**
-   * Telegram Passport data
-   */
+  /** Telegram Passport data */
   passport?: PassportData;
-  /**
-   * Service message. A user in the chat triggered another user's proximity alert while sharing Live Location
-   */
+  /** Service message. A user in the chat triggered another user's proximity alert while sharing Live Location */
   proximityAlertTriggered?: {
-    /**
-     * - User that triggered the alert
-     */
+    /** User that triggered the alert */
     traveler: User;
-    /**
-     * - User that set the alert
-     */
+    /** User that set the alert */
     watcher: User;
-    /**
-     * - The distance between the users
-     */
+    /** The distance between the users */
     distance: number;
   };
-  /**
-   * Service message: user boosted the chat
-   */
+  /** Service message: user boosted the chat */
   boostAdded?: {
-    /**
-     * - Number of boosts added by the user
-     */
+    /** Number of boosts added by the user */
     count: number;
   };
-  /**
-   * Service message: chat background set
-   */
+  /** Service message: chat background set */
   chatBackgroundSet?: ChatBackground;
-  /**
-   * Service message: forum topic created
-   */
+  /** Service message: forum topic created */
   forumCreated?: ForumTopic;
-  /**
-   * Service message: forum topic edited
-   */
+  /** Service message: forum topic edited */
   forumEdited?: ForumTopic;
-  /**
-   * Service message: forum topic closed
-   */
+  /** Service message: forum topic closed */
   forumClosed?: true;
-  /**
-   * Service message: forum topic reopened
-   */
+  /** Service message: forum topic reopened */
   forumTopicReopened?: true;
-  /**
-   * Service message: the 'General' forum topic hidden
-   */
+  /** Service message: the 'General' forum topic hidden */
   generalForumHidden?: true;
-  /**
-   * Service message: the 'General' forum topic unhidden
-   */
+  /** Service message: the 'General' forum topic unhidden */
   generalForumUnhidden?: true;
-  /**
-   * Service message: a scheduled giveaway was created
-   */
+  /** Service message: a scheduled giveaway was created */
   giveawayCreated?: {
-    /**
-     * - The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-     */
+    /** The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only */
     starCount?: number;
   };
-  /**
-   * The message is a scheduled giveaway message
-   */
+  /** The message is a scheduled giveaway message */
   giveaway?: Giveaway;
-  /**
-   * A giveaway with public winners was completed
-   */
+  /** A giveaway with public winners was completed */
   giveawayWinners?: GiveawayWinners;
-  /**
-   * Service message: a giveaway without public winners was completed
-   */
+  /** Service message: a giveaway without public winners was completed */
   giveawayCompleted?: GiveawayCompleted;
-  /**
-   * Service message: a regular gift was sent or received
-   */
+  /** Service message: a regular gift was sent or received */
   gift?: GiftInfo;
-  /**
-   * Service message: upgrade of a gift was purchased after the gift was sent
-   */
+  /** Service message: upgrade of a gift was purchased after the gift was sent */
   giftUpgradeSent?: GiftInfo;
-  /**
-   * Service message: a unique gift was sent or received
-   */
+  /** Service message: a unique gift was sent or received */
   uniqueGift?: UniqueGiftInfo;
-  /**
-   * Service message: the price for paid messages has changed in the chat; The new number of Telegram Stars that must be paid by non-administrator users of the supergroup chat for each sent message
-   */
+  /** Service message: the price for paid messages has changed in the chat; The new number of Telegram Stars that must be paid by non-administrator users of the supergroup chat for each sent message */
   paidPriceStartCount?: number;
-  /**
-   * Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars
-   */
+  /** Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars */
   paidMessagesWaived?: {};
-  /**
-   * Service message: the price for paid messages in the corresponding direct messages chat of a channel has changed
-   */
+  /** Service message: the price for paid messages in the corresponding direct messages chat of a channel has changed */
   directMessagePriceChanged?: {
-    /**
-     * - True, if direct messages are enabled for the channel chat; false otherwise.
-     */
+    /** True, if direct messages are enabled for the channel chat; false otherwise. */
     messagesEnabled: boolean;
-    /**
-     * - The new number of Telegram Stars that must be paid by users for each direct message sent to the channel. Defaults to 0.
-     */
+    /** The new number of Telegram Stars that must be paid by users for each direct message sent to the channel. Defaults to 0. */
     messageStarCount?: number;
   };
-  /**
-   * Service message: video chat scheduled
-   */
+  /** Service message: video chat scheduled */
   videoChatScheduled?: VideoChatScheduled;
-  /**
-   * Service message: video chat started
-   */
+  /** Service message: video chat started */
   videoChatStarted?: true;
-  /**
-   * Service message: video chat ended
-   */
+  /** Service message: video chat ended */
   videoChatEnded?: {
-    /**
-     * - Video chat duration in seconds
-     */
+    /** Video chat duration in seconds */
     duration: number;
   };
-  /**
-   * Service message: new participants invited to a video chat
-   */
+  /** Service message: new participants invited to a video chat */
   videoChatParticiInvited?: VideoChatParticipantsInvited;
-  /**
-   * Service message: data sent by a Web App
-   */
+  /** Service message: data sent by a Web App */
   webApp?: {
-    /**
-     * - The data. Be aware that a bad client can send arbitrary data in this field
-     */
+    /** The data. Be aware that a bad client can send arbitrary data in this field */
     data: string;
-    /**
-     * - Text of the web_app keyboard button from which the Web App was opened. Be aware that a bad client can send arbitrary data in this field
-     */
+    /** Text of the web_app keyboard button from which the Web App was opened. Be aware that a bad client can send arbitrary data in this field */
     text: string;
   };
-  /**
-   * Message is a shared location, information about the location
-   */
+  /** Message is a shared location, information about the location */
   location?: Location;
-  /**
-   * Message contains paid media; information about the paid media
-   */
+  /** Message contains paid media; information about the paid media */
   paidMedia?: PaidMediaInfo;
   /** Service message: some tasks in a checklist were marked as done or not done */
   checklistTasksDone?: ChecklistTasksDone;
   /** Service message: tasks were added to a checklist */
   checklistTasksAdded?: ChecklistTasksAdded;
-  /**
-   * Service message: chat added to a Community
-   */
+  /** Service message: chat added to a Community */
   communityChatAdded: {
     /** Unique identifier for this community */
     id: number;
     /** Name of the community */
     title: string;
   };
-  /**
-   * Service message: chat removed from a Community
-   */
+  /** Service message: chat removed from a Community */
   communityChatRemoved?: {};
-  /**
-   * Service message: chat was joined by a user from a Community
-   */
+  /** Service message: chat was joined by a user from a Community */
   communityChatJoined: {
     /** Unique identifier for this community */
     id: number;
     /** Name of the community */
     title: string;
   };
-  /**
-   * Information about suggested post parameters if the message is a suggested post in a channel direct messages chat. If the message is an approved or declined suggested post, then it can't be edited.
-   */
+  /** Information about suggested post parameters if the message is a suggested post in a channel direct messages chat. If the message is an approved or declined suggested post, then it can't be edited. */
   suggestedPostInfo?: SuggestedPostInfo;
-  /**
-   * Service message: a suggested post was approved
-   */
+  /** Service message: a suggested post was approved */
   suggestedPostApproved?: SuggestedPostApproved;
-  /**
-   * Service message: approval of a suggested post has failed
-   */
+  /** Service message: approval of a suggested post has failed */
   suggestedPostApprovalFailed?: SuggestedPostApprovalFailed;
-  /**
-   * Service message: a suggested post was declined
-   */
+  /** Service message: a suggested post was declined */
   suggestedPostDeclined?: SuggestedPostDeclined;
-  /**
-   * Service message: payment for a suggested post was received
-   */
+  /** Service message: payment for a suggested post was received */
   suggestedPostPaid?: SuggestedPostPaid;
   /** Service message: chat owner has left */
   ownerLeft?: User;
   /** Service message: chat owner has changed */
   ownerChanged?: User;
-  /**
-   * Service message: payment for a suggested post was refunded
-   */
+  /** Service message: payment for a suggested post was refunded */
   suggestedPostRefunded?: SuggestedPostRefunded;
-  /**
-   * Service message: a transfer with a TON wallet
-   */
+  /** Service message: a transfer with a TON wallet */
   tonWalletTransfer?: {
     /** Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet */
     transactionId: string;
@@ -7419,65 +6691,35 @@ export declare class Message extends Base {
     /** Comment added to the transfer; omitted if the comment is encrypted */
     comment?: string;
   };
-  /**
-   * Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set
-   */
+  /** Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set */
   animation?: Animation;
-  /**
-   * Message is an audio file, information about the file
-   */
+  /** Message is an audio file, information about the file */
   audio?: Audio;
-  /**
-   * Message is a general file, information about the file
-   */
+  /** Message is a general file, information about the file */
   document?: Document;
-  /**
-   * Message is a photo, available sizes of the photo
-   */
+  /** Message is a photo, available sizes of the photo */
   photo?: Photo[];
-  /**
-   * Message is a video, information about the video
-   */
+  /** Message is a video, information about the video */
   video?: Video;
-  /**
-   * Message is a video note, information about the video message
-   */
+  /** Message is a video note, information about the video message */
   videoNote?: VideoNote;
-  /**
-   * Message is a voice message, information about the file
-   */
+  /** Message is a voice message, information about the file */
   voice?: Voice;
-  /**
-   * Message is an HTML widget, information about the widget
-   */
+  /** Message is an HTML widget, information about the widget */
   widget?: Widget;
-  /**
-   * Message is a sticker, information about the sticker
-   */
+  /** Message is a sticker, information about the sticker */
   sticker?: Sticker;
-  /**
-   * Message is a shared contact, information about the contact
-   */
+  /** Message is a shared contact, information about the contact */
   contact?: Contact;
-  /**
-   * Message is a native poll, information about the poll
-   */
+  /** Message is a native poll, information about the poll */
   poll?: Poll;
-  /**
-   * Message is a checklist
-   */
+  /** Message is a checklist */
   checklist?: Checklist;
-  /**
-   * Message is a venue, information about the venue
-   */
+  /** Message is a venue, information about the venue */
   venue?: Venue;
-  /**
-   * Message is a game, information about the game.
-   */
+  /** Message is a game, information about the game. */
   game?: Game;
-  /**
-   * Message is a dice with random value
-   */
+  /** Message is a dice with random value */
   dice?: Dice;
 
   /** Checking if the message has been edited */
@@ -7491,53 +6733,35 @@ export declare class Message extends Base {
    * @remarks The check will only be valid on December 1, 2024.
    */
   isPendingVideoMessage(): boolean;
-  /**
-   * Return the timestamp message was sent, in milliseconds
-   */
+  /** Return the timestamp message was sent, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date the message was sent. It is always a positive number, representing a valid date
-   */
+  /** Date the message was sent. It is always a positive number, representing a valid date */
   get createdAt(): Date;
-  /**
-   * Return the timestamp message was last edited, in milliseconds
-   */
+  /** Return the timestamp message was last edited, in milliseconds */
   get editedTimestamp(): Date | null;
-  /**
-   * Date the message was last edited
-   */
+  /** Date the message was last edited */
   get editedAt(): Date | null;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -7549,9 +6773,7 @@ export declare class Message extends Base {
       string,
     ]
   >;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -7559,9 +6781,7 @@ export declare class Message extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /**
-   * @param options - inline keyboard collector options
-   */
+  /** @param options - inline keyboard collector options */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -8592,7 +7812,7 @@ declare class RichBlockExpandableBlockQuotation extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").RichBlockExpandableBlockQuotation,
   );
-  /** Type of the block, always "“expandable_blockquote”" */
+  /** Type of the block, always "expandable_blockquote" */
   type: "expandable_blockquote";
   /** Content of the block */
   blocks: RichMessage["blocks"];
@@ -8655,9 +7875,7 @@ export declare class Widget extends Base {
   publicData?: string;
   /** Data of the widget, which is specific to the message */
   chatData?: string;
-  /**
-   * Checks if the widget is shared
-   */
+  /** Checks if the widget is shared */
   isShared(): this is this & { id: string };
   /**
    * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second.
@@ -8666,53 +7884,6 @@ export declare class Widget extends Base {
    * @returns On success, True is returned.
    */
   editSharedData(publicData: string, cacheTime?: number): Promise<true>;
-}
-
-/** Describes the position of a rectangle area on a story media or a TON wallet card. */
-export interface AreaPosition {
-  /** The abscissa of the area's center, as a percentage of the media or the card width */
-  xPercentage: number;
-  /** The ordinate of the area's center, as a percentage of the media or the card height */
-  yPercentage: number;
-  /** The width of the area's rectangle, as a percentage of the media or the card width */
-  widthPercentage: number;
-  /** The height of the area's rectangle, as a percentage of the media or the card height */
-  heightPercentage: number;
-  /** The clockwise rotation angle of the rectangle, in degrees; 0-360 */
-  rotationAngle: number;
-  /** The radius of the rectangle corner rounding, as a percentage of the media or the card width */
-  cornerRadiusPercentage: number;
-}
-
-/** This object represents an NFT in the TON blockchain. */
-export interface TonNft {
-  /** Address of the NFT */
-  address: string;
-  /** Address of the collection to which the NFT belongs; omitted if unknown */
-  collectionAddress?: string;
-  /** Index of the NFT among all NFTs from the collection as a decimal number */
-  index: string;
-  /** Name of the NFT */
-  name: string;
-  /** Description of the NFT */
-  description: string;
-  /** Attributes of the NFT */
-  attributes?: {
-    /** Trait type of the attribute */
-    traitType: string;
-    /** Value of the attribute */
-    value: string;
-  }[];
-  /** The unique gift corresponding to the NFT */
-  gift?: UniqueGift;
-}
-
-/** This object describes a sticker on a TON wallet card. */
-export interface TonWalletCardSticker {
-  /** Position of the sticker on the card */
-  position: AreaPosition;
-  /** The NFT shown as the sticker */
-  nft: TonNft;
 }
 
 export declare class TonWalletCard extends Base {
@@ -8729,67 +7900,48 @@ export declare class TonWalletCard extends Base {
   /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
   amount: string;
   /** Stickers placed on the card */
-  stickers: TonWalletCardSticker[];
+  stickers: {
+    /** Position of the sticker on the card */
+    position: {
+      /** The abscissa of the area's center, as a percentage of the card width */
+      xPercentage: number;
+      /** The ordinate of the area's center, as a percentage of the card height */
+      yPercentage: number;
+      /** The width of the area's rectangle, as a percentage of the card width */
+      widthPercentage: number;
+      /** The height of the area's rectangle, as a percentage of the card height */
+      heightPercentage: number;
+      /** The clockwise rotation angle of the rectangle, in degrees; 0-360 */
+      rotationAngle: number;
+      /** The radius of the rectangle corner rounding, as a percentage of the card width */
+      cornerRadiusPercentage: number;
+    };
+    /** The NFT shown as the sticker */
+    nft: {
+      /** Address of the NFT */
+      address: string;
+      /** Address of the collection to which the NFT belongs; omitted if unknown */
+      collectionAddress?: string;
+      /** Index of the NFT among all NFTs from the collection as a decimal number */
+      index: string;
+      /** Name of the NFT */
+      name: string;
+      /** Description of the NFT */
+      description: string;
+      /** Attributes of the NFT */
+      attributes?: {
+        /** Trait type of the attribute */
+        traitType: string;
+        /** Value of the attribute */
+        value: string;
+      }[];
+      /** The unique gift corresponding to the NFT */
+      gift?: UniqueGift;
+    };
+  }[];
   /** Address of the NFT of one of the stickers, whose colors must be used for the card background; omitted if the default background must be used */
   backgroundNftAddress?: string;
 }
-
-/** This object describes the theme of the screen for sharing a link to a user or a chat. */
-export type ChatShareTheme =
-  | {
-      /** Type of the theme, always “emoji” */
-      type: "emoji";
-      /** The emoji; 0-6 regular or custom emoji */
-      emojis: (
-        | { type: "emoji"; emoji: string }
-        | { type: "custom_emoji"; customEmojiId: string }
-      )[];
-      /** Identifier of the backdrop used as the background; omitted if the default background is used. Use getChatShareThemeBackdrops to get details about the backdrop. */
-      backgroundBackdropId?: number;
-    }
-  | {
-      /** Type of the theme, always “unique_gift” */
-      type: "unique_gift";
-      /** The gift */
-      gift: UniqueGift;
-    };
-
-/** This object describes a TON wallet of the user, which is used in a query from a widget. */
-export interface WidgetQueryWallet {
-  /** Address of the wallet */
-  address: string;
-  /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
-  amount: string;
-  /** Hex-encoded public key of the wallet; omitted if unknown */
-  publicKey?: string;
-  /** Base64-encoded serialized StateInit of the wallet contract; omitted if and only if publicKey is omitted */
-  stateInit?: string;
-}
-
-/** This object describes the type of a query from a widget. */
-export type WidgetQueryType =
-  | {
-      /** The query contains data for the bot */
-      type: "data";
-      /** TON wallet card of the user who sent the query, if it was sent to the bot along with the query */
-      walletCard?: TonWalletCard;
-    }
-  | {
-      /** The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot. */
-      type: "sign_data";
-      /** The wallet that signed the data */
-      wallet: WidgetQueryWallet;
-      /** JSON-serialized signed data */
-      signData: string;
-    }
-  | {
-      /** The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query */
-      type: "sent_transaction";
-      /** The wallet from which the transaction was sent */
-      wallet: WidgetQueryWallet;
-      /** Value of msg_hash of the transaction */
-      msgHash: string;
-    };
 
 export declare class SharedWidgetQuery extends Base {
   /**
@@ -8807,7 +7959,47 @@ export declare class SharedWidgetQuery extends Base {
   /** Sender */
   author: User;
   /** Type of the query */
-  type: WidgetQueryType;
+  type:
+    | {
+        /** Type of the query, always "data". The query contains data for the bot */
+        type: "data";
+        /** TON wallet card of the user who sent the query, if it was sent to the bot along with the query */
+        walletCard?: TonWalletCard;
+      }
+    | {
+        /** Type of the query, always "sign_data". The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot */
+        type: "sign_data";
+        /** The wallet that signed the data */
+        wallet: {
+          /** Address of the wallet */
+          address: string;
+          /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
+          amount: string;
+          /** Hex-encoded public key of the wallet; omitted if unknown */
+          publicKey?: string;
+          /** Base64-encoded serialized StateInit of the wallet contract; omitted if and only if publicKey is omitted */
+          stateInit?: string;
+        };
+        /** JSON-serialized signed data */
+        signData: string;
+      }
+    | {
+        /** Type of the query, always "sent_transaction". The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query */
+        type: "sent_transaction";
+        /** The wallet from which the transaction was sent */
+        wallet: {
+          /** Address of the wallet */
+          address: string;
+          /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
+          amount: string;
+          /** Hex-encoded public key of the wallet; omitted if unknown */
+          publicKey?: string;
+          /** Base64-encoded serialized StateInit of the wallet contract; omitted if and only if publicKey is omitted */
+          stateInit?: string;
+        };
+        /** Value of msg_hash of the transaction */
+        msgHash: string;
+      };
   /** Data of the query, 1-64 bytes */
   data: string;
   /** Unique identifier of the shared widget, which sent the query */
@@ -8906,18 +8098,14 @@ export declare class CallbackQuery extends Base {
   showAlert(text: string, url?: string, cacheTime?: number): Promise<true>;
 }
 
-/**
- * Collector class for handling inline keyboard callback queries.
- */
+/** Collector class for handling inline keyboard callback queries. */
 export declare class InlineKeyboardCollector extends Collector<
   string,
   CallbackQuery
 > {
   readonly client: TelegramClient;
   readonly options: ICollectorOptions<string, CallbackQuery>;
-  /**
-   * The number of received callback queries.
-   */
+  /** The number of received callback queries. */
   received: number;
   /**
    * Creates an instance of InlineKeyboardCollector.
@@ -8948,9 +8136,7 @@ export declare class InlineKeyboardCollector extends Collector<
 }
 
 export declare class ChatAdministratorRights {
-  /**
-   * @param data - Data about the rights of administrator in a chat
-   */
+  /** @param data - Data about the rights of administrator in a chat */
   constructor(data: import("@telegram.ts/types").ChatAdministratorRights);
   /** True, if the user's presence in the chat is hidden */
   anonymous: boolean;
@@ -8967,53 +8153,31 @@ export declare class ChatInviteLink extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ChatInviteLink,
   );
-  /**
-   * The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with "...".
-   */
+  /** The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with "...". */
   link: string;
-  /**
-   * Creator of the link
-   */
+  /** Creator of the link */
   creator: User;
-  /**
-   * True, if users joining the chat via the link need to be approved by chat administrators
-   */
+  /** True, if users joining the chat via the link need to be approved by chat administrators */
   createsRequest: boolean;
-  /**
-   * True, if the link is primary
-   */
+  /** True, if the link is primary */
   primary: boolean;
-  /**
-   * True, if the link is revoked
-   */
+  /** True, if the link is revoked */
   revoked: boolean;
-  /**
-   * Invite link name
-   */
+  /** Invite link name */
   name?: string;
-  /**
-   * Point in time (Unix timestamp) when the link will expire or has been expired
-   */
+  /** Point in time (Unix timestamp) when the link will expire or has been expired */
   expiredUnixTime?: number;
-  /**
-   * The maximum number of users that can be members of the chat simultaneously after joining the chat via this invite link; 1-99999
-   */
+  /** The maximum number of users that can be members of the chat simultaneously after joining the chat via this invite link; 1-99999 */
   limit?: number;
-  /**
-   * Number of pending join requests created using this link
-   */
+  /** Number of pending join requests created using this link */
   requestsCount?: number;
   /** The number of seconds the subscription will be active for before the next payment */
   subscriptionPeriod?: number;
   /** The amount of Telegram Stars a user must pay initially and after each subsequent subscription period to be a member of the chat using the link */
   subscriptionPrice?: number;
-  /**
-   * Return the timestamp link will expire or has been expired, in milliseconds
-   */
+  /** Return the timestamp link will expire or has been expired, in milliseconds */
   get expiredTimestamp(): number | null;
-  /**
-   * Point in time when the link will expire or has been expired
-   */
+  /** Point in time when the link will expire or has been expired */
   get expiredAt(): Date | null;
 }
 
@@ -9044,37 +8208,21 @@ export declare class Chat extends Base {
     threadId?: string;
     inTopic?: boolean;
   };
-  /**
-   * Title, for supergroups, channels and group chats
-   */
+  /** Title, for supergroups, channels and group chats */
   title?: string;
-  /**
-   * Username, for private chats, supergroups and channels if available
-   */
+  /** Username, for private chats, supergroups and channels if available */
   username?: string;
-  /**
-   * First name of the other party in a private chat
-   */
+  /** First name of the other party in a private chat */
   firstName?: string;
-  /**
-   * Last name of the other party in a private chat
-   */
+  /** Last name of the other party in a private chat */
   lastName?: string;
-  /**
-   * True, if the supergroup chat is a forum (has topics enabled)
-   */
+  /** True, if the supergroup chat is a forum (has topics enabled) */
   forum?: boolean;
-  /**
-   * Unique identifier of a message thread or forum topic to which the message belongs; for supergroups and private chats only
-   */
+  /** Unique identifier of a message thread or forum topic to which the message belongs; for supergroups and private chats only */
   threadId?: string;
-  /**
-   * True, if the message is sent to a topic in a forum supergroup or a private chat with the bot
-   */
+  /** True, if the message is sent to a topic in a forum supergroup or a private chat with the bot */
   inTopic?: boolean;
-  /**
-   * True, if the chat is the direct messages chat of a channel
-   */
+  /** True, if the chat is the direct messages chat of a channel */
   isDirectMessages: boolean;
 
   isChannel(): this is this & {
@@ -9151,29 +8299,21 @@ export declare class Chat extends Base {
     member: ChatMember | string,
     checkAdmin?: boolean,
   ): Promise<UserPermissions | null>;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /**
-   * @param options - message collector options
-   */
+  /** @param options - message collector options */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /**
-   * @param options - reaction collector options
-   */
+  /** @param options - reaction collector options */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -9181,9 +8321,7 @@ export declare class Chat extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /**
-   * @param options - inline keyboard collector options
-   */
+  /** @param options - inline keyboard collector options */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -10631,45 +9769,25 @@ export declare class ChatMember extends Base {
   override _patch(
     data: import("@telegram.ts/types").ChatMember,
   ): import("@telegram.ts/types").ChatMember;
-  /**
-   * Information about the user
-   */
+  /** Information about the user */
   user?: User;
-  /**
-   * True, if the user's presence in the chat is hidden
-   */
+  /** True, if the user's presence in the chat is hidden */
   anonymous: boolean;
-  /**
-   * Custom title for this user
-   */
+  /** Custom title for this user */
   nickName?: string;
-  /**
-   * Custom tag for this member
-   */
+  /** Custom tag for this member */
   tag?: string;
-  /**
-   * True, if the user is a member of the chat at the moment of the request
-   */
+  /** True, if the user is a member of the chat at the moment of the request */
   isMember?: boolean;
-  /**
-   * Date when the user's subscription will expire; Unix time
-   */
+  /** Date when the user's subscription will expire; Unix time */
   untilUnixTime?: number;
-  /**
-   * Return the member id
-   */
+  /** Return the member id */
   get id(): string | null;
-  /**
-   * Date when the user's subscription will expire, in milliseconds
-   */
+  /** Date when the user's subscription will expire, in milliseconds */
   get untilTimestamp(): number | null;
-  /**
-   * Date the user's subscription will expire
-   */
+  /** Date the user's subscription will expire */
   get untilAt(): Date | null;
-  /**
-   * Fetches this ChatMember
-   */
+  /** Fetches this ChatMember */
   fetch(): Promise<ChatMember | null>;
   /**
    * Retrieves the permissions of the current member in a specific chat.
@@ -10938,37 +10056,21 @@ export declare class BusinessConnection extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").BusinessConnection,
   );
-  /**
-   * Unique identifier of the business connection
-   */
+  /** Unique identifier of the business connection */
   id: string;
-  /**
-   * Business account user that created the business connection
-   */
+  /** Business account user that created the business connection */
   user: User;
-  /**
-   * Identifier of a private chat with the user who created the business connection
-   */
+  /** Identifier of a private chat with the user who created the business connection */
   userChatId: string;
-  /**
-   * Date the connection was established in Unix time
-   */
+  /** Date the connection was established in Unix time */
   createdUnixTime: number;
-  /**
-   * Permissions of the business bot
-   */
+  /** Permissions of the business bot */
   permissions?: BusinessPermissions;
-  /**
-   * True, if the connection is active
-   */
+  /** True, if the connection is active */
   enabled: boolean;
-  /**
-   * Return the timestamp connection was established, in milliseconds
-   */
+  /** Return the timestamp connection was established, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date the connection was established
-   */
+  /** Date the connection was established */
   get createdAt(): Date;
   /**
    * Use this method to send text messages.
@@ -11355,28 +10457,18 @@ export declare class BusinessMessagesDeleted extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").BusinessMessagesDeleted,
   );
-  /**
-   * Unique identifier of the business connection
-   */
+  /** Unique identifier of the business connection */
   id: string;
-  /**
-   * Information about a chat in the business account. The bot may not have access to the chat or the corresponding user
-   */
+  /** Information about a chat in the business account. The bot may not have access to the chat or the corresponding user */
   chat: Chat;
-  /**
-   * The list of identifiers of deleted messages in the chat of the business account
-   */
+  /** The list of identifiers of deleted messages in the chat of the business account */
   ids: string[];
-  /**
-   * Makes the class iterable, returning each messages identifiers
-   */
+  /** Makes the class iterable, returning each messages identifiers */
   [Symbol.iterator](): IterableIterator<string>;
 }
 
 export declare class ReactionCount {
-  /**
-   * @param data - Data about the eepresents a reaction added to a message along with the number of times it was added
-   */
+  /** @param data - Data about the eepresents a reaction added to a message along with the number of times it was added */
   constructor(data: import("@telegram.ts/types").ReactionCount);
   /** Number of times the reaction was added */
   totalCount: number;
@@ -11401,13 +10493,9 @@ export declare class MessageReactionCountUpdated extends Base {
   reactions: ReactionCount[];
   /** Date of the change in Unix time */
   createdUnixTime: number;
-  /**
-   * Return the timestamp change, in milliseconds
-   */
+  /** Return the timestamp change, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date of the change
-   */
+  /** Date of the change */
   get createdAt(): Date;
 }
 
@@ -11500,13 +10588,9 @@ export declare class ManagedBotUpdated extends Base {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ManagedBotUpdated,
   );
-  /**
-   * User that created the bot
-   */
+  /** User that created the bot */
   author: User;
-  /**
-   * Information about the bot.
-   */
+  /** Information about the bot. */
   bot: User;
   /**
    * Use this method to get the token of a managed bot.
@@ -11570,33 +10654,19 @@ export declare class ShippingQuery extends Base {
   author: User;
   /** Bot specified invoice payload. */
   invoicePayload: string;
-  /**
-   * User specified shipping address
-   */
+  /** User specified shipping address */
   shippingAddress: {
-    /**
-     * - Two-letter ISO 3166-1 alpha-2 country code
-     */
+    /** Two-letter ISO 3166-1 alpha-2 country code */
     countryCode: string;
-    /**
-     * - State, if applicable
-     */
+    /** State, if applicable */
     state: string;
-    /**
-     * - City
-     */
+    /** City */
     city: string;
-    /**
-     * - First line for the address
-     */
+    /** First line for the address */
     streetLine1: string;
-    /**
-     * - Second line for the address
-     */
+    /** Second line for the address */
     streetLine2: string;
-    /**
-     * - Address post code
-     */
+    /** Address post code */
     postCode: string;
   };
   /**
@@ -11695,13 +10765,9 @@ export declare class ChatMemberUpdated extends Base {
   viaJoinRequest?: boolean;
   /** True, if the user joined the chat via a chat folder invite link */
   viaInviteLink?: boolean;
-  /**
-   * Return the timestamp change was done, in milliseconds
-   */
+  /** Return the timestamp change was done, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date the change was done
-   */
+  /** Date the change was done */
   get createdAt(): Date;
 }
 
@@ -11718,9 +10784,7 @@ export declare class ChatJoinRequest extends Base {
   id?: string;
   /** Identifier of a private chat with the user who sent the join request. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user. */
   userChatId: string;
-  /**
-   * Chat to which the request was sent
-   */
+  /** Chat to which the request was sent */
   chat: Chat;
   /** User that sent the join request */
   author: User;
@@ -11730,13 +10794,9 @@ export declare class ChatJoinRequest extends Base {
   inviteLink?: ChatInviteLink;
   /** Date the request was sent in Unix time */
   createdUnixTime: number;
-  /**
-   * Return the timestamp request was sent, in milliseconds
-   */
+  /** Return the timestamp request was sent, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Date the request was sent
-   */
+  /** Date the request was sent */
   get createdAt(): Date;
   /**
    * Use this method to process a received chat join request query.
@@ -11778,21 +10838,13 @@ export declare class ChatBoostSource extends Base {
   override _patch(
     data: import("@telegram.ts/types").ChatBoostSource,
   ): import("@telegram.ts/types").ChatBoostSource;
-  /**
-   * User that boosted the chat
-   */
+  /** User that boosted the chat */
   user?: User;
-  /**
-   * Identifier of a message in the chat with the giveaway; the message could have been deleted already
-   */
+  /** Identifier of a message in the chat with the giveaway; the message could have been deleted already */
   giveawayId?: string;
-  /**
-   * The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-   */
+  /** The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only */
   starCount?: number;
-  /**
-   * True, if the giveaway was completed, but there was no user to win the prize
-   */
+  /** True, if the giveaway was completed, but there was no user to win the prize */
   unclaimed: boolean;
 
   isGiveaway(): this is this & {
@@ -11822,21 +10874,13 @@ export declare class ChatBoost {
   expirationedUnixTime: number;
   /** Source of the added boost */
   source: ChatBoostSource;
-  /**
-   * Returns the timestamp when the chat was created, in milliseconds
-   */
+  /** Returns the timestamp when the chat was created, in milliseconds */
   get createdTimestamp(): number;
-  /**
-   * Point in time when the chat was boosted
-   */
+  /** Point in time when the chat was boosted */
   get createdAt(): Date;
-  /**
-   * Return the timestamp when the boost will automatically expire, unless the booster's Telegram Premium subscription is prolonged, in milliseconds
-   */
+  /** Return the timestamp when the boost will automatically expire, unless the booster's Telegram Premium subscription is prolonged, in milliseconds */
   get expirationedTimestamp(): number;
-  /**
-   * Point in time when the boost will automatically expire, unless the booster's Telegram Premium subscription is prolonged
-   */
+  /** Point in time when the boost will automatically expire, unless the booster's Telegram Premium subscription is prolonged */
   get expirationedAt(): Date;
 }
 
@@ -11872,13 +10916,9 @@ export declare class ChatBoostRemoved extends Base {
   source: ChatBoostSource;
   /** Point in time (Unix timestamp) when the boost was removed */
   removedUnixTime: number;
-  /**
-   * Return the timestamp boost was removed, in milliseconds
-   */
+  /** Return the timestamp boost was removed, in milliseconds */
   get removedTimestamp(): number;
-  /**
-   * Point in time when the boost was removed
-   */
+  /** Point in time when the boost was removed */
   get removedAt(): Date;
 }
 
@@ -11978,13 +11018,9 @@ export declare class BaseClient extends EventEmitter {
     event: T,
     listener: EventHandlers[T],
   ): this;
-  /**
-   * Increments max listeners by one, if they are not zero.
-   */
+  /** Increments max listeners by one, if they are not zero. */
   incrementMaxListeners(): void;
-  /**
-   * Decrements max listeners by one, if they are not zero.
-   */
+  /** Decrements max listeners by one, if they are not zero. */
   decrementMaxListeners(): void;
   /** Use this method to receive incoming updates using long polling (wiki). Returns an Array of Update objects.
   
@@ -12871,18 +11907,12 @@ export declare class BaseClient extends EventEmitter {
   ): Promise<MethodsLibReturnType["deleteBusinessMessages"]>;
 }
 
-/**
- * Represents a client for handling Telegram updates using long polling.
- */
+/** Represents a client for handling Telegram updates using long polling. */
 export declare class PollingClient {
   readonly client: TelegramClient;
-  /**
-   * The offset used to keep track of the latest updates.
-   */
+  /** The offset used to keep track of the latest updates. */
   offset: number;
-  /**
-   * Indicates whether the polling client is closed.
-   */
+  /** Indicates whether the polling client is closed. */
   isClosed: boolean;
   /**
    * Creates an instance of PollingClient.
@@ -12907,22 +11937,14 @@ export declare class PollingClient {
   close(): boolean;
 }
 
-/**
- * Represents a client for handling Telegram updates using webhooks.
- */
+/** Represents a client for handling Telegram updates using webhooks. */
 export declare class WebhookClient {
   readonly client: TelegramClient;
-  /**
-   * The offset used to keep track of the latest updates.
-   */
+  /** The offset used to keep track of the latest updates. */
   offset: number;
-  /**
-   * Indicates whether the webhook client is closed.
-   */
+  /** Indicates whether the webhook client is closed. */
   isClosed: boolean;
-  /**
-   * The HTTP or HTTPS server for handling webhook requests.
-   */
+  /** The HTTP or HTTPS server for handling webhook requests. */
   webhookServer: http.Server | https.Server | null;
   /**
    * Filters incoming webhook requests to verify their authenticity.
@@ -12992,9 +12014,7 @@ export declare class WebhookClient {
   close(): Promise<boolean>;
 }
 
-/**
- * Handles incoming updates from the Telegram API and routes them to the appropriate event handlers.
- */
+/** Handles incoming updates from the Telegram API and routes them to the appropriate event handlers. */
 export declare class WorkerClient {
   readonly client: TelegramClient;
   /**
@@ -13193,9 +12213,7 @@ export declare class WorkerClient {
 }
 
 export declare class MenuButton {
-  /**
-   * @param data - Data about the interface describes the bot's menu button in a private chat
-   */
+  /** @param data - Data about the interface describes the bot's menu button in a private chat */
   constructor(data: import("@telegram.ts/types").MenuButton);
   /** The text on the button */
   text?: string;
@@ -13216,21 +12234,15 @@ export declare class MenuButton {
 }
 
 export declare class PreparedInlineMessage {
-  /**
-   * @param data - Data about the inline message to be sent by a user of a Mini App.
-   */
+  /** @param data - Data about the inline message to be sent by a user of a Mini App. */
   constructor(data: import("@telegram.ts/types").PreparedInlineMessage);
   /** Unique identifier of the prepared message */
   id: string;
   /** Expiration date of the prepared message, in Unix time. Expired prepared messages can no longer be used */
   expirationUnixTime: number;
-  /**
-   * Return the timestamp prepared message, in milliseconds
-   */
+  /** Return the timestamp prepared message, in milliseconds */
   get expirationTimestamp(): number | null;
-  /**
-   * Date the prepared message
-   */
+  /** Date the prepared message */
   get expirationAt(): Date | null;
 }
 
@@ -13253,9 +12265,7 @@ export declare class ClientUser extends User {
   inlineQueryPlaceholder?: string;
   /** Represents a set of bot capabilities and provides methods to manage them. */
   capabilities: ClientCapabilities;
-  /**
-   * The authentication token for the Telegram bot
-   */
+  /** The authentication token for the Telegram bot */
   get token(): string;
   /**
    * Fetch about the client/bot
@@ -13375,12 +12385,12 @@ export declare class ClientUser extends User {
    * Changes the profile photo of the bot.
    * @param photo - The new profile photo to set.
    * @returns Returns True on success.
-   **/
+   */
   setProfilePhoto(photo: InputProfilePhoto): Promise<true>;
   /**
    * Removes the profile photo of the bot.
    * @returns Returns True on success.
-   **/
+   */
   removeProfilePhoto(): Promise<true>;
   /**
    * Use this method to change the bot's menu button in a private chat, or the default menu button.
@@ -13443,9 +12453,7 @@ export class BotAccessSettings extends Base {
   [Symbol.iterator](): IterableIterator<User>;
 }
 
-/**
- * Interface representing options for logging in.
- */
+/** Interface representing options for logging in. */
 export interface ILoginOptions {
   polling?: {
     offset?: number;
@@ -13470,9 +12478,7 @@ export interface ILoginOptions {
   };
 }
 
-/**
- * Interface representing client options.
- */
+/** Interface representing client options. */
 export interface ClientOptions {
   offset?: number;
   restOptions?: IRestOptions;
@@ -13483,31 +12489,19 @@ export interface ClientOptions {
   pollingTimeout?: number;
 }
 
-/**
- * Represents a Telegram client for interacting with the Telegram API.
- */
+/** Represents a Telegram client for interacting with the Telegram API. */
 export declare class TelegramClient extends BaseClient {
   readonly authToken: string;
   readonly options: ClientOptions;
-  /**
-   * The polling client for handling updates via long polling.
-   */
+  /** The polling client for handling updates via long polling. */
   readonly polling: PollingClient;
-  /**
-   * The webhook client for handling updates via webhooks.
-   */
+  /** The webhook client for handling updates via webhooks. */
   readonly webhook: WebhookClient;
-  /**
-   * The worket client for handling updates.
-   */
+  /** The worket client for handling updates. */
   readonly worker: WorkerClient;
-  /**
-   * The timestamp when the client became ready.
-   */
+  /** The timestamp when the client became ready. */
   readyTimestamp: number | null;
-  /**
-   * The authenticated user associated with the client.
-   */
+  /** The authenticated user associated with the client. */
   user: ClientUser | null;
   /**
    * Creates an instance of TelegramClient.
@@ -13521,9 +12515,7 @@ export declare class TelegramClient extends BaseClient {
    * @returns The uptime in milliseconds, or null if the client is not ready.
    */
   get uptime(): number | null;
-  /**
-   * Fetch about the client/bot
-   */
+  /** Fetch about the client/bot */
   fetchApplication(): Promise<ClientUser>;
   /**
    * Logs in to the Telegram API using the specified options.
@@ -13531,9 +12523,7 @@ export declare class TelegramClient extends BaseClient {
    * @throws {TelegramError} If invalid options are provided.
    */
   login(options?: ILoginOptions): Promise<void>;
-  /**
-   * Destroys the client, closing all connections.
-   */
+  /** Destroys the client, closing all connections. */
   destroy(): Promise<void>;
   /**
    * Asynchronously disposes of the client, closing all connections.
@@ -13548,9 +12538,7 @@ export declare class Base {
    * @param client - The client that instantiated this
    */
   constructor(client: TelegramClient | BaseClient);
-  /**
-   * The client that instantiated this
-   */
+  /** The client that instantiated this */
   get client(): TelegramClient;
   /**
    * Patches the current instance with new data
@@ -13659,21 +12647,13 @@ export declare class WebhookInfo extends Base {
    * @returns Returns True on success.
    */
   delete(dropPendingUpdates?: boolean): Promise<true>;
-  /**
-   * Return the timestamp most recent error that happened when trying to deliver an update via webhook, in milliseconds
-   */
+  /** Return the timestamp most recent error that happened when trying to deliver an update via webhook, in milliseconds */
   get lastedTimestamp(): Date | null;
-  /**
-   * Date for the most recent error that happened when trying to deliver an update via webhook
-   */
+  /** Date for the most recent error that happened when trying to deliver an update via webhook */
   get lastedAt(): Date | null;
-  /**
-   * Return the timestamp most recent error that happened when trying to synchronize available updates with Telegram datacenters, in milliseconds
-   */
+  /** Return the timestamp most recent error that happened when trying to synchronize available updates with Telegram datacenters, in milliseconds */
   get synchronizatedTimestamp(): number | null;
-  /**
-   * Date of the most recent error that happened when trying to synchronize available updates with Telegram datacenters
-   */
+  /** Date of the most recent error that happened when trying to synchronize available updates with Telegram datacenters */
   get synchronizatedAt(): Date | null;
 }
 
@@ -13693,55 +12673,37 @@ export declare class ChatFullInfo extends Chat {
   override _patch(
     data: import("@telegram.ts/types").ChatFullInfo,
   ): import("@telegram.ts/types").ChatFullInfo;
-  /**
-   * The accent color ID of the chat.
-   */
+  /** The accent color ID of the chat. */
   accentColorId?: number;
-  /**
-   * The maximum number of reactions allowed in the chat.
-   */
+  /** The maximum number of reactions allowed in the chat. */
   maxReactionCount?: number;
-  /**
-   * The photo of the chat.
-   */
+  /** The photo of the chat. */
   photo: {
     smail: Photo;
     big: Photo;
   };
-  /**
-   * For private chats, the first audio added to the profile of the user
-   */
+  /** For private chats, the first audio added to the profile of the user */
   firstProfileAudio?: Audio;
-  /**
-   * The active usernames of the chat.
-   */
+  /** The active usernames of the chat. */
   activeUsernames?: string[];
-  /**
-   * The birthdate of the chat.
-   */
+  /** The birthdate of the chat. */
   birthdate?: {
     day: number;
     month: number;
     year?: number;
   };
-  /**
-   * The business introduction of the chat.
-   */
+  /** The business introduction of the chat. */
   businessIntro?: {
     title?: string;
     message?: string;
     sticker?: Sticker;
   };
-  /**
-   * The business location of the chat.
-   */
+  /** The business location of the chat. */
   businessLocation?: {
     address: string;
     location?: Location;
   };
-  /**
-   * The business opening hours of the chat.
-   */
+  /** The business opening hours of the chat. */
   businessOpeningHours?: {
     timeZone: string;
     hours: {
@@ -13749,73 +12711,39 @@ export declare class ChatFullInfo extends Chat {
       closing: number;
     }[];
   };
-  /**
-   * The personal chat associated with this chat.
-   */
+  /** The personal chat associated with this chat. */
   personalChat?: Chat;
-  /**
-   * The available reactions in the chat.
-   */
+  /** The available reactions in the chat. */
   availableReactions?: ReactionType[];
-  /**
-   * The custom emoji ID for the chat background.
-   */
+  /** The custom emoji ID for the chat background. */
   backgroundCustomEmojiId?: string;
-  /**
-   * The profile accent color ID of the chat.
-   */
+  /** The profile accent color ID of the chat. */
   profileAccentColorId?: number;
-  /**
-   * The custom emoji ID for the profile background.
-   */
+  /** The custom emoji ID for the profile background. */
   profileBackgroundCustomEmojiId?: string;
-  /**
-   * The custom emoji ID for the emoji status.
-   */
+  /** The custom emoji ID for the emoji status. */
   emojiStatusCustomEmojiId?: string;
-  /**
-   * The expiration date for the emoji status.
-   */
+  /** The expiration date for the emoji status. */
   emojiStatusExpirationDate?: number;
-  /**
-   * The bio of the chat.
-   */
+  /** The bio of the chat. */
   bio?: string;
-  /**
-   * Whether the chat has private forwards.
-   */
+  /** Whether the chat has private forwards. */
   privateForwards?: boolean;
-  /**
-   * Whether the chat has restricted voice and video messages.
-   */
+  /** Whether the chat has restricted voice and video messages. */
   restrictedMediaMessages?: boolean;
-  /**
-   * Whether users need to join to send messages in the chat.
-   */
+  /** Whether users need to join to send messages in the chat. */
   joinToSendMessages?: boolean;
-  /**
-   * Whether users need to request to join the chat.
-   */
+  /** Whether users need to request to join the chat. */
   joinByRequest?: boolean;
-  /**
-   * The description of the chat.
-   */
+  /** The description of the chat. */
   description?: string;
-  /**
-   * The invite link for the chat.
-   */
+  /** The invite link for the chat. */
   inviteLink?: string;
-  /**
-   * The pinned message in the chat.
-   */
+  /** The pinned message in the chat. */
   pinnedMessage?: Message;
-  /**
-   * The permissions in the chat.
-   */
+  /** The permissions in the chat. */
   permissions?: ChatPermissions;
-  /**
-   * Information about types of gifts that are accepted by the chat or by the corresponding user for private chats
-   */
+  /** Information about types of gifts that are accepted by the chat or by the corresponding user for private chats */
   acceptedGiftTypes?: {
     /** True, if unlimited regular gifts are accepted */
     unlimited: boolean;
@@ -13828,86 +12756,77 @@ export declare class ChatFullInfo extends Chat {
     /** True, if transfers of unique gifts from channels are accepted */
     authorChannels: boolean;
   };
-  /**
-   * The slow mode delay in the chat.
-   */
+  /** The slow mode delay in the chat. */
   slowModeDelay?: number;
-  /**
-   * The unrestrict boost count of the chat.
-   */
+  /** The unrestrict boost count of the chat. */
   unrestrictBoostCount?: number;
-  /**
-   * The message auto delete time in the chat.
-   */
+  /** The message auto delete time in the chat. */
   messageAutoDeleteTime?: number;
-  /**
-   * Whether the chat has aggressive anti-spam enabled.
-   */
+  /** Whether the chat has aggressive anti-spam enabled. */
   aggressiveAntiSpamEnabled?: boolean;
-  /**
-   * Whether the chat has hidden members.
-   */
+  /** Whether the chat has hidden members. */
   hiddenMembers?: boolean;
-  /**
-   * Whether the chat has protected content.
-   */
+  /** Whether the chat has protected content. */
   protectedContent?: boolean;
-  /**
-   * Whether the chat has visible history.
-   */
+  /** Whether the chat has visible history. */
   visibleHistory?: boolean;
-  /**
-   * The name of the sticker set in the chat.
-   */
+  /** The name of the sticker set in the chat. */
   stickerSetName?: string;
-  /**
-   * Whether the chat can set a sticker set.
-   */
+  /** Whether the chat can set a sticker set. */
   setStickeredSet?: boolean;
-  /**
-   * The name of the custom emoji sticker set in the chat.
-   */
+  /** The name of the custom emoji sticker set in the chat. */
   customEmojiStickerSetName?: string;
-  /**
-   * The linked chat ID.
-   */
+  /** The linked chat ID. */
   linkedId?: string;
-  /**
-   * Information about the corresponding channel chat; for direct messages chats only
-   */
+  /** Information about the corresponding channel chat; for direct messages chats only */
   parentChat?: Chat;
-  /**
-   * The number of Telegram Stars a general user have to pay to send a message to the chat
-   */
+  /** The number of Telegram Stars a general user have to pay to send a message to the chat */
   paidMessageStarCount?: number;
-  /**
-   * The bot that processes join request queries in the chat. The field is only available to chat administrators.
-   */
+  /** The bot that processes join request queries in the chat. The field is only available to chat administrators. */
   guardBot?: User;
-  /**
-   * The location of the chat.
-   */
+  /** The location of the chat. */
   location?: {
     location: Location;
     address: string;
   };
-  /**
-   * Represents a community (a group of chats).
-   */
+  /** Represents a community (a group of chats). */
   community?: {
     /** Unique identifier for this community */
     id: number;
     /** Name of the community */
     title: string;
   };
-  /**
-   * For private chats, the TON wallet card of the user, which is shown on their profile page
-   */
+  /** For private chats, the TON wallet card of the user, which is shown on their profile page */
   tonWalletCard?: TonWalletCard;
-  /**
-   * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
-   */
-  shareTheme?: ChatShareTheme;
+  /** For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used */
+  shareTheme?:
+    | {
+        /** Type of the theme, always "emoji" */
+        type: "emoji";
+        /** The emoji; 0-6 regular or custom emoji */
+        emojis: (
+          | {
+              /** Type of the emoji, always "emoji" */
+              type: "emoji";
+              /** The emoji */
+              emoji: string;
+            }
+          | {
+              /** Type of the emoji, always "custom_emoji" */
+              type: "custom_emoji";
+              /** Identifier of the custom emoji */
+              customEmojiId: string;
+            }
+        )[];
+        /** Identifier of the backdrop used as the background; omitted if the default background is used. Use getChatShareThemeBackdrops to get details about the backdrop */
+        backgroundBackdropId?: number;
+      }
+    | {
+        /** Type of the theme, always "unique_gift" */
+        type: "unique_gift";
+        /** The gift */
+        gift: UniqueGift;
+      };
 }
 
 export declare class UserChatBoosts {
@@ -13919,17 +12838,11 @@ export declare class UserChatBoosts {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").UserChatBoosts,
   );
-  /**
-   * The list of boosts added to the chat by the user
-   */
+  /** The list of boosts added to the chat by the user */
   boosts: Collection<string, ChatBoost>;
-  /**
-   * The boost count added to the chat by the user
-   */
+  /** The boost count added to the chat by the user */
   count: number;
-  /**
-   * Makes the class iterable, returning each `ChatBoost` object.
-   */
+  /** Makes the class iterable, returning each `ChatBoost` object. */
   [Symbol.iterator](): IterableIterator<ChatBoost>;
 }
 
@@ -13955,9 +12868,7 @@ export declare class StickerSet {
 }
 
 export declare class RevenueWithdrawalState {
-  /**
-   * @param data - Data about the describes the state of a revenue withdrawal operation
-   */
+  /** @param data - Data about the describes the state of a revenue withdrawal operation */
   constructor(data: import("@telegram.ts/types").RevenueWithdrawalState);
   /** Date the withdrawal was completed in Unix time */
   createdUnixTime?: number;
@@ -13967,13 +12878,9 @@ export declare class RevenueWithdrawalState {
   failed?: boolean;
   /** Type of the state, always “pending” */
   pending?: boolean;
-  /**
-   * Return the timestamp withdrawal was completed, in milliseconds
-   */
+  /** Return the timestamp withdrawal was completed, in milliseconds */
   get createdTimestamp(): number | null;
-  /**
-   * Date the withdrawal was completed
-   */
+  /** Date the withdrawal was completed */
   get createdAt(): Date | null;
 
   isSucceeded(): this is this & {
@@ -14013,53 +12920,29 @@ export declare class TransactionPartner extends Base {
   override _patch(
     data: import("@telegram.ts/types").TransactionPartner,
   ): import("@telegram.ts/types").TransactionPartner;
-  /**
-   * State of the transaction if the transaction is outgoing
-   */
+  /** State of the transaction if the transaction is outgoing */
   withdrawal?: RevenueWithdrawalState;
-  /**
-   * Information about the user
-   */
+  /** Information about the user */
   user?: User;
-  /**
-   * Information about the paid media bought by the user; for “paid_media_payment” transactions only.
-   */
+  /** Information about the paid media bought by the user; for “paid_media_payment” transactions only. */
   paidMedia?: ReadonlyCollection<number, PaidMedia>;
-  /**
-   * Bot-specified paid media payload. Can be available only for “paid_media_payment” transactions.
-   */
+  /** Bot-specified paid media payload. Can be available only for “paid_media_payment” transactions. */
   paidMediaPayload?: string;
-  /**
-   * Bot-specified invoice payload. Can be available only for “invoice_payment” transactions.
-   */
+  /** Bot-specified invoice payload. Can be available only for “invoice_payment” transactions. */
   payload?: string;
-  /**
-   * The duration of the paid subscription. Can be available only for “invoice_payment” transactions.
-   */
+  /** The duration of the paid subscription. Can be available only for “invoice_payment” transactions. */
   subscriptionPeriod?: number;
-  /**
-   * The number of successful requests that exceeded regular limits and were therefore billed.
-   */
+  /** The number of successful requests that exceeded regular limits and were therefore billed. */
   requestCount?: number;
-  /**
-   * The gift sent to the user by the bot; for “gift_purchase” transactions only.
-   */
+  /** The gift sent to the user by the bot; for “gift_purchase” transactions only. */
   gift?: string;
-  /**
-   * Information about the chat.
-   */
+  /** Information about the chat. */
   chat?: Chat;
-  /**
-   * Information about the affiliate that received a commission via this transaction. Can be available only for “invoice_payment” and “paid_media_payment” transactions.
-   */
+  /** Information about the affiliate that received a commission via this transaction. Can be available only for “invoice_payment” and “paid_media_payment” transactions. */
   affiliate?: AffiliateInfo;
-  /**
-   * Information about the bot that sponsored the affiliate program.
-   */
+  /** Information about the bot that sponsored the affiliate program. */
   sponsorUser?: User;
-  /**
-   * The number of Telegram Stars received by the bot for each 1000 Telegram Stars received by the affiliate program sponsor from referred users.
-   */
+  /** The number of Telegram Stars received by the bot for each 1000 Telegram Stars received by the affiliate program sponsor from referred users. */
   commissionRate?: number;
   /** Number of months the gifted Telegram Premium subscription will be active for; for “premium_purchase” transactions only */
   premiumSubscriptionDuration?: number;
@@ -14153,19 +13036,13 @@ export declare class StarTransaction extends Base {
   id: string;
   /** Integer amount Telegram Stars transferred by the transaction */
   amount: number;
-  /**
-   * The number of 1/1000000000 shares of Telegram Stars transferred by the transaction; from 0 to 999999999
-   */
+  /** The number of 1/1000000000 shares of Telegram Stars transferred by the transaction; from 0 to 999999999 */
   nanostarAmount?: number;
   /** Date the transaction was created in Unix time */
   createdUnixTime: number;
-  /**
-   * Source of an incoming transaction (e.g., a user purchasing goods or services, Fragment refunding a failed withdrawal). Only for incoming transactions
-   */
+  /** Source of an incoming transaction (e.g., a user purchasing goods or services, Fragment refunding a failed withdrawal). Only for incoming transactions */
   source?: TransactionPartner;
-  /**
-   * Receiver of an outgoing transaction (e.g., a user for a purchase refund, Fragment for a withdrawal). Only for outgoing transactions
-   */
+  /** Receiver of an outgoing transaction (e.g., a user for a purchase refund, Fragment for a withdrawal). Only for outgoing transactions */
   receiver?: TransactionPartner;
   /**
    * Refunds a successful payment in Telegram Stars.
@@ -14173,13 +13050,9 @@ export declare class StarTransaction extends Base {
    * @returns Returns True on success.
    */
   refundStarPayment(userId: string | number): Promise<true>;
-  /**
-   * Return the timestamp transaction was created
-   */
+  /** Return the timestamp transaction was created */
   get createdTimestamp(): number;
-  /**
-   * Date the transaction was created
-   */
+  /** Date the transaction was created */
   get createdAt(): Date;
 }
 
@@ -14192,13 +13065,9 @@ export class SuggestedPostApprovalFailed {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").SuggestedPostApprovalFailed,
   );
-  /**
-   * Expected price of the post.
-   */
+  /** Expected price of the post. */
   price?: SuggestedPostPrice;
-  /**
-   * Message containing the suggested post whose approval has failed. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-   */
+  /** Message containing the suggested post whose approval has failed. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
   postMessage?: Message;
 }
 
@@ -14211,25 +13080,15 @@ export class SuggestedPostApproved {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").SuggestedPostApproved,
   );
-  /**
-   * Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-   */
+  /** Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
   postMessage?: Message;
-  /**
-   * Proposed price of the post. If the field is omitted, then the post is unpaid.
-   */
+  /** Proposed price of the post. If the field is omitted, then the post is unpaid. */
   price?: SuggestedPostPrice;
-  /**
-   * Date when the post will be published.
-   */
+  /** Date when the post will be published. */
   createdUnixTime?: number;
-  /**
-   * Return the timestamp post will be published, in milliseconds
-   */
+  /** Return the timestamp post will be published, in milliseconds */
   get createdTimestamp(): number | null;
-  /**
-   * Date the post will be published
-   */
+  /** Date the post will be published */
   get createdAt(): null | Date;
 }
 
@@ -14242,40 +13101,24 @@ export class SuggestedPostDeclined {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").SuggestedPostDeclined,
   );
-  /**
-   * Comment with which the post was declined.
-   */
+  /** Comment with which the post was declined. */
   comment?: string;
-  /**
-   * Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-   */
+  /** Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
   postMessage?: Message;
 }
 
 export class SuggestedPostInfo {
-  /**
-   * @param data - Data about the contains information about a suggested post.
-   */
+  /** @param data - Data about the contains information about a suggested post. */
   constructor(data: import("@telegram.ts/types").SuggestedPostInfo);
-  /**
-   * State of the suggested post. Currently, it can be one of “pending”, “approved”, “declined”.
-   */
+  /** State of the suggested post. Currently, it can be one of “pending”, “approved”, “declined”. */
   state: "pending" | "approved" | "declined";
-  /**
-   * Proposed price of the post. If the field is omitted, then the post is unpaid.
-   */
+  /** Proposed price of the post. If the field is omitted, then the post is unpaid. */
   price?: SuggestedPostPrice;
-  /**
-   * Proposed send date of the post. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user or administrator who approves it.
-   */
+  /** Proposed send date of the post. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user or administrator who approves it. */
   createdUnixTime?: number;
-  /**
-   * Return the timestamp withdrawal was completed, in milliseconds
-   */
+  /** Return the timestamp withdrawal was completed, in milliseconds */
   get createdTimestamp(): number | null;
-  /**
-   * Date the withdrawal was completed
-   */
+  /** Date the withdrawal was completed */
   get createdAt(): null | Date;
 }
 
@@ -14288,36 +13131,22 @@ export class SuggestedPostPaid {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").SuggestedPostPaid,
   );
-  /**
-   * Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-   */
+  /** Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
   postMessage?: Message;
-  /**
-   * Currency in which the payment was made. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams.
-   */
+  /** Currency in which the payment was made. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams. */
   currency: "XTR" | "TON";
-  /**
-   * The amount of the currency that was received by the channel in nanograms; for payments in TON grams only
-   */
+  /** The amount of the currency that was received by the channel in nanograms; for payments in TON grams only */
   amount?: number;
-  /**
-   * The amount of Telegram Stars that was received by the channel; for payments in Telegram Stars only.
-   */
+  /** The amount of Telegram Stars that was received by the channel; for payments in Telegram Stars only. */
   starAmount?: StarAmount;
 }
 
 export class SuggestedPostPrice {
-  /**
-   * @param data - Data about the describes price of a suggested post
-   */
+  /** @param data - Data about the describes price of a suggested post */
   constructor(data: import("@telegram.ts/types").SuggestedPostPrice);
-  /**
-   * Currency in which the post will be paid. Currently, must be one of “XTR” for Telegram Stars or “TON” for TON grams.
-   */
+  /** Currency in which the post will be paid. Currently, must be one of “XTR” for Telegram Stars or “TON” for TON grams. */
   currency: "XTR" | "TON";
-  /**
-   * The amount of the currency that will be paid for the post in the smallest units of the currency, i.e. Telegram Stars or nanograms. Currently, price in Telegram Stars must be between 5 and 100000, and price in nanograms must be between 10000000 and 10000000000000.
-   */
+  /** The amount of the currency that will be paid for the post in the smallest units of the currency, i.e. Telegram Stars or nanograms. Currently, price in Telegram Stars must be between 5 and 100000, and price in nanograms must be between 10000000 and 10000000000000. */
   amount: number;
 }
 
@@ -14330,13 +13159,9 @@ export class SuggestedPostRefunded {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").SuggestedPostRefunded,
   );
-  /**
-   * Reason for the refund. Currently, one of “post_deleted” if the post was deleted within 24 hours of being posted or removed from scheduled messages without being posted, or “payment_refunded” if the payer refunded their payment.
-   */
+  /** Reason for the refund. Currently, one of “post_deleted” if the post was deleted within 24 hours of being posted or removed from scheduled messages without being posted, or “payment_refunded” if the payer refunded their payment. */
   reason: string;
-  /**
-   * Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply.
-   */
+  /** Message containing the suggested post. Note that the Message object in this field will not contain the reply_to_message field even if it itself is a reply. */
   postMessage?: Message;
 }
 
@@ -14391,19 +13216,13 @@ export type Awaitable<V> = PromiseLike<V> | V;
 export type PossiblyAsync<T> = T | Promise<T>;
 
 export type MarkupOptions = {
-  /**
-   * The custom emoji id shown before the button text.
-   */
+  /** The custom emoji id shown before the button text. */
   icon?: string;
-  /**
-   * The style of the button.
-   */
+  /** The style of the button. */
   style?: "danger" | "success" | "primary" | "red" | "green" | "blue";
 };
 
-/**
- * Represents an inline keyboard for Telegram bots.
- */
+/** Represents an inline keyboard for Telegram bots. */
 export declare class InlineKeyboardBuilder {
   readonly inline_keyboard: InlineKeyboardButton[][];
   /**
@@ -14674,30 +13493,18 @@ export declare class InlineKeyboardBuilder {
   toJSON(): { inline_keyboard: InlineKeyboardButton[][] };
 }
 
-/**
- * Represents a custom keyboard for Telegram bots.
- */
+/** Represents a custom keyboard for Telegram bots. */
 export declare class KeyboardBuilder {
   readonly keyboard: KeyboardButton[][];
-  /**
-   * Indicates whether the keyboard is persistent.
-   */
+  /** Indicates whether the keyboard is persistent. */
   is_persistent?: boolean;
-  /**
-   * Indicates whether the keyboard is selective.
-   */
+  /** Indicates whether the keyboard is selective. */
   selective?: boolean;
-  /**
-   * Indicates whether the keyboard is a one-time keyboard.
-   */
+  /** Indicates whether the keyboard is a one-time keyboard. */
   one_time_keyboard?: boolean;
-  /**
-   * Indicates whether the keyboard should be resized.
-   */
+  /** Indicates whether the keyboard should be resized. */
   resize_keyboard?: boolean;
-  /**
-   * The placeholder text for the input field.
-   */
+  /** The placeholder text for the input field. */
   input_field_placeholder?: string;
   /**
    * Creates an instance of Keyboard.
@@ -15373,7 +14180,6 @@ export declare class InputMessageContentBuilder {
   static invoice(
     options: InputInvoiceMessageContent,
   ): InputInvoiceMessageContent;
-
   /**
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
    * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
@@ -15383,7 +14189,6 @@ export declare class InputMessageContentBuilder {
     html: InputWidgetMessageContent["html"],
     options?: Omit<InputWidgetMessageContent, "html">,
   ): InputWidgetMessageContent;
-
   /**
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
    * @param widgetId - Unique identifier of the shared widget created by the bot
@@ -15492,9 +14297,7 @@ export declare const MarkupStyles: {
   readonly Primary: "primary";
 };
 
-/**
- * A map of API flags and their corresponding values.
- */
+/** A map of API flags and their corresponding values. */
 export declare const ApiPermissionsFlags: {
   readonly changeInfo: "can_change_info";
   readonly postMessages: "can_post_messages";
@@ -15653,9 +14456,7 @@ export declare class StarTransactions {
   );
   /** The list of transactions */
   transactions: Collection<string, StarTransaction>;
-  /**
-   * Makes the class iterable, returning each `StarTransaction` object.
-   */
+  /** Makes the class iterable, returning each `StarTransaction` object. */
   [Symbol.iterator](): IterableIterator<StarTransaction>;
 }
 
