@@ -5,6 +5,8 @@ import type {
   InputTextMessageContent,
   InputRichMessageContent,
   InputVenueMessageContent,
+  InputWidgetMessageContent,
+  InputSharedWidgetMessageContent,
 } from "../../client/interfaces/Inline";
 
 class InputMessageContentBuilder {
@@ -80,6 +82,30 @@ class InputMessageContentBuilder {
     options: InputInvoiceMessageContent,
   ): InputInvoiceMessageContent {
     return options;
+  }
+
+  /**
+   * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+   * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+   * @param options - out parameters.
+   */
+  static widget(
+    html: InputWidgetMessageContent["html"],
+    options?: Omit<InputWidgetMessageContent, "html">,
+  ): InputWidgetMessageContent {
+    return { html, ...options };
+  }
+
+  /**
+   * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+   * @param widgetId - Unique identifier of the shared widget created by the bot
+   * @param options - out parameters.
+   */
+  static sharedWidget(
+    widgetId: InputSharedWidgetMessageContent["widget_id"],
+    options?: Omit<InputSharedWidgetMessageContent, "widget_id">,
+  ): InputSharedWidgetMessageContent {
+    return { widget_id: widgetId, ...options };
   }
 }
 

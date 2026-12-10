@@ -18,6 +18,7 @@ enum ErrorCodes {
   InvalidFileName = "INVALID_FILE_NAME",
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   LoginTimeout = "LOGIN_TIMEOUT",
+  WidgetNotShared = "WIDGET_NOT_SHARED",
 }
 
 const ErrorMessages = {
@@ -58,6 +59,8 @@ const ErrorMessages = {
     "The provided ID is invalid for retrieving ephemeral message information; it does not correspond to a valid ephemeral message ID.",
   [ErrorCodes.LoginTimeout]:
     "Failed to connect to Telegram BotAPI: connection timeout exceeded",
+  [ErrorCodes.WidgetNotShared]:
+    "The widget is not shared, so its shared data can't be edited.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

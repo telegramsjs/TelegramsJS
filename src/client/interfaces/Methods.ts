@@ -125,7 +125,7 @@ export type ApiMethods = {
   /** Use this method to get current webhook status. Requires no parameters. On success, returns a WebhookInfo object. If the bot is using getUpdates, will return an object with the url field empty. */
   getWebhookInfo(): import("../../structures/misc/WebhookInfo").WebhookInfo;
 
-  /** A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a User object. */
+  /** A simple method for testing your bot's authentication token. Requires no parameters. Returns information about the bot in form of a BotFullInfo object. */
   getMe(): import("../../structures/misc/client/ClientUser").ClientUser;
 
   /** Use this method to log out from the cloud Bot API server before launching the bot locally. You must log out the bot before running it locally, otherwise there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success. Requires no parameters. */
@@ -138,8 +138,8 @@ export type ApiMethods = {
   sendMessage(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -198,8 +198,8 @@ export type ApiMethods = {
   sendRichMessage(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: number | string;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -334,8 +334,8 @@ export type ApiMethods = {
   sendPhoto(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -378,8 +378,8 @@ export type ApiMethods = {
   sendLivePhoto(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (in the format @channelusername) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: number | string;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -426,8 +426,8 @@ export type ApiMethods = {
   sendAudio(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -482,8 +482,8 @@ export type ApiMethods = {
   sendDocument(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -534,8 +534,8 @@ export type ApiMethods = {
   sendVideo(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -608,8 +608,8 @@ export type ApiMethods = {
   sendAnimation(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -670,8 +670,8 @@ export type ApiMethods = {
   sendVoice(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -715,8 +715,8 @@ export type ApiMethods = {
   sendVideoNote(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** An object containing the parameters of the ephemeral message to send */
@@ -757,6 +757,92 @@ export type ApiMethods = {
       | ForceReply;
   }): import("../../structures/message/Message").Message & {
     videoNote: import("../../structures/media/video/VideoNote").VideoNote;
+  };
+
+  /** Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  sendWidget(args: {
+    /** Unique identifier for the target chat or username of the target supergroup in the format @username */
+    chatId: number | string;
+    /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
+    messageThreadId?: string | number;
+    /** HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level. */
+    html: string;
+    /** Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble. */
+    width?: number;
+    /** Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600. */
+    height?: number;
+    /** Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data. */
+    publicData?: string;
+    /** Data of the widget, which is specific to the message, 0-1024 bytes */
+    chatData?: string;
+    /** Widget caption, 0-1024 characters after entities parsing */
+    caption?: string;
+    /** Mode for parsing entities in the widget caption. See formatting options for more details. */
+    parseMode?: ParseMode;
+    /** A list of special entities that appear in the caption, which can be specified instead of parseMode */
+    captionEntities?: MessageEntity[];
+    /** Pass True if the caption must be shown above the widget */
+    showCaptionAboveMedia?: boolean;
+    /** Pass True to allow the widget to send queries to the bot */
+    allowQueries?: boolean;
+    /** Pass True to create a shared widget, which can be sent again using the method sendSharedWidget */
+    isShared?: boolean;
+    /** Sends the message silently. Users will receive a notification with no sound. */
+    disableNotification?: boolean;
+    /** Protects the contents of the sent message from forwarding and saving */
+    protectContent?: boolean;
+    /** Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance. */
+    allowPaidBroadcast?: boolean;
+    /** Unique identifier of the message effect to be added to the message; for private chats only */
+    messageEffectId?: string;
+    /** Description of the message to reply to */
+    replyParameters?: ReplyParameters;
+    /** Additional interface options. An object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user. */
+    replyMarkup?:
+      | InlineKeyboardMarkup
+      | ReplyKeyboardMarkup
+      | ReplyKeyboardRemove
+      | ForceReply;
+  }): import("../../structures/message/Message").Message & {
+    widget: import("../../structures/media/Widget").Widget;
+  };
+
+  /** Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  sendSharedWidget(args: {
+    /** Unique identifier for the target chat or username of the target supergroup in the format @username */
+    chatId: number | string;
+    /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
+    messageThreadId?: string | number;
+    /** Unique identifier of the shared widget */
+    widgetId: string;
+    /** Data of the widget, which is specific to the message, 0-1024 bytes */
+    chatData?: string;
+    /** Widget caption, 0-1024 characters after entities parsing */
+    caption?: string;
+    /** Mode for parsing entities in the widget caption. See formatting options for more details. */
+    parseMode?: ParseMode;
+    /** A list of special entities that appear in the caption, which can be specified instead of parseMode */
+    captionEntities?: MessageEntity[];
+    /** Pass True if the caption must be shown above the widget */
+    showCaptionAboveMedia?: boolean;
+    /** Sends the message silently. Users will receive a notification with no sound. */
+    disableNotification?: boolean;
+    /** Protects the contents of the sent message from forwarding and saving */
+    protectContent?: boolean;
+    /** Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance. */
+    allowPaidBroadcast?: boolean;
+    /** Unique identifier of the message effect to be added to the message; for private chats only */
+    messageEffectId?: string;
+    /** Description of the message to reply to */
+    replyParameters?: ReplyParameters;
+    /** Additional interface options. An object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user. */
+    replyMarkup?:
+      | InlineKeyboardMarkup
+      | ReplyKeyboardMarkup
+      | ReplyKeyboardRemove
+      | ForceReply;
+  }): import("../../structures/message/Message").Message & {
+    widget: import("../../structures/media/Widget").Widget & { id: string };
   };
 
   /** Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an Array of Messages that were sent is returned. */
@@ -806,8 +892,8 @@ export type ApiMethods = {
   sendLocation(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -948,8 +1034,8 @@ export type ApiMethods = {
   sendVenue(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -998,8 +1084,8 @@ export type ApiMethods = {
   sendContact(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -1625,6 +1711,9 @@ export type ApiMethods = {
     userId: string | number;
   }): import("../../structures/chat/ChatMember").ChatMember;
 
+  /** Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns an Array of ChatShareThemeBackdrop objects. */
+  getChatShareThemeBackdrops(): import("@telegram.ts/types").ChatShareThemeBackdrop[];
+
   /** Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of Message objects is returned. */
   getUserPersonalChatMessages(args: {
     /** Unique identifier for the target user */
@@ -1744,7 +1833,7 @@ export type ApiMethods = {
     chatId: number | string;
   }): true;
 
-  /** Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
+  /** Use this method to send answers to callback queries sent from inline keyboards or rich messages. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
 
   Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via @BotFather and accept the terms. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter. */
   answerCallbackQuery(args: {
@@ -1758,8 +1847,16 @@ export type ApiMethods = {
 
     Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter. */
     url?: string;
-    /** The maximum amount of time in seconds that the result of the callback query may be cached client-side. Telegram apps will support caching starting in version 3.14. Defaults to 0. */
+    /** The maximum amount of time in seconds that the result of the callback query may be cached client-side. Defaults to 0. */
     cacheTime?: number;
+  }): true;
+
+  /** Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned. */
+  answerWidgetQuery(args: {
+    /** Unique identifier for the query to be answered */
+    widgetQueryId: string;
+    /** Data to be returned to the widget, 0-1024 bytes */
+    data?: string;
   }): true;
 
   /** Use this method to reply to a received guest message. On success, a Identifier of the sent inline message is returned. */
@@ -1825,6 +1922,12 @@ export type ApiMethods = {
     /** The maximum number of gifts to be returned; 1-100. Defaults to 100 */
     limit?: number;
   }): import("../../structures/gift/OwnedGifts").OwnedGifts;
+
+  /** Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success. */
+  getUniqueGift(args: {
+    /** Unique name of the gift */
+    name: string;
+  }): import("../../structures/gift/UniqueGift").UniqueGift;
 
   /** Use this method to get information about the connection of the bot with a business account. Returns a BusinessConnection object on success. */
   getBusinessConnection(args: {
@@ -1904,6 +2007,40 @@ export type ApiMethods = {
   setMyProfilePhoto(args: {
     /** The new profile photo to set */
     photo: InputProfilePhoto;
+  }): true;
+
+  /** Use this method to change settings of the bot. Settings that aren't specified remain unchanged. Returns True on success. */
+  setMySettings(args: {
+    /** Pass True to enable inline mode for the bot or False to disable it */
+    supportsInlineQueries?: boolean;
+    /** New placeholder for inline queries, which is shown in the input field after the bot's username. Pass an empty string to use the default placeholder. */
+    inlineQueryPlaceholder?: string;
+    /** Pass True to request the location of the user with every inline query to the bot or False to stop requesting it */
+    needsInlineQueryLocation?: boolean;
+    /** Denominator of the share of chosen inline results received by the bot; the bot receives 1 out of inlineFeedbackShareDenominator chosen results. Must be one of 1, 10, 100, or 1000. Pass 0 to stop receiving chosen inline results. */
+    inlineFeedbackShareDenominator?: 0 | 1 | 10 | 100 | 1000;
+    /** Pass True to allow adding the bot to groups or False to disallow it */
+    canJoinGroups?: boolean;
+    /** Pass True to disable privacy mode for the bot or False to enable it */
+    canReadAllGroupMessages?: boolean;
+    /** Pass True to allow connecting the bot to user accounts to manage them or False to disallow it */
+    canConnectToBusiness?: boolean;
+    /** Pass True to allow creating other bots that will be controlled by the bot or False to disallow it */
+    canManageBots?: boolean;
+    /** Pass True to allow guest queries to the bot from chats it isn't a member of or False to disallow them */
+    supportsGuestQueries?: boolean;
+    /** Pass True to allow assigning the bot to process join request queries or False to disallow it */
+    supportsJoinRequestQueries?: boolean;
+    /** Pass True to enable forum topic mode in private chats with the bot or False to disable it */
+    hasTopicsEnabled?: boolean;
+    /** Pass True to allow users to create and delete topics in private chats with the bot or False to disallow it */
+    allowsUsersToCreateTopics?: boolean;
+    /** Pass True to show topics in private chats with the bot in a sidebar or False to stop showing them in a sidebar */
+    hasTopicSidebar?: boolean;
+    /** Pass True to allow the bot to communicate with other bots in groups, private chats, and through business accounts or False to disallow it */
+    canCommunicateWithBots?: boolean;
+    /** Mode in which the bot receives callback queries from buttons in messages sent by the bot. Must be one of “default” (the field message is always used and contains an InaccessibleMessage if the message is inaccessible to the bot), “auto” (the field inline_message_id is used instead of the field message if the message is inaccessible to the bot; the field message can still contain an inaccessible message if the message has just been deleted), or “inline” (the field inline_message_id is always used instead of the field message). */
+    callbackQueryMode?: "default" | "auto" | "inline";
   }): true;
 
   /** Removes the profile photo of the bot. Requires no parameters. Returns True on success. */
@@ -2146,6 +2283,30 @@ export type ApiMethods = {
       })
     | true;
 
+  /** Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned. */
+  editMessageWidgetData(args: {
+    /** Required if inlineMessageId is not specified. Unique identifier for the target chat or username of the target supergroup in the format @username. */
+    chatId?: number | string;
+    /** Required if inlineMessageId is not specified. Identifier of the message with the widget. */
+    messageId?: number | string;
+    /** Required if chatId and messageId are not specified. Identifier of the inline message. */
+    inlineMessageId?: string;
+    /** New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data. If omitted, then the public data isn't changed. */
+    publicData?: string;
+    /** New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty string to remove the data. If omitted, then the data isn't changed. */
+    chatData?: string;
+  }): true;
+
+  /** Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned. */
+  editSharedWidgetData(args: {
+    /** Unique identifier of the shared widget */
+    widgetId: string;
+    /** New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data */
+    publicData: string;
+    /** The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default. */
+    cacheTime?: number;
+  }): true;
+
   /** Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
   editMessageReplyMarkup(args: {
     /** Unique identifier of the business connection on behalf of which the message to be edited was sent */
@@ -2316,8 +2477,8 @@ export type ApiMethods = {
   sendSticker(args: {
     /** Unique identifier of the business connection on behalf of which the message will be sent */
     businessConnectionId?: string;
-    /** Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username) */
-    chatId: number | string;
+    /** Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query */
+    chatId?: number | string;
     /** Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only */
     messageThreadId?: string | number;
     /** Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat */
@@ -2599,6 +2760,14 @@ export type ApiMethods = {
     starCount: number;
   }): true;
 
+  /** Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field totalCount of the Gift is omitted) and wasn't refunded. Returns True on success. */
+  deleteBusinessAccountGift(args: {
+    /** Unique identifier of the business connection */
+    businessConnectionId: string;
+    /** Unique identifier of the regular gift that should be deleted */
+    ownedGiftId: string;
+  }): true;
+
   /** Use this method to send answers to an inline query. On success, True is returned.
   No more than 50 results per query are allowed.
 
@@ -2785,6 +2954,10 @@ export type ApiMethods = {
     userId: string | number;
     /** Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description. */
     customDescription?: string;
+    /** Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported. */
+    customDescriptionParseMode?: ParseMode;
+    /** A list of special entities that appear in the custom description, which can be specified instead of customDescriptionParseMode. Only “text_link” entities are supported. */
+    customDescriptionEntities?: MessageEntity.TextLinkMessageEntity[];
   }): true;
 
   /** Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success. */
@@ -2793,6 +2966,10 @@ export type ApiMethods = {
     chatId: number | string;
     /** Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description. */
     customDescription?: string;
+    /** Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported. */
+    customDescriptionParseMode?: ParseMode;
+    /** A list of special entities that appear in the custom description, which can be specified instead of customDescriptionParseMode. Only “text_link” entities are supported. */
+    customDescriptionEntities?: MessageEntity.TextLinkMessageEntity[];
   }): true;
 
   /** Removes verification from a user who is currently verified on behalf of the organization represented by the bot. Returns True on success. */

@@ -59,6 +59,8 @@ import {
   LanguageCode,
   InputContactMessageContent,
   InputInvoiceMessageContent,
+  InputWidgetMessageContent,
+  InputSharedWidgetMessageContent,
   InputLocationMessageContent,
   InputTextMessageContent,
   InputVenueMessageContent,
@@ -970,7 +972,9 @@ export type ClientCapabilityString =
   | "topicsEnabled"
   | "userTopicCreation"
   | "manageBots"
-  | "joinRequestQueries";
+  | "joinRequestQueries"
+  | "inlineQueryLocation"
+  | "topicSidebar";
 
 /**
  * Interface representing the bot capability flags.
@@ -986,6 +990,8 @@ export interface ClientCapabilityFlags {
   userTopicCreation?: boolean;
   manageBots?: boolean;
   joinRequestQueries?: boolean;
+  inlineQueryLocation?: boolean;
+  topicSidebar?: boolean;
 }
 
 /**
@@ -1595,6 +1601,16 @@ export declare class MessageEntities extends Base {
    */
   get phoneNumber(): ReadonlyCollection<number, SearchResult>;
   /**
+   * Retrieves all bank card number entities from the message.
+   * @returns A collection of bank card number entities.
+   */
+  get bankCardNumber(): ReadonlyCollection<number, SearchResult>;
+  /**
+   * Retrieves all TON blockchain address entities from the message.
+   * @returns A collection of TON address entities.
+   */
+  get tonAddress(): ReadonlyCollection<number, SearchResult>;
+  /**
    * Retrieves all bold entities from the message.
    * @returns A collection of bold entities.
    */
@@ -1680,6 +1696,8 @@ export declare class MessageEntities extends Base {
       | "url"
       | "email"
       | "phone_number"
+      | "bank_card_number"
+      | "ton_address"
       | "bold"
       | "italic"
       | "underline"
@@ -4515,6 +4533,10 @@ export declare class ExternalReplyInfo extends Base {
    */
   voice?: Voice;
   /**
+   * Message is an HTML widget, information about the widget
+   */
+  widget?: Widget;
+  /**
    * True, if the message media is covered by a spoiler animation
    */
   mediaSpoiler?: true;
@@ -4569,11 +4591,13 @@ export declare class TextQuote {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").TextQuote,
   );
-  /** Text of the quoted part of a message that is replied to by the given message */
+  /** Text of the quoted part of a message that is replied to by the given message; may be empty if the quote was chosen from a rich message */
   text: string;
   /** Special entities that appear in the quote. Currently, only bold, italic, underline, strikethrough, spoiler, custom_emoji, and date_time entities are kept in quotes. */
   entities?: MessageEntities;
-  /** Approximate quote position in the original message in UTF-16 code units as specified by the sender */
+  /** Rich text of the quote if it was chosen from a rich message. May contain only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them. */
+  richTexts?: import("@telegram.ts/types").RichText[];
+  /** Approximate quote position in the original message in UTF-16 code units as specified by the sender. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds. */
   position: number;
   /** True, if the quote was chosen manually by the message sender. Otherwise, the quote was added automatically by the server. */
   manual?: true;
@@ -6906,7 +6930,7 @@ export declare class Message extends Base {
    */
   content?: string;
   /**
-   * Caption for the animation, audio, document, photo, video or voice
+   * Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget
    */
   caption?: string;
   /**
@@ -6986,7 +7010,7 @@ export declare class Message extends Base {
    */
   protectedContent?: true;
   /**
-   * True, if the caption must be shown above the message media
+   * True, if the caption must be shown above the message media or the widget
    */
   showAboveMedia?: true;
   /**
@@ -7154,7 +7178,7 @@ export declare class Message extends Base {
    */
   connectedWebsite?: string;
   /**
-   * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess
+   * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
    */
   writeAccessAllowed?: {
     /**
@@ -7165,6 +7189,10 @@ export declare class Message extends Base {
      * - Name of the Web App, if the access was granted when the Web App was launched from a link
      */
     appName?: string;
+    /**
+     * - The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link https://t.me/botinvite/<bot_username>
+     */
+    inviter?: User;
     /**
      * - True, if the access was granted when the bot was added to the attachment or side menu
      */
@@ -7265,6 +7293,10 @@ export declare class Message extends Base {
    * Service message: the price for paid messages has changed in the chat; The new number of Telegram Stars that must be paid by non-administrator users of the supergroup chat for each sent message
    */
   paidPriceStartCount?: number;
+  /**
+   * Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars
+   */
+  paidMessagesWaived?: {};
   /**
    * Service message: the price for paid messages in the corresponding direct messages chat of a channel has changed
    */
@@ -7375,6 +7407,19 @@ export declare class Message extends Base {
    */
   suggestedPostRefunded?: SuggestedPostRefunded;
   /**
+   * Service message: a transfer with a TON wallet
+   */
+  tonWalletTransfer?: {
+    /** Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet */
+    transactionId: string;
+    /** Address of the transfer peer in the TON blockchain */
+    peerAddress: string;
+    /** The amount of transferred cryptocurrency, in the smallest units of the cryptocurrency, as a decimal number; negative for outgoing transfers */
+    amount: string;
+    /** Comment added to the transfer; omitted if the comment is encrypted */
+    comment?: string;
+  };
+  /**
    * Message is an animation, information about the animation. For backward compatibility, when this field is set, the document field will also be set
    */
   animation?: Animation;
@@ -7402,6 +7447,10 @@ export declare class Message extends Base {
    * Message is a voice message, information about the file
    */
   voice?: Voice;
+  /**
+   * Message is an HTML widget, information about the widget
+   */
+  widget?: Widget;
   /**
    * Message is a sticker, information about the sticker
    */
@@ -7737,6 +7786,15 @@ export declare class Message extends Base {
         editedAt: Date;
       })
   >;
+  /**
+   * Use this method to edit data of the widget in this message. Public data of a shared widget can be changed at most once per second.
+   * @param data - New public data and/or new data of the widget, which is specific to the message; pass an empty string to remove the data. If omitted, then the data isn't changed.
+   * @returns On success, True is returned.
+   */
+  editWidgetData(data: {
+    publicData?: string;
+    chatData?: string;
+  }): Promise<true>;
   /**
    * Use this method to edit only the reply markup of messages.
    * @param replyMarkup - An object for an inline keyboard
@@ -8528,16 +8586,16 @@ declare class RichBlockThinking extends Base {
 declare class RichBlockExpandableBlockQuotation extends Base {
   /**
    * @param client - The client that instantiated this
-   * @param data - Data about the "Thinking…" placeholder block
+   * @param data - Data about the expandable block quotation block
    */
   constructor(
     client: TelegramClient | BaseClient,
-    data: RichBlockExpandableBlockQuotation,
+    data: import("@telegram.ts/types").RichBlockExpandableBlockQuotation,
   );
   /** Type of the block, always "“expandable_blockquote”" */
   type: "expandable_blockquote";
   /** Content of the block */
-  text: import("@telegram.ts/types").RichText;
+  blocks: RichMessage["blocks"];
   /** Credit of the block */
   credit?: import("@telegram.ts/types").RichText;
 }
@@ -8574,6 +8632,226 @@ declare class RichBlockDocument extends Base {
   document: Document;
   /** Caption of the block */
   caption?: import("@telegram.ts/types").RichBlockCaption;
+}
+
+export declare class Widget extends Base {
+  /**
+   * @param client - The client that instantiated this
+   * @param data - Data about the HTML widget
+   */
+  constructor(
+    client: TelegramClient | BaseClient,
+    data: import("@telegram.ts/types").Widget,
+  );
+  /** Unique identifier of the shared widget, which can be used to send the widget again using the method sendSharedWidget; omitted if the widget isn't shared */
+  id?: string;
+  /** Width of the widget in logical pixels; omitted if the widget must occupy the whole width of the message bubble */
+  width?: number;
+  /** Height of the widget in logical pixels; omitted if the height of the widget isn't fixed */
+  height?: number;
+  /** HTML code of the widget */
+  html: string;
+  /** Public data of the widget, which is available wherever the widget is shown. All messages with a shared widget have the same public data. */
+  publicData?: string;
+  /** Data of the widget, which is specific to the message */
+  chatData?: string;
+  /**
+   * Checks if the widget is shared
+   */
+  isShared(): this is this & { id: string };
+  /**
+   * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second.
+   * @param publicData - New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+   * @param cacheTime - The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600
+   * @returns On success, True is returned.
+   */
+  editSharedData(publicData: string, cacheTime?: number): Promise<true>;
+}
+
+/** Describes the position of a rectangle area on a story media or a TON wallet card. */
+export interface AreaPosition {
+  /** The abscissa of the area's center, as a percentage of the media or the card width */
+  xPercentage: number;
+  /** The ordinate of the area's center, as a percentage of the media or the card height */
+  yPercentage: number;
+  /** The width of the area's rectangle, as a percentage of the media or the card width */
+  widthPercentage: number;
+  /** The height of the area's rectangle, as a percentage of the media or the card height */
+  heightPercentage: number;
+  /** The clockwise rotation angle of the rectangle, in degrees; 0-360 */
+  rotationAngle: number;
+  /** The radius of the rectangle corner rounding, as a percentage of the media or the card width */
+  cornerRadiusPercentage: number;
+}
+
+/** This object represents an NFT in the TON blockchain. */
+export interface TonNft {
+  /** Address of the NFT */
+  address: string;
+  /** Address of the collection to which the NFT belongs; omitted if unknown */
+  collectionAddress?: string;
+  /** Index of the NFT among all NFTs from the collection as a decimal number */
+  index: string;
+  /** Name of the NFT */
+  name: string;
+  /** Description of the NFT */
+  description: string;
+  /** Attributes of the NFT */
+  attributes?: {
+    /** Trait type of the attribute */
+    traitType: string;
+    /** Value of the attribute */
+    value: string;
+  }[];
+  /** The unique gift corresponding to the NFT */
+  gift?: UniqueGift;
+}
+
+/** This object describes a sticker on a TON wallet card. */
+export interface TonWalletCardSticker {
+  /** Position of the sticker on the card */
+  position: AreaPosition;
+  /** The NFT shown as the sticker */
+  nft: TonNft;
+}
+
+export declare class TonWalletCard extends Base {
+  /**
+   * @param client - The client that instantiated this
+   * @param data - Data about the TON wallet card, which is shown on the profile page of a user to everyone
+   */
+  constructor(
+    client: TelegramClient | BaseClient,
+    data: import("@telegram.ts/types").TonWalletCard,
+  );
+  /** Address of the wallet */
+  address: string;
+  /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
+  amount: string;
+  /** Stickers placed on the card */
+  stickers: TonWalletCardSticker[];
+  /** Address of the NFT of one of the stickers, whose colors must be used for the card background; omitted if the default background must be used */
+  backgroundNftAddress?: string;
+}
+
+/** This object describes the theme of the screen for sharing a link to a user or a chat. */
+export type ChatShareTheme =
+  | {
+      /** Type of the theme, always “emoji” */
+      type: "emoji";
+      /** The emoji; 0-6 regular or custom emoji */
+      emojis: (
+        | { type: "emoji"; emoji: string }
+        | { type: "custom_emoji"; customEmojiId: string }
+      )[];
+      /** Identifier of the backdrop used as the background; omitted if the default background is used. Use getChatShareThemeBackdrops to get details about the backdrop. */
+      backgroundBackdropId?: number;
+    }
+  | {
+      /** Type of the theme, always “unique_gift” */
+      type: "unique_gift";
+      /** The gift */
+      gift: UniqueGift;
+    };
+
+/** This object describes a TON wallet of the user, which is used in a query from a widget. */
+export interface WidgetQueryWallet {
+  /** Address of the wallet */
+  address: string;
+  /** Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number */
+  amount: string;
+  /** Hex-encoded public key of the wallet; omitted if unknown */
+  publicKey?: string;
+  /** Base64-encoded serialized StateInit of the wallet contract; omitted if and only if publicKey is omitted */
+  stateInit?: string;
+}
+
+/** This object describes the type of a query from a widget. */
+export type WidgetQueryType =
+  | {
+      /** The query contains data for the bot */
+      type: "data";
+      /** TON wallet card of the user who sent the query, if it was sent to the bot along with the query */
+      walletCard?: TonWalletCard;
+    }
+  | {
+      /** The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot. */
+      type: "sign_data";
+      /** The wallet that signed the data */
+      wallet: WidgetQueryWallet;
+      /** JSON-serialized signed data */
+      signData: string;
+    }
+  | {
+      /** The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query */
+      type: "sent_transaction";
+      /** The wallet from which the transaction was sent */
+      wallet: WidgetQueryWallet;
+      /** Value of msg_hash of the transaction */
+      msgHash: string;
+    };
+
+export declare class SharedWidgetQuery extends Base {
+  /**
+   * @param client - The client that instantiated this
+   * @param data - Data about the incoming query from a forwarded message with a shared widget created by the bot
+   */
+  constructor(
+    client: TelegramClient | BaseClient,
+    data:
+      | import("@telegram.ts/types").SharedWidgetQuery
+      | import("@telegram.ts/types").WidgetQuery,
+  );
+  /** Unique identifier for this query */
+  id: string;
+  /** Sender */
+  author: User;
+  /** Type of the query */
+  type: WidgetQueryType;
+  /** Data of the query, 1-64 bytes */
+  data: string;
+  /** Unique identifier of the shared widget, which sent the query */
+  widgetId?: string;
+  /**
+   * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget.
+   * @param data - Data to be returned to the widget, 0-1024 bytes
+   * @returns On success, True is returned.
+   */
+  answer(data?: string): Promise<true>;
+  /**
+   * Use this method to edit public data of the shared widget, which sent the query. A shared widget can be edited at most once per second.
+   * @param publicData - New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+   * @param cacheTime - The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600
+   * @returns On success, True is returned.
+   */
+  editSharedData(publicData: string, cacheTime?: number): Promise<true>;
+}
+
+export declare class WidgetQuery extends SharedWidgetQuery {
+  /**
+   * @param client - The client that instantiated this
+   * @param data - Data about the incoming query from a widget in a message sent by the bot or via the bot
+   */
+  constructor(
+    client: TelegramClient | BaseClient,
+    data: import("@telegram.ts/types").WidgetQuery,
+  );
+  /** Chat with the message containing the widget; omitted if the widget is in an inline message */
+  chat?: Chat;
+  /** Identifier of the message containing the widget; omitted if the widget is in an inline message */
+  messageId?: number;
+  /** Identifier of the inline message containing the widget */
+  inlineMessageId?: string;
+  /** Global identifier, uniquely corresponding to the chat to which the message with the widget was sent */
+  chatInstance: string;
+  /** For widgets in inline messages, type of the chat to which the message was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. */
+  chatType?: "sender" | "private" | "group" | "supergroup" | "channel";
+  /**
+   * Use this method to edit data of the widget, which sent the query. Public data of a shared widget can be changed at most once per second.
+   * @param data - New public data and/or new data of the widget, which is specific to the message; pass an empty string to remove the data. If omitted, then the data isn't changed.
+   * @returns On success, True is returned.
+   */
+  editData(data: { publicData?: string; chatData?: string }): Promise<true>;
 }
 
 export declare class CallbackQuery extends Base {
@@ -11629,6 +11907,8 @@ export interface EventHandlers {
   inlineQuery: (inline: InlineQuery) => PossiblyAsync<void>;
   chosenInlineResult: (inlineResult: ChosenInlineResult) => PossiblyAsync<void>;
   callbackQuery: (query: CallbackQuery) => PossiblyAsync<void>;
+  widgetQuery: (query: WidgetQuery) => PossiblyAsync<void>;
+  sharedWidgetQuery: (query: SharedWidgetQuery) => PossiblyAsync<void>;
   shippingQuery: (query: ShippingQuery) => PossiblyAsync<void>;
   preCheckoutQuery: (checkoutQuery: PreCheckoutQuery) => PossiblyAsync<void>;
   poll: (poll: Poll) => PossiblyAsync<void>;
@@ -11790,6 +12070,14 @@ export declare class BaseClient extends EventEmitter {
   sendVideoNote(
     params: MethodParameters["sendVideoNote"],
   ): Promise<MethodsLibReturnType["sendVideoNote"]>;
+  /** Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  sendWidget(
+    params: MethodParameters["sendWidget"],
+  ): Promise<MethodsLibReturnType["sendWidget"]>;
+  /** Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  sendSharedWidget(
+    params: MethodParameters["sendSharedWidget"],
+  ): Promise<MethodsLibReturnType["sendSharedWidget"]>;
   /** Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Messages that were sent is returned. */
   sendMediaGroup(
     params: MethodParameters["sendMediaGroup"],
@@ -12053,6 +12341,11 @@ export declare class BaseClient extends EventEmitter {
   getChatGifts(
     params: MethodParameters["getChatGifts"],
   ): Promise<MethodsLibReturnType["getChatGifts"]>;
+  /**
+   * Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
+   * @param name - Unique name of the gift
+   */
+  getUniqueGift(name: string): Promise<MethodsLibReturnType["getUniqueGift"]>;
   /** Use this method to get information about the connection of the bot with a business account. Returns a BusinessConnection object on success. */
   getBusinessConnection(
     businessConnectionId: string,
@@ -12067,6 +12360,10 @@ export declare class BaseClient extends EventEmitter {
     userId: number | string,
     limit: number,
   ): Promise<MethodsLibReturnType["getUserPersonalChatMessages"]>;
+  /** Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns an Array of ChatShareThemeBackdrop objects. */
+  getChatShareThemeBackdrops(): Promise<
+    MethodsLibReturnType["getChatShareThemeBackdrops"]
+  >;
   /** Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success. */
   setChatStickerSet(
     stickerSetName: string,
@@ -12140,6 +12437,15 @@ export declare class BaseClient extends EventEmitter {
   answerCallbackQuery(
     params: MethodParameters["answerCallbackQuery"],
   ): Promise<MethodsLibReturnType["answerCallbackQuery"]>;
+  /**
+   * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
+   * @param widgetQueryId - Unique identifier for the query to be answered
+   * @param data - Data to be returned to the widget, 0-1024 bytes
+   */
+  answerWidgetQuery(
+    widgetQueryId: string,
+    data?: string,
+  ): Promise<MethodsLibReturnType["answerWidgetQuery"]>;
   /** Use this method to change the list of the bot's commands. See https://core.telegram.org/bots#commands for more details about bot commands. Returns True on success. */
   setMyCommands(
     params: MethodParameters["setMyCommands"],
@@ -12181,6 +12487,10 @@ export declare class BaseClient extends EventEmitter {
   getMyShortDescription(
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["getMyShortDescription"]>;
+  /** Use this method to change settings of the bot. Settings that aren't specified remain unchanged. Returns True on success. */
+  setMySettings(
+    params: MethodParameters["setMySettings"],
+  ): Promise<MethodsLibReturnType["setMySettings"]>;
   /** Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True on success. */
   setChatMenuButton(
     chatId?: string | number,
@@ -12269,6 +12579,14 @@ export declare class BaseClient extends EventEmitter {
   stopMessageLiveLocation(
     params: MethodParameters["stopMessageLiveLocation"],
   ): Promise<MethodsLibReturnType["stopMessageLiveLocation"]>;
+  /** Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned. */
+  editMessageWidgetData(
+    params: MethodParameters["editMessageWidgetData"],
+  ): Promise<MethodsLibReturnType["editMessageWidgetData"]>;
+  /** Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned. */
+  editSharedWidgetData(
+    params: MethodParameters["editSharedWidgetData"],
+  ): Promise<MethodsLibReturnType["editSharedWidgetData"]>;
   /** Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
   editMessageReplyMarkup(
     params: MethodParameters["editMessageReplyMarkup"],
@@ -12373,6 +12691,15 @@ export declare class BaseClient extends EventEmitter {
     businessConnectionId: string,
     starCount: number,
   ): Promise<MethodsLibReturnType["transferBusinessAccountStars"]>;
+  /**
+   * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field totalCount of the Gift is omitted) and wasn't refunded. Returns True on success.
+   * @param businessConnectionId - Unique identifier of the business connection
+   * @param ownedGiftId - Unique identifier of the regular gift that should be deleted
+   */
+  deleteBusinessAccountGift(
+    businessConnectionId: string,
+    ownedGiftId: string,
+  ): Promise<MethodsLibReturnType["deleteBusinessAccountGift"]>;
   /** Use this method to delete a sticker set that was created by the bot. Returns True on success. */
   deleteStickerSet(
     name: string,
@@ -12412,19 +12739,29 @@ export declare class BaseClient extends EventEmitter {
    * Verifies a user on behalf of the organization which is represented by the bot. Returns True on success.
    * @param userId - Unique identifier of the target user.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    */
   verifyUser(
     userId: string | number,
     description?: string,
+    options?: Omit<
+      MethodParameters["verifyUser"],
+      "userId" | "customDescription"
+    >,
   ): Promise<MethodsLibReturnType["verifyUser"]>;
   /**
    * Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success.
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username).
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+   * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    */
   verifyChat(
     chatId: string | number,
     description?: string,
+    options?: Omit<
+      MethodParameters["verifyChat"],
+      "chatId" | "customDescription"
+    >,
   ): Promise<MethodsLibReturnType["verifyChat"]>;
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot. Returns True on success.
@@ -12758,6 +13095,18 @@ export declare class WorkerClient {
    */
   onCallbackQuery(data: NonNullable<Update["callback_query"]>): CallbackQuery;
   /**
+   * Handles incoming queries from a widget in a message sent by the bot or via the bot.
+   * @param data - The widget query data.
+   */
+  onWidgetQuery(data: NonNullable<Update["widget_query"]>): WidgetQuery;
+  /**
+   * Handles incoming queries from a forwarded message with a shared widget.
+   * @param data - The shared widget query data.
+   */
+  onSharedWidgetQuery(
+    data: NonNullable<Update["shared_widget_query"]>,
+  ): SharedWidgetQuery;
+  /**
    * Handles incoming shipping queries.
    * @param data - The shipping query data.
    */
@@ -12888,16 +13237,20 @@ export declare class PreparedInlineMessage {
 export declare class ClientUser extends User {
   /**
    * @param client - The client that instantiated this
-   * @param data - Data about the represents a Telegram user or bot that was returned by `getMe`
+   * @param data - Full information about the bot itself that was returned by `getMe`
    */
   constructor(
     client: TelegramClient | BaseClient,
-    data: import("@telegram.ts/types").UserFromGetMe,
+    data: import("@telegram.ts/types").BotFullInfo,
   );
   /** Indicates if this user is a bot */
   isBot: true;
-  /** The bot's or user's username */
+  /** Bot's username */
   username: string;
+  /** If non-empty, the list of all active usernames of the bot */
+  activeUsernames?: string[];
+  /** Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used */
+  inlineQueryPlaceholder?: string;
   /** Represents a set of bot capabilities and provides methods to manage them. */
   capabilities: ClientCapabilities;
   /**
@@ -13547,6 +13900,14 @@ export declare class ChatFullInfo extends Chat {
     /** Name of the community */
     title: string;
   };
+  /**
+   * For private chats, the TON wallet card of the user, which is shown on their profile page
+   */
+  tonWalletCard?: TonWalletCard;
+  /**
+   * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+   */
+  shareTheme?: ChatShareTheme;
 }
 
 export declare class UserChatBoosts {
@@ -15012,6 +15373,26 @@ export declare class InputMessageContentBuilder {
   static invoice(
     options: InputInvoiceMessageContent,
   ): InputInvoiceMessageContent;
+
+  /**
+   * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+   * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+   * @param options - out parameters.
+   */
+  static widget(
+    html: InputWidgetMessageContent["html"],
+    options?: Omit<InputWidgetMessageContent, "html">,
+  ): InputWidgetMessageContent;
+
+  /**
+   * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+   * @param widgetId - Unique identifier of the shared widget created by the bot
+   * @param options - out parameters.
+   */
+  static sharedWidget(
+    widgetId: InputSharedWidgetMessageContent["widget_id"],
+    options?: Omit<InputSharedWidgetMessageContent, "widget_id">,
+  ): InputSharedWidgetMessageContent;
 }
 
 export declare const DefaultPollingParameters: {
@@ -15060,6 +15441,8 @@ export declare const Events: {
   readonly InlineQuery: "inlineQuery";
   readonly ChosenInlineResult: "chosenInlineResult";
   readonly CallbackQuery: "callbackQuery";
+  readonly WidgetQuery: "widgetQuery";
+  readonly SharedWidgetQuery: "sharedWidgetQuery";
   readonly ShippingQuery: "shippingQuery";
   readonly PreCheckoutQuery: "preCheckoutQuery";
   readonly Poll: "poll";
@@ -15202,6 +15585,7 @@ export declare enum ErrorCodes {
   InvalidClientId = "INVALID_CLIENT_ID",
   InvalidFileName = "INVALID_FILE_NAME",
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
+  WidgetNotShared = "WIDGET_NOT_SHARED",
 }
 
 export declare const ErrorMessages: {
@@ -15222,6 +15606,7 @@ export declare const ErrorMessages: {
   readonly INVALID_CLIENT_ID: "The bot ID is not available. Please check if the bot has been initialized";
   readonly INVALID_EPHEMERAL_MESSAGE_ID: "The provided ID is invalid for retrieving ephemeral message information; it does not correspond to a valid ephemeral message ID.";
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
+  readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
 };
 
 /**

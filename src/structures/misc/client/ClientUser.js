@@ -11,7 +11,7 @@ const {
 class ClientUser extends User {
   /**
    * @param {import("../../../client/TelegramClient").TelegramClient | import("../../../client/BaseClient").BaseClient} client - The client that instantiated this
-   * @param {import("@telegram.ts/types").UserFromGetMe} data - Data about the represents a Telegram user or bot that was returned by `getMe`
+   * @param {import("@telegram.ts/types").BotFullInfo} data - Full information about the bot itself that was returned by `getMe`
    */
   constructor(client, data) {
     super(client, data);
@@ -19,8 +19,20 @@ class ClientUser extends User {
     /** Indicates if this user is a bot */
     this.isBot = true;
 
-    /** The bot's or user's username */
-    this.username = data.username;
+    if ("username" in data) {
+      /** Bot's username */
+      this.username = data.username;
+    }
+
+    if ("active_usernames" in data) {
+      /** If non-empty, the list of all active usernames of the bot */
+      this.activeUsernames = data.active_usernames;
+    }
+
+    if ("inline_query_placeholder" in data) {
+      /** Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used */
+      this.inlineQueryPlaceholder = data.inline_query_placeholder;
+    }
 
     /** Represents a set of bot capabilities and provides methods to manage them. */
     this.capabilities = new ClientCapabilities({
@@ -34,6 +46,8 @@ class ClientUser extends User {
       userTopicCreation: Boolean(data.allows_users_to_create_topics),
       manageBots: Boolean(data.can_manage_bots),
       joinRequestQueries: Boolean(data.supports_join_request_queries),
+      inlineQueryLocation: Boolean(data.needs_inline_query_location),
+      topicSidebar: Boolean(data.has_topic_sidebar),
     });
 
     this._patch(data);

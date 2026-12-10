@@ -1,5 +1,32 @@
 # Changelog
 
+# **4.16.0 - (2026-12-10)**
+
+## **Updates**
+
+- Support api `10.4`, `10.5`
+- Bump version `@telegram.ts/types@1.34.0`
+
+## **Features**
+
+- **Widgets:** new methods `sendWidget`, `sendSharedWidget`, `editMessageWidgetData`, `editSharedWidgetData`, `answerWidgetQuery`; new classes `Widget`, `WidgetQuery`, `SharedWidgetQuery`; new events `widgetQuery`, `sharedWidgetQuery`
+- **Message:** new fields `widget`, `tonWalletTransfer`, `paidMessagesWaived`, `writeAccessAllowed.inviter` and method `editWidgetData()`
+- **ChatFullInfo:** new fields `tonWalletCard` (class `TonWalletCard`) and `shareTheme`
+- **BaseClient:** new methods `setMySettings`, `getUniqueGift`, `getChatShareThemeBackdrops`, `deleteBusinessAccountGift`; `verifyUser`/`verifyChat` accept `options` with `customDescriptionParseMode` and `customDescriptionEntities`
+- **ClientUser:** new fields `activeUsernames`, `inlineQueryPlaceholder` and capabilities `inlineQueryLocation`, `topicSidebar` (`getMe` now returns `BotFullInfo`)
+- **MessageEntities:** new getters `bankCardNumber`, `tonAddress`
+- **TextQuote:** new field `richTexts`
+- **ExternalReplyInfo:** new field `widget`
+- **InputMessageContentBuilder:** new methods `widget()`, `sharedWidget()`
+- **ErrorCodes:** new code `WidgetNotShared`
+
+## **Breaking Changes**
+
+- **RichBlockExpandableBlockQuotation:** field `text` replaced with `blocks`
+- **Methods:** `chatId` is now optional in `send*` methods (required unless the message is sent as an ephemeral reply to a callback query); `receiver_user_id` of `EphemeralMessageParameters` is now optional
+
+---
+
 # **4.15.0 - (2026-10-03)**
 
 ## **Updates**

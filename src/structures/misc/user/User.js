@@ -12,7 +12,7 @@ const { Base } = require("../../Base");
 class User extends Base {
   /**
    * @param {import("../../../client/TelegramClient").TelegramClient | import("../../../client/BaseClient").BaseClient} client - The client that instantiated this
-   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").UserFromGetMe} data - represents a Telegram user or bot
+   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").BotFullInfo} data - represents a Telegram user or bot
    */
   constructor(client, data) {
     super(client);
@@ -27,7 +27,7 @@ class User extends Base {
   }
 
   /**
-   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").UserFromGetMe} data - represents a Telegram user or bot
+   * @param {import("@telegram.ts/types").User | import("@telegram.ts/types").BotFullInfo} data - represents a Telegram user or bot
    * @override
    */
   _patch(data) {
@@ -62,13 +62,15 @@ class User extends Base {
      * True, if this user is a Telegram Premium user
      * @type {boolean}
      */
-    this.isPremium = Boolean(data.is_premium);
+    this.isPremium = "is_premium" in data && Boolean(data.is_premium);
 
     /**
      * True, if this user added the bot to the attachment menu
      * @type {boolean}
      */
-    this.inAttachmentMenu = Boolean(data.added_to_attachment_menu);
+    this.inAttachmentMenu =
+      "added_to_attachment_menu" in data &&
+      Boolean(data.added_to_attachment_menu);
 
     return data;
   }

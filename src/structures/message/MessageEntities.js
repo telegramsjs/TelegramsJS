@@ -92,6 +92,22 @@ class MessageEntities extends Base {
   }
 
   /**
+   * Retrieves all bank card number entities from the message.
+   * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult>} A collection of bank card number entities.
+   */
+  get bankCardNumber() {
+    return this.searchEntity("bank_card_number");
+  }
+
+  /**
+   * Retrieves all TON blockchain address entities from the message.
+   * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult>} A collection of TON address entities.
+   */
+  get tonAddress() {
+    return this.searchEntity("ton_address");
+  }
+
+  /**
    * Retrieves all bold entities from the message.
    * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult>} A collection of bold entities.
    */
@@ -199,7 +215,7 @@ class MessageEntities extends Base {
 
   /**
    * Searches for a specific type of entity in the message.
-   * @param {"mention" | "hashtag" | "cashtag" | "bot_command" | "url" | "email" | "phone_number" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "code" | "pre" | "text_link" | "text_mention" | "custom_emoji" | "date_time"} searchType - The type of entity to search for.
+   * @param {"mention" | "hashtag" | "cashtag" | "bot_command" | "url" | "email" | "phone_number" | "bank_card_number" | "ton_address" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "code" | "pre" | "text_link" | "text_mention" | "custom_emoji" | "date_time"} searchType - The type of entity to search for.
    * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult & ({ language?: import("../../client/interfaces/Language").LanguageCode } | { url: string } | { user: User } | { customEmojiId: string } | { unixTime: number; timeFormat: "r" | `${"w" | ""}${"d" | "D" | ""}${"t" | "T" | ""}` })>} A collection of found entities.
    */
   searchEntity(searchType) {

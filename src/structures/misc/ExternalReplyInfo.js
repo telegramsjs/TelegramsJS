@@ -9,6 +9,7 @@ const { Sticker } = require("../media/Sticker");
 const { Story } = require("../story/Story");
 const { Video } = require("../media/video/Video");
 const { Voice } = require("../media/Voice");
+const { Widget } = require("../media/Widget");
 const { VideoNote } = require("../media/video/VideoNote");
 const { Contact } = require("../media/Contact");
 const { Dice } = require("../media/Dice");
@@ -145,6 +146,14 @@ class ExternalReplyInfo extends Base {
        * @type {Voice | undefined}
        */
       this.voice = new Voice(this.client, data.voice);
+    }
+
+    if ("widget" in data) {
+      /**
+       * Message is an HTML widget, information about the widget
+       * @type {Widget | undefined}
+       */
+      this.widget = new Widget(this.client, data.widget);
     }
 
     if ("has_media_spoiler" in data) {
