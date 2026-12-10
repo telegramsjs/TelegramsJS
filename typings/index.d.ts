@@ -6492,7 +6492,7 @@ export declare class Message extends Base {
   /** For text messages, special entities like usernames, URLs, bot commands, etc. that appear in the text */
   entities?: MessageEntities;
   /** Message is a rich formatted message */
-  rich_message?: RichMessage;
+  richMessage?: RichMessage;
   /** If the sender of the message boosted the chat, the number of boosts added by the user */
   senderBoostCount?: number;
   /** The bot that actually sent the message on behalf of the business account. Available only for outgoing messages sent on behalf of the connected business account. */
