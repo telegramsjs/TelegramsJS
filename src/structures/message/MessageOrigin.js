@@ -206,7 +206,18 @@ class MessageOrigin extends Base {
    * @returns {InlineKeyboardCollector}
    */
   createMessageComponentCollector(options = {}) {
-    return new InlineKeyboardCollector(this.client, options);
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.MessageIdNotAvailable);
+    }
+
+    return new InlineKeyboardCollector(this.client, options, {
+      chatId: this.chat.id,
+      messageId: this.id,
+    });
   }
 
   /**

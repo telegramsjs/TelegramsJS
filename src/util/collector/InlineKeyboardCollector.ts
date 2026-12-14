@@ -4,6 +4,15 @@ import { Collector, ICollectorOptions } from "./Collector";
 import type { CallbackQuery } from "../../structures/CallbackQuery";
 
 /**
+ * Limits the collector to the buttons of a chat or of a single message.
+ */
+interface IInlineKeyboardCollectorTarget {
+  chatId?: string;
+  messageId?: string;
+  ephemeralMessageId?: number;
+}
+
+/**
  * Collector class for handling inline keyboard callback queries.
  */
 class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
@@ -16,6 +25,7 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    * Creates an instance of InlineKeyboardCollector.
    * @param client - The TelegramClient instance.
    * @param options - The options for the collector.
+   * @param target - The chat or message whose buttons are collected, all of them if omitted.
    */
   constructor(
     public readonly client: TelegramClient,
@@ -23,6 +33,7 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
       string,
       CallbackQuery
     > = {},
+    public readonly target: IInlineKeyboardCollectorTarget = {},
   ) {
     super(options);
 
@@ -40,6 +51,7 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    * @returns The ID of the callback query or null.
    */
   collect(callbackQuery: CallbackQuery): string | null {
+    if (!this.isTarget(callbackQuery)) return null;
     this.received++;
     return callbackQuery.id || null;
   }
@@ -50,7 +62,22 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    * @returns The ID of the callback query or null.
    */
   dispose(callbackQuery: CallbackQuery): string | null {
-    return callbackQuery.id || null;
+    return this.isTarget(callbackQuery) ? callbackQuery.id : null;
+  }
+
+  /**
+   * Checks whether the callback query comes from the target chat or message.
+   * @param callbackQuery - The callback query context.
+   * @returns True if the callback query should be handled.
+   */
+  private isTarget({ message }: CallbackQuery): boolean {
+    const { chatId, messageId, ephemeralMessageId } = this.target;
+
+    if (chatId !== undefined && message?.chat?.id !== chatId) return false;
+    if (ephemeralMessageId !== undefined) {
+      return message?.ephemeralMessageId === ephemeralMessageId;
+    }
+    return messageId === undefined || message?.id === messageId;
   }
 
   /**
@@ -72,4 +99,4 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
   }
 }
 
-export { InlineKeyboardCollector };
+export { InlineKeyboardCollector, type IInlineKeyboardCollectorTarget };

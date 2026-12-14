@@ -1424,7 +1424,17 @@ class Message extends Base {
    * @returns {InlineKeyboardCollector}
    */
   createMessageComponentCollector(options = {}) {
-    return new InlineKeyboardCollector(this.client, options);
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    return new InlineKeyboardCollector(this.client, options, {
+      chatId: this.chat.id,
+      messageId: this.id,
+      ...(this.ephemeralMessageId !== undefined && {
+        ephemeralMessageId: this.ephemeralMessageId,
+      }),
+    });
   }
 
   /**
@@ -1444,7 +1454,9 @@ class Message extends Base {
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       replyParameters: {
         message_id: this.id,
-        ...(this.checklistTaskId && { checklistTaskId: this.checklistTaskId }),
+        ...(this.checklistTaskId && {
+          checklist_task_id: this.checklistTaskId,
+        }),
       },
       ...options,
     });
@@ -1467,7 +1479,9 @@ class Message extends Base {
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       replyParameters: {
         message_id: this.id,
-        ...(this.checklistTaskId && { checklistTaskId: this.checklistTaskId }),
+        ...(this.checklistTaskId && {
+          checklist_task_id: this.checklistTaskId,
+        }),
       },
       ...options,
     });
