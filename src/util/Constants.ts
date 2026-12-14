@@ -15,6 +15,7 @@ const DefaultPollingParameters = {
     "my_chat_member",
     "chat_member",
     "chat_join_request",
+    "stopped_message_generation",
   ],
 } as const;
 

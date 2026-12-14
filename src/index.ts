@@ -8,6 +8,7 @@ export * from "./util/checklist/InputChecklistBuilder";
 export * from "./util/collector/Collector";
 export * from "./util/collector/MessageCollector";
 export * from "./util/collector/InlineKeyboardCollector";
+export * from "./util/stream/streamMessage";
 export * from "./util/inline/InlineQueryResultBuilder";
 export * from "./util/inline/InlineQueryResultCachedBuilder";
 export * from "./util/inline/InputMessageContentBuilder";

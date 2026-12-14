@@ -9,6 +9,7 @@ const {
   CollectorEvents,
   ReactionCollectorEvents,
 } = require("../../util/Constants");
+const { streamMessage } = require("../../util/stream/streamMessage");
 const { UserPermissions } = require("../../util/permission/UserPermissions");
 const { TelegramError } = require("../../errors/TelegramError");
 const { ErrorCodes } = require("../../errors/ErrorCodes");
@@ -274,6 +275,25 @@ class Chat extends Base {
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       ...options,
     });
+  }
+
+  /**
+   * Sends a text that is still being generated, for example an answer of an AI model. In a private chat the text is shown in a draft while it grows, then it is sent as a regular message; in other chats only the message is sent.
+   * @param {import("../../util/stream/streamMessage").MessageStreamSource} source - The pieces of the text, for example an async generator
+   * @param {import("../../util/stream/streamMessage").IMessageStreamOptions} [options={}] - out parameters
+   * @returns {Promise<import("../../util/stream/streamMessage").IMessageStreamResult>} - The whole text, the sent messages and whether the user stopped the generation.
+   */
+  stream(source, options = {}) {
+    return streamMessage(
+      this.client,
+      { chatId: this.id, isPrivate: this.isPrivate() },
+      source,
+      {
+        ...(this.threadId &&
+          this.inTopic && { messageThreadId: this.threadId }),
+        ...options,
+      },
+    );
   }
 
   /**
