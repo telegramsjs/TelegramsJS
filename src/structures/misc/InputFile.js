@@ -39,12 +39,12 @@ class InputFile extends Base {
   }
 
   /**
-   * Gets the URL to access the file on the Telegram server.
+   * Gets the URL to access the file on the Telegram server, null if the file is on the disk of a local Bot API server.
    * @returns {string | null}
    */
   get url() {
-    return this.path
-      ? `https://api.telegram.org/file/bot${this.client.authToken}/${this.path}`
+    return this.path && !this.client.rest.isLocalFile(this.path)
+      ? this.client.rest.getFileUrl(this.path)
       : null;
   }
 
@@ -67,10 +67,15 @@ class InputFile extends Base {
       throw new TelegramError(ErrorCodes.FileRetrievalFailed);
     }
 
-    const fileUrl = `https://api.telegram.org/file/bot${this.client.authToken}/${filePath}`;
-
     try {
-      const response = await fetch(fileUrl);
+      if (this.client.rest.isLocalFile(filePath)) {
+        return await fs.promises.readFile(filePath);
+      }
+
+      const response = await fetch(this.client.rest.getFileUrl(filePath));
+      if (!response.ok) {
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
       const arrayBuffer = await response.arrayBuffer();
       return Buffer.from(arrayBuffer);
     } catch (err) {
