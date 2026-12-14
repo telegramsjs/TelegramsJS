@@ -220,6 +220,12 @@ export declare class MediaData {
    */
   isMediaType(value: any): boolean;
   /**
+   * Checks if a string in the given field may be a path to a local file.
+   * @param id - The name of the form field.
+   * @returns `true` if the field contains media; otherwise, `false`.
+   */
+  isMediaField(id: string): boolean;
+  /**
    * Checks if the payload contains media data.
    * @param payload - The data to check.
    * @returns `true` if media is found, otherwise `false`.
@@ -259,6 +265,18 @@ export declare class MediaData {
     agent: RequestInit["agent"],
   ): Promise<void>;
   /**
+   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
+   * @param form - The form to which the files should be attached.
+   * @param value - The value to look through.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The copy of the value that can be JSON-encoded.
+   */
+  attachNestedMedia(
+    form: MultipartStream,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<any>;
+  /**
    * Attaches media to the form data.
    * @param form - The form to which the media should be attached.
    * @param media - The media to attach, can be a string path, buffer, or read stream.
@@ -289,9 +307,22 @@ export interface IRestEventHandlers {
   ) => PossiblyAsync<void>;
 }
 
+/** Options that control how long a request runs and whether it is repeated. */
+export interface IRequestControl {
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  timeout?: number;
+  /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
+  retries?: number;
+  /** The signal that aborts the request. */
+  signal?: AbortSignal;
+}
+
 export type IRestOptions = {
   enableRateLimit?: boolean;
-} & Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
+  /** Base URL of the Bot API server, for example a local one. Defaults to `https://api.telegram.org`. */
+  apiRoot?: string;
+} & IRequestControl &
+  Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
 
 /** Handles API requests to the Telegram Bot API. */
 export declare class Rest extends EventEmitter {
@@ -322,6 +353,20 @@ export declare class Rest extends EventEmitter {
     event: T,
     listener: IRestEventHandlers[T],
   ): this;
+  /** The base URL of the Bot API server without a trailing slash. */
+  get apiRoot(): string;
+  /**
+   * Checks whether the file path points to the disk of a local Bot API server started with `--local`.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns `true` if the file should be read from the disk.
+   */
+  isLocalFile(filePath: string): boolean;
+  /**
+   * Builds the URL for downloading a file.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns The URL of the file.
+   */
+  getFileUrl(filePath: string): string;
   /**
    * Prepares the configuration for the fetch request based on the provided options.
    * @param options - The options to include in the request.
@@ -330,15 +375,17 @@ export declare class Rest extends EventEmitter {
   transferDataToServer(options: Record<string, unknown>): Promise<RequestInit>;
   /**
    * Makes a request to the Telegram Bot API.
-   * Handles rate limits and retries the request if necessary.
+   * Waits for the known rate limit and repeats the request on network errors if `retries` is set.
    * @param method - The API method to call.
    * @param options - The options to include in the request.
+   * @param control - The timeout, retries and signal of this request, override the ones from the Rest options.
    * @returns The result from the API response.
    * @throws {HTTPResponseError} If the API response indicates an error.
    */
   request<T>(
     method: keyof ApiMethods,
     options?: Record<string, unknown>,
+    control?: IRequestControl,
   ): Promise<T>;
 }
 
@@ -359,7 +406,7 @@ export declare class InputFile extends Base {
   size: number | null;
   /** The path to the file on the Telegram server, if available */
   path: string | null;
-  /** Gets the URL to access the file on the Telegram server. */
+  /** Gets the URL to access the file on the Telegram server, null if the file is on the disk of a local Bot API server. */
   get url(): string | null;
   /** Fetch about the file */
   fetch(): Promise<InputFile>;
@@ -2206,7 +2253,10 @@ export declare class MessageReactionUpdated extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -2704,7 +2754,10 @@ export declare class MessageOrigin extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -4878,7 +4931,10 @@ export declare class ChatShared extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed in this chat.
+   * @param options - inline keyboard collector options
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -6839,7 +6895,10 @@ export declare class Message extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -8156,6 +8215,13 @@ export declare class CallbackQuery extends Base {
   showAlert(text: string, url?: string, cacheTime?: number): Promise<true>;
 }
 
+/** Limits the collector to the buttons of a chat or of a single message. */
+export interface IInlineKeyboardCollectorTarget {
+  chatId?: string;
+  messageId?: string;
+  ephemeralMessageId?: number;
+}
+
 /** Collector class for handling inline keyboard callback queries. */
 export declare class InlineKeyboardCollector extends Collector<
   string,
@@ -8163,16 +8229,19 @@ export declare class InlineKeyboardCollector extends Collector<
 > {
   readonly client: TelegramClient;
   readonly options: ICollectorOptions<string, CallbackQuery>;
+  readonly target: IInlineKeyboardCollectorTarget;
   /** The number of received callback queries. */
   received: number;
   /**
    * Creates an instance of InlineKeyboardCollector.
    * @param client - The TelegramClient instance.
    * @param options - The options for the collector.
+   * @param target - The chat or message whose buttons are collected, all of them if omitted.
    */
   constructor(
     client: TelegramClient,
     options?: ICollectorOptions<string, CallbackQuery>,
+    target?: IInlineKeyboardCollectorTarget,
   );
   /**
    * Collects the callback query.
@@ -8379,7 +8448,10 @@ export declare class Chat extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed in this chat.
+   * @param options - inline keyboard collector options
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -12126,6 +12198,11 @@ export declare class WorkerClient {
    */
   constructor(client: TelegramClient);
   /**
+   * Processes an incoming update and stores the result in the updates cache of the client.
+   * @param data - The update data received from Telegram.
+   */
+  handleUpdate(data: Update): void;
+  /**
    * Processes an incoming update and emits the corresponding event.
    * @param data - The update data received from Telegram.
    */
@@ -12593,6 +12670,8 @@ export interface ClientOptions {
   restOptions?: IRestOptions;
   chatCacheMaxSize?: number;
   userCacheMaxSize?: number;
+  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 1000. */
+  updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
   pollingTimeout?: number;
@@ -14315,6 +14394,7 @@ export declare const DefaultPollingParameters: {
   readonly timeout: 30;
   readonly allowedUpdates: readonly [
     "message",
+    "guest_message",
     "edited_message",
     "channel_post",
     "edited_channel_post",
@@ -14329,9 +14409,10 @@ export declare const DefaultPollingParameters: {
 export declare const DefaultClientParameters: {
   readonly chatCacheMaxSize: -1;
   readonly userCacheMaxSize: -1;
+  readonly updateCacheMaxSize: 1000;
   readonly pollingTimeout: 300;
   readonly restOptions: {
-    readonly agent: Agent;
+    readonly agent: (parsedUrl: { protocol?: string | null }) => http.Agent;
     readonly enableRateLimit: true;
   };
 };
@@ -14569,6 +14650,6 @@ export declare class StarTransactions {
   [Symbol.iterator](): IterableIterator<StarTransaction>;
 }
 
-export declare const version: "4.15.0";
+export declare const version: "4.17.0";
 
 export * from "./telegram/index";
