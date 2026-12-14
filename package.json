@@ -1,7 +1,7 @@
 {
   "name": "telegramsjs",
   "description": "A powerful library for interacting with the Telegram Bot API",
-  "version": "4.16.0",
+  "version": "4.17.0",
   "main": "./dist/src/index.js",
   "types": "./typings/index.d.ts",
   "scripts": {
@@ -60,7 +60,6 @@
   },
   "dependencies": {
     "@telegram.ts/collection": "^2.0.1",
-    "@telegram.ts/formatters": "^2.0.1",
     "node-fetch": "^2.7.0",
     "safe-compare": "^1.1.4",
     "sandwich-stream": "^2.0.2",

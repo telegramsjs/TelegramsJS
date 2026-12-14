@@ -1,6 +1,6 @@
 {
   "name": "@telegramts/telegramsjs",
-  "version": "4.16.0",
+  "version": "4.17.0",
   "license": "MIT",
   "exports": "./mod.js",
   "nodeModulesDir": "none",
