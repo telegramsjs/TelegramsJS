@@ -6903,6 +6903,17 @@ export declare class Message extends Base {
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
   /**
+   * Waits for a single press of a button under this message.
+   * @param options - inline keyboard collector options
+   * @returns Rejects with TelegramError if the time runs out.
+   */
+  awaitMessageComponent(
+    options?: Omit<
+      ICollectorOptions<string, CallbackQuery>,
+      "max" | "maxProcessed" | "dispose"
+    >,
+  ): Promise<CallbackQuery>;
+  /**
    * Reply to the current message
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param options - out parameters
@@ -8308,6 +8319,27 @@ export declare class ChatInviteLink extends Base {
   get expiredAt(): Date | null;
 }
 
+export type MessageStreamSource = AsyncIterable<string> | Iterable<string>;
+
+export interface IMessageStreamOptions extends Omit<
+  MethodParameters["sendMessage"],
+  "text" | "chatId" | "entities"
+> {
+  /** Minimum time in milliseconds between updates of the draft. Defaults to 500. */
+  interval?: number;
+  /** Pass False to hide the button that stops the generation. The button needs `stopped_message_generation` in `allowedUpdates`. Defaults to True. */
+  canStop?: boolean;
+}
+
+export interface IMessageStreamResult {
+  /** The whole received text. */
+  text: string;
+  /** The sent messages, several if the text is longer than 4096 characters. */
+  messages: (Message & { content: string })[];
+  /** True, if the user stopped the generation. */
+  stopped: boolean;
+}
+
 export declare class Chat extends Base {
   /**
    * @param client - The client that instantiated this
@@ -8455,6 +8487,16 @@ export declare class Chat extends Base {
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
+  /**
+   * Sends a text that is still being generated, for example an answer of an AI model. In a private chat the text is shown in a draft while it grows, then it is sent as a regular message; in other chats only the message is sent.
+   * @param source - The pieces of the text, for example an async generator
+   * @param options - out parameters
+   * @returns The whole text, the sent messages and whether the user stopped the generation.
+   */
+  stream(
+    source: MessageStreamSource,
+    options?: IMessageStreamOptions,
+  ): Promise<IMessageStreamResult>;
   /**
    * Use this method to send text messages.
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
@@ -12677,6 +12719,20 @@ export interface ClientOptions {
   pollingTimeout?: number;
 }
 
+/**
+ * Shows the text in a draft while it is being generated, then sends it as a regular message.
+ * @param client - The client that sends the message.
+ * @param target - The chat, drafts are shown only in private chats.
+ * @param source - The pieces of the text.
+ * @param options - The options of the stream and of the sent message.
+ */
+export declare function streamMessage(
+  client: TelegramClient | BaseClient,
+  target: { chatId: string; isPrivate: boolean },
+  source: MessageStreamSource,
+  options?: IMessageStreamOptions,
+): Promise<IMessageStreamResult>;
+
 /** Represents a Telegram client for interacting with the Telegram API. */
 export declare class TelegramClient extends BaseClient {
   readonly authToken: string;
@@ -14403,6 +14459,7 @@ export declare const DefaultPollingParameters: {
     "my_chat_member",
     "chat_member",
     "chat_join_request",
+    "stopped_message_generation",
   ];
 };
 
@@ -14579,6 +14636,7 @@ export declare enum ErrorCodes {
   InvalidFileName = "INVALID_FILE_NAME",
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   WidgetNotShared = "WIDGET_NOT_SHARED",
+  ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
 }
 
 export declare const ErrorMessages: {
@@ -14600,6 +14658,7 @@ export declare const ErrorMessages: {
   readonly INVALID_EPHEMERAL_MESSAGE_ID: "The provided ID is invalid for retrieving ephemeral message information; it does not correspond to a valid ephemeral message ID.";
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
   readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
+  readonly COMPONENT_NOT_COLLECTED: "The component collector ended without a button press. Reason: ${reason}.";
 };
 
 /**
