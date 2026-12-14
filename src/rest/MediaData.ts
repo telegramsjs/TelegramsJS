@@ -1,5 +1,4 @@
 import path from "node:path";
-import { Agent } from "node:https";
 import { Buffer } from "node:buffer";
 import { randomBytes } from "node:crypto";
 import fs, { ReadStream } from "node:fs";
@@ -8,6 +7,7 @@ import fetch, {
   type BodyInit,
   type HeadersInit,
 } from "node-fetch";
+import { defaultAgent } from "./Agent";
 import { MultipartStream } from "./MultipartStream";
 import { ErrorCodes } from "../errors/ErrorCodes";
 import { TelegramError } from "../errors/TelegramError";
@@ -103,6 +103,19 @@ class MediaData {
   }
 
   /**
+   * Checks if a string in the given field may be a path to a local file.
+   * @param id - The name of the form field.
+   * @returns `true` if the field contains media; otherwise, `false`.
+   */
+  isMediaField(id: string): boolean {
+    return (
+      this.sourceParametersMedia.includes(id) ||
+      id === "thumbnail" ||
+      id === "cover"
+    );
+  }
+
+  /**
    * Checks if the payload contains media data.
    * @param payload - The data to check.
    * @returns `true` if media is found, otherwise `false`.
@@ -114,9 +127,12 @@ class MediaData {
       }
       if (Array.isArray(payload[key])) {
         return payload[key].some(
-          (item: Record<string, any>): boolean =>
-            typeof item === "object" && this.hasMedia(item),
+          (item: Record<string, any> | null): boolean =>
+            typeof item === "object" && item !== null && this.hasMedia(item),
         );
+      }
+      if (typeof payload[key] === "object" && payload[key] !== null) {
+        return this.hasMedia(payload[key]);
       }
       return false;
     });
@@ -140,12 +156,7 @@ class MediaData {
         "connection": "keep-alive",
       },
       body: JSON.stringify(payload) as BodyInit,
-      agent:
-        requestOptions.agent ??
-        new Agent({
-          keepAlive: true,
-          keepAliveMsecs: 10000,
-        }),
+      agent: requestOptions.agent ?? defaultAgent,
     };
   }
 
@@ -189,12 +200,7 @@ class MediaData {
         "connection": "keep-alive",
       },
       body: formData as MultipartStream,
-      agent:
-        requestOptions.agent ??
-        new Agent({
-          keepAlive: true,
-          keepAliveMsecs: 10000,
-        }),
+      agent: requestOptions.agent ?? defaultAgent,
     };
   }
 
@@ -214,7 +220,7 @@ class MediaData {
     if (!value) return;
 
     if (typeof value === "string") {
-      if (await fileExists(value)) {
+      if (this.isMediaField(id) && (await fileExists(value))) {
         await this.attachFormMedia(form, value, { id });
         return;
       }
@@ -281,6 +287,10 @@ class MediaData {
     if (Array.isArray(value)) {
       const attachments = await Promise.all(
         value.map(async (item) => {
+          if (typeof item !== "object" || item === null || !("media" in item)) {
+            return this.attachNestedMedia(form, item, agent);
+          }
+
           if (id === "media" && item.type === "live_photo") {
             const photoSource = item.photo?.source ?? item;
 
@@ -420,7 +430,79 @@ class MediaData {
       return;
     }
 
-    await this.attachFormMedia(form, value, { id });
+    if (MultipartStream.isStream(value)) {
+      await this.attachFormMedia(form, value as ReadStream, { id });
+      return;
+    }
+
+    form.addPart({
+      headers: { "content-disposition": `form-data; name="${id}"` },
+      body: JSON.stringify(await this.attachNestedMedia(form, value, agent)),
+    });
+  }
+
+  /**
+   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
+   * @param form - The form to which the files should be attached.
+   * @param value - The value to look through.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The copy of the value that can be JSON-encoded.
+   */
+  async attachNestedMedia(
+    form: MultipartStream,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<any> {
+    if (typeof value !== "object" || value === null) return value;
+
+    if (Array.isArray(value)) {
+      return Promise.all(
+        value.map((item) => this.attachNestedMedia(form, item, agent)),
+      );
+    }
+
+    const entries = await Promise.all(
+      Object.entries<any>(value).map(async ([key, field]) => {
+        if (!this.isMediaField(key)) {
+          return [key, await this.attachNestedMedia(form, field, agent)];
+        }
+
+        let media = field?.source?.media ?? field;
+        if (
+          key === "thumbnail" &&
+          typeof media === "string" &&
+          media.startsWith("http")
+        ) {
+          const response = await fetch(media, { agent });
+          media = Buffer.from(await response.arrayBuffer());
+        } else if (media instanceof Blob) {
+          media = Buffer.from(await media.arrayBuffer());
+        } else if (media instanceof ArrayBuffer) {
+          media = Buffer.from(media);
+        } else if (ArrayBuffer.isView(media) && !Buffer.isBuffer(media)) {
+          media = Buffer.from(media.buffer, media.byteOffset, media.byteLength);
+        }
+
+        const isPath = typeof media === "string" && (await fileExists(media));
+        if (
+          !isPath &&
+          !Buffer.isBuffer(media) &&
+          !MultipartStream.isStream(media)
+        ) {
+          return [key, await this.attachNestedMedia(form, media, agent)];
+        }
+
+        const id = randomBytes(16).toString("hex");
+        const filename = field?.source?.filename;
+        await this.attachFormMedia(form, media as string | Buffer, {
+          id,
+          ...(filename && { filename }),
+        });
+        return [key, `attach://${id}`];
+      }),
+    );
+
+    return Object.fromEntries(entries);
   }
 
   /**

@@ -155,6 +155,10 @@ export declare class ChatPermissions extends PermissionManager<
    * Checks if the provided permission is valid.
    * @param permission - The permission to validate.
    * @returns `true` if the permission is valid, otherwise `false`.
+   * @example
+   * ```ts
+   * ChatPermissions.isValid("sendMessages"); // true
+   * ```
    */
   static isValid(permission: string): boolean;
   /** A mapping of chat permission strings to their numeric equivalents. */
@@ -179,6 +183,13 @@ export declare class MultipartStream extends SandwichStream {
    * Adds a part to the multipart stream with optional headers and body.
    * @param part - An object representing the part to add to the multipart stream.
    *                May include headers and body.
+   * @example
+   * ```ts
+   * form.addPart({
+   *   headers: { "content-disposition": 'form-data; name="chat_id"' },
+   *   body: "123456789",
+   * });
+   * ```
    */
   addPart(part?: {
     headers?: {
@@ -190,6 +201,10 @@ export declare class MultipartStream extends SandwichStream {
    * Checks if the provided object is a stream.
    * @param stream - The object to check.
    * @returns A boolean indicating whether the object is a stream.
+   * @example
+   * ```ts
+   * MultipartStream.isStream(createReadStream("./photo.jpg")); // true
+   * ```
    */
   static isStream(stream: any): stream is Stream;
 }
@@ -217,12 +232,30 @@ export declare class MediaData {
    *
    * @param value - The value to check.
    * @returns `true` if the value is a media-related object; otherwise, `false`.
+   * @example
+   * ```ts
+   * media.isMediaType(Buffer.from("file")); // true
+   * ```
    */
   isMediaType(value: any): boolean;
+  /**
+   * Checks if a string in the given field may be a path to a local file.
+   * @param id - The name of the form field.
+   * @returns `true` if the field contains media; otherwise, `false`.
+   * @example
+   * ```ts
+   * media.isMediaField("photo"); // true
+   * ```
+   */
+  isMediaField(id: string): boolean;
   /**
    * Checks if the payload contains media data.
    * @param payload - The data to check.
    * @returns `true` if media is found, otherwise `false`.
+   * @example
+   * ```ts
+   * media.hasMedia({ chat_id: 123456789, photo: "./cat.jpg" }); // true
+   * ```
    */
   hasMedia(payload: Record<string, any>): boolean;
   /**
@@ -230,6 +263,10 @@ export declare class MediaData {
    * @param payload - The data to be sent in the request.
    * @param requestOptions - Additional options for the request.
    * @returns The configuration for the request.
+   * @example
+   * ```ts
+   * const config = media.buildJSONConfig({ chat_id: 123456789, text: "Hello" });
+   * ```
    */
   buildJSONConfig(
     payload: Record<string, any>,
@@ -240,6 +277,10 @@ export declare class MediaData {
    * @param apiPayload - The data to be sent in the request.
    * @param requestOptions - Additional options for the request.
    * @returns The configuration for the request.
+   * @example
+   * ```ts
+   * const config = await media.buildFormDataConfig({ chat_id: 123456789, photo: "./cat.jpg" });
+   * ```
    */
   buildFormDataConfig(
     apiPayload: Record<string, any>,
@@ -251,6 +292,11 @@ export declare class MediaData {
    * @param id - The name of the form field.
    * @param value - The value to attach to the form.
    * @param agent - The agent to use for fetching external resources.
+   * @example
+   * ```ts
+   * const form = new MultipartStream("boundary");
+   * await media.attachFormValue(form, "caption", "A cat", undefined);
+   * ```
    */
   attachFormValue(
     form: MultipartStream,
@@ -259,10 +305,33 @@ export declare class MediaData {
     agent: RequestInit["agent"],
   ): Promise<void>;
   /**
+   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
+   * @param form - The form to which the files should be attached.
+   * @param value - The value to look through.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The copy of the value that can be JSON-encoded.
+   * @example
+   * ```ts
+   * const form = new MultipartStream("boundary");
+   * const photo = { type: "photo", media: Buffer.from("file") };
+   * const value = await media.attachNestedMedia(form, photo, undefined);
+   * ```
+   */
+  attachNestedMedia(
+    form: MultipartStream,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<any>;
+  /**
    * Attaches media to the form data.
    * @param form - The form to which the media should be attached.
    * @param media - The media to attach, can be a string path, buffer, or read stream.
    * @param options - The options of the form field.
+   * @example
+   * ```ts
+   * const form = new MultipartStream("boundary");
+   * await media.attachFormMedia(form, Buffer.from("file"), { id: "document", filename: "file.txt" });
+   * ```
    */
   attachFormMedia(
     form: MultipartStream,
@@ -289,9 +358,22 @@ export interface IRestEventHandlers {
   ) => PossiblyAsync<void>;
 }
 
+/** Options that control how long a request runs and whether it is repeated. */
+export interface IRequestControl {
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  timeout?: number;
+  /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
+  retries?: number;
+  /** The signal that aborts the request. */
+  signal?: AbortSignal;
+}
+
 export type IRestOptions = {
   enableRateLimit?: boolean;
-} & Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
+  /** Base URL of the Bot API server, for example a local one. Defaults to `https://api.telegram.org`. */
+  apiRoot?: string;
+} & IRequestControl &
+  Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
 
 /** Handles API requests to the Telegram Bot API. */
 export declare class Rest extends EventEmitter {
@@ -307,6 +389,10 @@ export declare class Rest extends EventEmitter {
    * @param event - The event name.
    * @param listener - The listener function.
    * @returns The Rest instance.
+   * @example
+   * ```ts
+   * client.rest.on("apiRequest", (method) => console.log(`Calling ${method}`));
+   * ```
    */
   on<T extends keyof IRestEventHandlers>(
     event: T,
@@ -317,28 +403,66 @@ export declare class Rest extends EventEmitter {
    * @param event - The event name.
    * @param listener - The listener function.
    * @returns The Rest instance.
+   * @example
+   * ```ts
+   * client.rest.once("rateLimit", ({ method, retryAfter }) => console.log(method, retryAfter));
+   * ```
    */
   once<T extends keyof IRestEventHandlers>(
     event: T,
     listener: IRestEventHandlers[T],
   ): this;
+  /** The base URL of the Bot API server without a trailing slash. */
+  get apiRoot(): string;
+  /**
+   * Checks whether the file path points to the disk of a local Bot API server started with `--local`.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns `true` if the file should be read from the disk.
+   * @example
+   * ```ts
+   * client.rest.isLocalFile("photos/file_1.jpg"); // false
+   * ```
+   */
+  isLocalFile(filePath: string): boolean;
+  /**
+   * Builds the URL for downloading a file.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns The URL of the file.
+   * @example
+   * ```ts
+   * // The URL contains the bot token, don't share it
+   * const url = client.rest.getFileUrl("photos/file_1.jpg");
+   * ```
+   */
+  getFileUrl(filePath: string): string;
   /**
    * Prepares the configuration for the fetch request based on the provided options.
    * @param options - The options to include in the request.
    * @returns The configuration for the fetch request.
+   * @example
+   * ```ts
+   * const config = await client.rest.transferDataToServer({ chat_id: 123456789, text: "Hello" });
+   * ```
    */
   transferDataToServer(options: Record<string, unknown>): Promise<RequestInit>;
   /**
    * Makes a request to the Telegram Bot API.
-   * Handles rate limits and retries the request if necessary.
+   * Waits for the known rate limit and repeats the request on network errors if `retries` is set.
    * @param method - The API method to call.
    * @param options - The options to include in the request.
+   * @param control - The timeout, retries and signal of this request, override the ones from the Rest options.
    * @returns The result from the API response.
    * @throws {HTTPResponseError} If the API response indicates an error.
+   * @example
+   * ```ts
+   * // Parameters are passed as is, in snake_case
+   * const me = await client.rest.request<{ id: number }>("getMe", {}, { timeout: 5000, retries: 2 });
+   * ```
    */
   request<T>(
     method: keyof ApiMethods,
     options?: Record<string, unknown>,
+    control?: IRequestControl,
   ): Promise<T>;
 }
 
@@ -359,13 +483,25 @@ export declare class InputFile extends Base {
   size: number | null;
   /** The path to the file on the Telegram server, if available */
   path: string | null;
-  /** Gets the URL to access the file on the Telegram server. */
+  /** Gets the URL to access the file on the Telegram server, null if the file is on the disk of a local Bot API server. */
   get url(): string | null;
-  /** Fetch about the file */
+  /**
+   * Fetch about the file
+   * @example
+   * ```ts
+   * const fresh = await file.fetch();
+   * console.log(fresh.path);
+   * ```
+   */
   fetch(): Promise<InputFile>;
   /**
    * Downloads the file from the Telegram server.
    * @returns A promise that resolves with the file data as a Buffer.
+   * @example
+   * ```ts
+   * const data = await file.download();
+   * console.log(data.length);
+   * ```
    */
   download(): Promise<Buffer>;
 
@@ -375,6 +511,10 @@ export declare class InputFile extends Base {
    * @param writeType - The type of write operation.
    * @param options - Additional options for writing the file.
    * @returns A promise that resolves when the file has been written.
+   * @example
+   * ```ts
+   * await file.write("./photo.jpg");
+   * ```
    */
   write(
     path: string,
@@ -448,7 +588,13 @@ export declare class UserProfileAudios extends Base {
   count: number;
   /** Requested profile audios */
   audios: Collection<string, Audio>;
-  /** Makes the class iterable, returning each `Audio` object. */
+  /**
+   * Makes the class iterable, returning each `Audio` object.
+   * @example
+   * ```ts
+   * for (const audio of audios) console.log(audio.performer, audio.name);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<Audio>;
 }
 
@@ -508,6 +654,12 @@ export declare class User extends Base {
   /**
    * Fetches this user
    * @param options - options for fetch user
+   * @example
+   * ```ts
+   * const fresh = await user.fetch();
+   * const full = await user.fetch({ fullInfo: true });
+   * console.log(full.bio);
+   * ```
    */
   fetch(
     options?: Omit<IFetchOptions, "cache" | "fullInfo"> & { fullInfo?: false },
@@ -529,6 +681,10 @@ export declare class User extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await user.send("Your order is ready!");
+   * ```
    */
   send(
     text: string,
@@ -675,6 +831,10 @@ export declare class User extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await user.sendRich({ markdown: "# Order\n\nIt is **ready**." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -692,6 +852,10 @@ export declare class User extends Base {
    * @param giftId - Identifier of the gift.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.sendGift(giftId, { text: "Thank you!" });
+   * ```
    */
   sendGift(
     giftId: string,
@@ -703,6 +867,10 @@ export declare class User extends Base {
    * @param starCount - Number of Telegram Stars to pay for the Telegram Premium subscription; must be 1000 for 3 months, 1500 for 6 months, and 2500 for 12 months.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.giftPremiumSubscription(3, 1000, { text: "Enjoy!" });
+   * ```
    */
   giftPremiumSubscription(
     monthCount: 3 | 6 | 12,
@@ -717,6 +885,14 @@ export declare class User extends Base {
    * @param result - An object describing the message to be sent.
    * @param options - out parameters.
    * @returns Returns a PreparedInlineMessage object.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Join us!");
+   * const prepared = await user.saveInlineMessage(
+   *   InlineQueryResultBuilder.article("1", "Invitation", content),
+   *   { allowUserChats: true },
+   * );
+   * ```
    */
   saveInlineMessage(
     result: InlineQueryResult,
@@ -729,6 +905,10 @@ export declare class User extends Base {
    * Stores a keyboard button that can be used by a user within a Mini App.
    * @param button - An object describing the button to be saved. The button must be of the type request_users, request_chat, or request_managed_bot.
    * @returns Returns a unique identifier of the keyboard button.
+   * @example
+   * ```ts
+   * const id = await user.saveKeyboardButton(KeyboardBuilder.requestManagedBot("Create a bot", 1));
+   * ```
    */
   saveKeyboardButton(
     button: MethodParameters["savePreparedKeyboardButton"]["button"],
@@ -738,6 +918,11 @@ export declare class User extends Base {
    * @param telegramPaymentChargeId - Telegram payment identifier for the subscription.
    * @param isCanceled - Pass True to cancel extension of the user subscription; the subscription must be active up to the end of the current subscription period. Pass False to allow the user to re-enable a subscription that was previously canceled by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Cancel the renewal of the subscription
+   * await user.setStarSubscription(paymentId, true);
+   * ```
    */
   setStarSubscription(
     telegramPaymentChargeId: string,
@@ -747,12 +932,28 @@ export declare class User extends Base {
    * Refunds a successful payment in Telegram Stars.
    * @param telegramPaymentId - Telegram payment identifier
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.refundStarPayment(paymentId);
+   * ```
    */
   refundStarPayment(telegramPaymentId: string): Promise<true>;
   /**
    * Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change).
    * @param errors - An array describing the errors
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.setPassportErrors([
+   *   {
+   *     source: "data",
+   *     type: "passport",
+   *     field_name: "document_no",
+   *     data_hash: dataHash,
+   *     message: "The passport has expired",
+   *   },
+   * ]);
+   * ```
    */
   setPassportErrors(errors: readonly PassportElementError[]): Promise<true>;
   /**
@@ -760,6 +961,10 @@ export declare class User extends Base {
    * @param offset - Sequential number of the first photo to be returned. By default, all photos are returned
    * @param limit - Limits the number of photos to be retrieved. Values between 1-100 are accepted. Defaults to 100
    * @returns Returns a UserProfilePhotos object.
+   * @example
+   * ```ts
+   * const photos = await user.fetchProfilePhotos(0, 5);
+   * ```
    */
   fetchProfilePhotos(
     offset?: number,
@@ -770,6 +975,11 @@ export declare class User extends Base {
    * @param offset - Sequential number of the first audio to be returned. By default, all audios are returned
    * @param limit - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
    * @returns Returns a UserProfileAudios object.
+   * @example
+   * ```ts
+   * const audios = await user.fetchProfileAudios(0, 5);
+   * for (const audio of audios) console.log(audio.performer, audio.name);
+   * ```
    */
   fetchProfileAudios(
     offset?: number,
@@ -779,18 +989,30 @@ export declare class User extends Base {
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param limit - The maximum number of messages to return; 1-20
    * @returns On success, an Array of Message objects is returned.
+   * @example
+   * ```ts
+   * const messages = await user.fetchPersonalChatMessages(5);
+   * ```
    */
   fetchPersonalChatMessages(limit?: number): Promise<Message[]>;
   /**
    * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat.
    * @param chatId - Unique identifier for the chat or username of the channel (bot, supergroup or channel in the format @username).
    * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const boosts = await user.fetchChatBoosts(chatId);
+   * ```
    */
   fetchChatBoosts(chatId: number | string): Promise<UserChatBoosts>;
   /**
    * Returns the gifts owned and hosted by a user.
    * @param options - out parameters.
    * @returns Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await user.fetchUserGifts({ sortByPrice: true });
+   * ```
    */
   fetchUserGifts(
     options?: Omit<MethodParameters["getUserGifts"], "userId">,
@@ -799,6 +1021,10 @@ export declare class User extends Base {
    * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.setEmojiStatus({ emojiStatusCustomEmojiId: customEmojiId });
+   * ```
    */
   setEmojiStatus(options?: {
     /** Custom emoji identifier of the emoji status to set. Pass an empty string to remove the status. */
@@ -811,6 +1037,10 @@ export declare class User extends Base {
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.verify("Official support");
+   * ```
    */
   verify(
     description?: string,
@@ -822,12 +1052,20 @@ export declare class User extends Base {
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await user.removeVerification();
+   * ```
    */
   removeVerification(): Promise<true>;
   /**
    * Checks if this user is equal to another user.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of User and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * if (user.equals(otherUser)) console.log("The same user");
+   * ```
    */
   equals(other: User | ClientUser): boolean;
 }
@@ -903,23 +1141,39 @@ export declare class BaseManager<
    * Removes an entry from the cache.
    * @param id - The ID of the entry to remove.
    * @returns Whether the entry was successfully removed.
+   * @example
+   * ```ts
+   * client.users.remove(userId);
+   * ```
    */
   remove(id: string): boolean;
   /**
    * Resolves an entry from the cache.
    * @param idOrInstance - The ID or instance to resolve.
    * @returns The resolved entry or null if not found.
+   * @example
+   * ```ts
+   * const user = client.users.resolve(userId);
+   * ```
    */
   resolve(idOrInstance: any): T | null;
   /**
    * Resolves the ID of an entry from the cache.
    * @param idOrInstance - The ID or instance to resolve.
    * @returns The resolved ID or null if not found.
+   * @example
+   * ```ts
+   * const id = client.users.resolveId(msg);
+   * ```
    */
   resolveId(idOrInstance: any): string | null;
   /**
    * Returns a new Iterator object that contains the [key, value] pairs for each element in the collection.
    * @returns An iterator object that can be used to iterate over the key-value pairs of the Collection.
+   * @example
+   * ```ts
+   * for (const [id, user] of client.users) console.log(id, user.firstName);
+   * ```
    */
   [Symbol.iterator](): IterableIterator<[string, T]>;
 }
@@ -969,6 +1223,10 @@ export declare class ClientCapabilities extends PermissionManager<
    * Checks if the provided capability is valid.
    * @param capability - The capability to validate.
    * @returns `true` if the capability is valid, otherwise `false`.
+   * @example
+   * ```ts
+   * ClientCapabilities.isValid("joinGroups"); // true
+   * ```
    */
   static isValid(capability: string): boolean;
   /** A mapping of bot capability strings to their numeric equivalents. */
@@ -1036,6 +1294,10 @@ export declare class UserPermissions extends PermissionManager<
    * Checks if the provided permission is valid.
    * @param permission - The permission to validate.
    * @returns `true` if the permission is valid, otherwise `false`.
+   * @example
+   * ```ts
+   * UserPermissions.isValid("deleteMessages"); // true
+   * ```
    */
   static isValid(permission: string): boolean;
   /** A mapping of user permission strings to their numeric equivalents. */
@@ -1098,6 +1360,10 @@ export declare class BusinessPermissions extends PermissionManager<
    * Checks if the provided permission is valid.
    * @param permission - The permission to validate.
    * @returns `true` if the permission is valid, otherwise `false`.
+   * @example
+   * ```ts
+   * BusinessPermissions.isValid("canReply"); // true
+   * ```
    */
   static isValid(permission: string): boolean;
   /** A mapping of user permission strings to their numeric equivalents. */
@@ -1129,29 +1395,52 @@ declare abstract class PermissionManager<
    * Grants the specified permissions/capabilities.
    * @param items - The permissions/capabilities to grant.
    * @returns The updated instance.
+   * @example
+   * ```ts
+   * permissions.allow("sendMessages");
+   * permissions.allow({ sendPhotos: true, sendVideos: true });
+   * ```
    */
   allow(items: T | F | this): this;
   /**
    * Denies the specified permissions/capabilities.
    * @param items - The permissions/capabilities to deny.
    * @returns The updated instance.
+   * @example
+   * ```ts
+   * permissions.deny("sendPolls");
+   * ```
    */
   deny(items: T | F | this): this;
   /**
    * Checks if the specified permission/capability is granted.
    * @param item - The permission/capability to check.
    * @returns `true` if the permission/capability is granted, otherwise `false`.
+   * @example
+   * ```ts
+   * if (permissions.has("sendMessages")) console.log("Can send messages");
+   * ```
    */
   has(item: T): boolean;
   /**
    * Converts the permissions/capabilities to a plain object representation.
    * @returns An object with permissions/capabilities and their status.
+   * @example
+   * ```ts
+   * const permissions = new ChatPermissions({ sendMessages: true, sendPolls: false });
+   * console.log(permissions.toObject()); // { sendMessages: true, sendPolls: false }
+   * ```
    */
   toObject(): F;
   /**
    * Checks if this instance is equal to another PermissionManager instance.
    * @param other - The other instance to compare.
    * @returns `true` if both instances are equal, otherwise `false`.
+   * @example
+   * ```ts
+   * const other = new ChatPermissions({ sendMessages: true });
+   * console.log(permissions.equals(other));
+   * ```
    */
   equals(other: this): boolean;
   /**
@@ -1181,6 +1470,10 @@ export class InputChecklistBuilder {
    * @param title Title text (1-255 characters)
    * @param parseMode Optional parse mode
    * @param entities Optional title entities
+   * @example
+   * ```ts
+   * checklist.setTitle("<b>Shopping</b>", "HTML");
+   * ```
    */
   setTitle(
     title: string,
@@ -1190,17 +1483,29 @@ export class InputChecklistBuilder {
   /**
    * Set the parse mode for the title
    * @param parseMode Parse mode to use
+   * @example
+   * ```ts
+   * checklist.setParseMode("HTML");
+   * ```
    */
   setParseMode(parseMode: ParseMode): this;
   /**
    * Set title entities
    * @param entities Message entities for the title
+   * @example
+   * ```ts
+   * checklist.setTitle("Shopping").setTitleEntities([{ type: "bold", offset: 0, length: 8 }]);
+   * ```
    */
   setTitleEntities(entities: MessageEntity[]): this;
   /**
    * Add a single task to the checklist
    * @param text Task text (1-100 characters)
    * @param options Optional task configuration
+   * @example
+   * ```ts
+   * checklist.addTask("Milk").addTask("<b>Bread</b>", { parseMode: "HTML" });
+   * ```
    */
   addTask(
     text: string,
@@ -1213,11 +1518,15 @@ export class InputChecklistBuilder {
   /**
    * Add multiple tasks at once
    * @param tasks Array of task definitions
+   * @example
+   * ```ts
+   * checklist.addTasks("Milk", "Bread", { text: "Coffee", id: 10 });
+   * ```
    */
   addTasks(
     ...tasks: Array<
       | string
-      | InputChecklistTask
+      | import("@telegram.ts/types").InputChecklistTask
       | {
           text: string;
           id?: number;
@@ -1229,60 +1538,130 @@ export class InputChecklistBuilder {
   /**
    * Remove a task by ID
    * @param id Task ID to remove
+   * @example
+   * ```ts
+   * checklist.removeTask(1);
+   * ```
    */
   removeTask(id: number): this;
   /**
    * Update an existing task
    * @param id Task ID to update
    * @param updates Partial task updates
+   * @example
+   * ```ts
+   * checklist.updateTask(1, { text: "Milk, 2 bottles" });
+   * ```
    */
   updateTask(
     id: number,
-    updates: Partial<Omit<InputChecklistTask, "id">>,
+    updates: Partial<
+      Omit<import("@telegram.ts/types").InputChecklistTask, "id">
+    >,
   ): this;
-  /** Clear all tasks */
+  /**
+   * Clear all tasks
+   * @example
+   * ```ts
+   * checklist.clearTasks().addTask("Start again");
+   * ```
+   */
   clearTasks(): this;
   /**
    * Set whether others can add tasks
    * @param canAdd Whether others can add tasks
+   * @example
+   * ```ts
+   * checklist.setOthersCanAddTasks(true);
+   * ```
    */
   setOthersCanAddTasks(canAdd?: boolean): this;
   /**
    * Set whether others can mark tasks as done
    * @param canMark Whether others can mark tasks as done
+   * @example
+   * ```ts
+   * checklist.setOthersCanMarkTasksAsDone(true);
+   * ```
    */
   setOthersCanMarkTasksAsDone(canMark?: boolean): this;
   /**
    * Get a task by ID
    * @param id Task ID to find
+   * @example
+   * ```ts
+   * const task = checklist.getTask(1);
+   * console.log(task?.text);
+   * ```
    */
-  getTask(id: number): InputChecklistTask | null;
-  /** Get all tasks */
-  getTasks(): readonly InputChecklistTask[];
-  /** Get task count */
+  getTask(id: number): import("@telegram.ts/types").InputChecklistTask | null;
+  /**
+   * Get all tasks
+   * @example
+   * ```ts
+   * for (const task of checklist.getTasks()) console.log(task.id, task.text);
+   * ```
+   */
+  getTasks(): readonly import("@telegram.ts/types").InputChecklistTask[];
+  /**
+   * Get task count
+   * @example
+   * ```ts
+   * console.log(checklist.getTaskCount());
+   * ```
+   */
   getTaskCount(): number;
-  /** Create a deep clone of this builder */
+  /**
+   * Create a deep clone of this builder
+   * @example
+   * ```ts
+   * const copy = checklist.clone().setTitle("Copy");
+   * ```
+   */
   clone(): InputChecklistBuilder;
   /**
    * Merge tasks from another source
    * @param source Source of tasks to merge
+   * @example
+   * ```ts
+   * const extra = new InputChecklistBuilder().setTitle("Extra").addTask("Tea");
+   * checklist.merge(extra);
+   * ```
    */
   merge(
-    source: InputChecklistBuilder | InputChecklist | InputChecklistTask[],
+    source:
+      | InputChecklistBuilder
+      | InputChecklist
+      | import("@telegram.ts/types").InputChecklistTask[],
   ): this;
   /**
    * Convert to API-ready JSON format
    * @throws Error if validation fails
+   * @example
+   * ```ts
+   * await chat.sendChecklist(businessConnectionId, checklist.toJSON());
+   * ```
    */
   toJSON(): InputChecklist;
   /**
    * Check equality with another checklist
    * @param other Other checklist to compare
+   * @example
+   * ```ts
+   * console.log(checklist.equals(checklist.clone())); // true
+   * ```
    */
   equals(other: InputChecklistBuilder | InputChecklist): boolean;
   /**
    * Create builder from existing checklist
    * @param source Source checklist or builder
+   * @example
+   * ```ts
+   * const checklist = InputChecklistBuilder.from({
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk" }],
+   * });
+   * ```
    */
   static from(
     source: InputChecklistBuilder | InputChecklist,
@@ -1292,6 +1671,10 @@ export class InputChecklistBuilder {
    * @param text Task text
    * @param id Task ID
    * @param options Optional task configuration
+   * @example
+   * ```ts
+   * const task = InputChecklistBuilder.createTask("Milk", 1);
+   * ```
    */
   static createTask(
     text: string,
@@ -1300,7 +1683,7 @@ export class InputChecklistBuilder {
       parseMode?: ParseMode;
       entities?: MessageEntity[];
     },
-  ): InputChecklistTask;
+  ): import("@telegram.ts/types").InputChecklistTask;
 }
 
 /** Interface representing the options for the collector. */
@@ -1379,11 +1762,23 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    */
   constructor(options: ICollectorOptions<K, V>);
 
+  /**
+   * @example
+   * ```ts
+   * collector.on("collect", (item) => console.log(item.id));
+   * ```
+   */
   on<T extends keyof ICollectorEvent<K, V>>(
     event: T,
     listener: ICollectorEvent<K, V>[T],
   ): this;
 
+  /**
+   * @example
+   * ```ts
+   * collector.once("end", (collected, reason) => console.log(collected.size, reason));
+   * ```
+   */
   once<T extends keyof ICollectorEvent<K, V>>(
     event: T,
     listener: ICollectorEvent<K, V>[T],
@@ -1393,11 +1788,21 @@ export declare abstract class Collector<K, V> extends EventEmitter {
   /**
    * Handles the collection of a new item.
    * @param msg - The item to collect.
+   * @example
+   * ```ts
+   * // The collector calls it itself for every event, call it to add an item manually
+   * await collector.handleCollect(msg);
+   * ```
    */
   handleCollect(msg: V): Promise<void>;
   /**
    * Handles the disposal of an item.
    * @param msg - The item to dispose.
+   * @example
+   * ```ts
+   * // Works only with the option dispose: true
+   * await collector.handleDispose(msg);
+   * ```
    */
   handleDispose(msg: V): Promise<void>;
   /** Returns a promise that resolves with the next collected item. */
@@ -1405,19 +1810,40 @@ export declare abstract class Collector<K, V> extends EventEmitter {
   /**
    * Stops the collector.
    * @param reason - The reason for stopping the collector.
+   * @example
+   * ```ts
+   * collector.on("collect", (item) => {
+   *   if (item.content === "/cancel") collector.stop("cancelled");
+   * });
+   * ```
    */
   stop(reason?: string): void;
   /**
    * Resets the timer for the collector.
    * @param param0 - An object containing new time and idle values.
+   * @example
+   * ```ts
+   * // Give one more minute after each message
+   * collector.on("collect", () => collector.resetTimer({ time: 60000 }));
+   * ```
    */
   resetTimer({ time, idle }?: { time?: number; idle?: number }): void;
   /**
    * Checks if the collector should end based on the options.
    * @returns True if the collector should end, false otherwise.
+   * @example
+   * ```ts
+   * if (collector.checkEnd()) console.log(collector.endReason);
+   * ```
    */
   checkEnd(): boolean;
-  /** Async generator for iterating over collected items. */
+  /**
+   * Async generator for iterating over collected items.
+   * @example
+   * ```ts
+   * for await (const [item] of collector) console.log(item.content);
+   * ```
+   */
   [Symbol.asyncIterator](): AsyncGenerator<[V, Collection<K, V>]>;
   /** Gets the reason for ending the collector. */
   get endReason(): string | null;
@@ -1425,12 +1851,20 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    * Abstract method to collect an item.
    * @param msg - The item to collect.
    * @returns The key of the collected item or null.
+   * @example
+   * ```ts
+   * const id = await collector.collect(msg);
+   * ```
    */
   abstract collect(msg: V): Awaitable<K | null>;
   /**
    * Abstract method to dispose of an item.
    * @param msg - The item to dispose.
    * @returns The key of the disposed item or null.
+   * @example
+   * ```ts
+   * const id = collector.dispose(msg);
+   * ```
    */
   abstract dispose(msg: V): K | null;
 }
@@ -1581,6 +2015,11 @@ export declare class MessageEntities extends Base {
    * Searches for a specific type of entity in the message.
    * @param searchType - The type of entity to search for.
    * @returns A collection of found entities.
+   * @example
+   * ```ts
+   * const links = entities.searchEntity("url");
+   * for (const link of links.values()) console.log(link.search);
+   * ```
    */
   searchEntity(
     searchType:
@@ -1622,6 +2061,10 @@ export declare class MessageEntities extends Base {
   /**
    * Enables iteration over the message entities.
    * @returns An iterator over the message entities.
+   * @example
+   * ```ts
+   * for (const entity of entities) console.log(entity.type, entity.search);
+   * ```
    */
   [Symbol.iterator](): Generator<
     SearchResult & {
@@ -1742,16 +2185,34 @@ export declare class ReactionType {
   /** Custom emoji identifier */
   customEmojiId?: string;
 
+  /**
+   * @example
+   * ```ts
+   * if (reactionType.isEmoji()) console.log(reactionType.emoji);
+   * ```
+   */
   isEmoji(): this is this & {
     emoji: import("@telegram.ts/types").ReactionTypeEmoji["emoji"];
     customEmojiId?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (reactionType.isCustomEmoji()) console.log(reactionType.customEmojiId);
+   * ```
+   */
   isCustomEmoji(): this is this & {
     customEmojiId: string;
     emoji?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (reactionType.isPaid()) console.log("A paid reaction");
+   * ```
+   */
   isPaid(): this is this & {
     customEmojiId?: undefined;
     emoji?: undefined;
@@ -1780,12 +2241,21 @@ export declare class MessageCollector extends Collector<string, Message> {
    * Collects a message.
    * @param message - The message context.
    * @returns The ID of the message or null.
+   * @example
+   * ```ts
+   * // Returns the message id or null if the message is from another chat
+   * const id = collector.collect(msg);
+   * ```
    */
   collect(message: Message): string | null;
   /**
    * Disposes of a message.
    * @param message - The message context.
    * @returns The ID of the message or null.
+   * @example
+   * ```ts
+   * const id = collector.dispose(msg);
+   * ```
    */
   dispose(message: Message): string | null;
   /**
@@ -1842,6 +2312,10 @@ export declare class ReactionCollector extends Collector<
    * @param event - The event name.
    * @param listener - The event listener.
    * @returns The current instance of ReactionCollector.
+   * @example
+   * ```ts
+   * reactionCollector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
    */
   on<K extends keyof IReactionEventCollector>(
     event: K,
@@ -1852,6 +2326,10 @@ export declare class ReactionCollector extends Collector<
    * @param event - The event name.
    * @param listener - The event listener.
    * @returns The current instance of ReactionCollector.
+   * @example
+   * ```ts
+   * reactionCollector.once("end", (collected, reason) => console.log(collected.size, reason));
+   * ```
    */
   once<K extends keyof IReactionEventCollector>(
     event: K,
@@ -1861,17 +2339,30 @@ export declare class ReactionCollector extends Collector<
    * Collects a reaction.
    * @param reaction - The reaction context.
    * @returns The key of the reaction or null.
+   * @example
+   * ```ts
+   * const id = reactionCollector.collect(reaction);
+   * ```
    */
   collect(reaction: MessageReactionUpdated): string | null;
   /**
    * Disposes of a reaction.
    * @param reaction - The reaction context.
    * @returns The key of the reaction or null.
+   * @example
+   * ```ts
+   * const id = reactionCollector.dispose(reaction);
+   * ```
    */
   dispose(reaction: MessageReactionUpdated): string | null;
   /**
    * Handles users' reactions.
    * @param reaction - The reaction context.
+   * @example
+   * ```ts
+   * reactionCollector.on("user", (reactions) => console.log(reactions.size));
+   * reactionCollector.handleUsers(reaction);
+   * ```
    */
   handleUsers(reaction: MessageReactionUpdated): void;
   /**
@@ -2166,27 +2657,64 @@ export declare class MessageReactionUpdated extends Base {
   get createdTimestamp(): number;
   /** Date of the change */
   get createdAt(): Date;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const collector = reaction.createMessageCollector({ time: 60000, max: 5 });
+   * collector.on("collect", (answer) => console.log(answer.content));
+   * collector.on("end", (collected, reason) => console.log(collected.size, reason));
+   * ```
+   */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const [answers] = await reaction.awaitMessage({ time: 30000 });
+   * console.log(answers.first()?.content);
+   * ```
+   */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const answers = await reaction.awaitMessages({ time: 60000, max: 3 });
+   * console.log(answers.size);
+   * ```
+   */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * // Add "message_reaction" to allowedUpdates to receive reactions
+   * const collector = reaction.createReactionCollector({ time: 60000 });
+   * collector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
+   */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const [reactions] = await reaction.awaitReaction({ time: 30000 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -2198,7 +2726,14 @@ export declare class MessageReactionUpdated extends Base {
       string,
     ]
   >;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const reactions = await reaction.awaitReactions({ time: 60000, max: 3 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -2206,7 +2741,17 @@ export declare class MessageReactionUpdated extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   * @example
+   * ```ts
+   * const collector = reaction.createMessageComponentCollector({ time: 60000 });
+   * collector.on("collect", async (query) => {
+   *   await query.send(`You pressed ${query.data}`);
+   * });
+   * ```
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -2215,6 +2760,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await reaction.reply("<b>Hello!</b>", { parseMode: "HTML" });
+   * ```
    */
   reply(
     text: string,
@@ -2251,6 +2800,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await reaction.replyRich({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   replyRich(
     richMessage: InputRichMessage,
@@ -2268,6 +2821,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param reaction - A JSON-serialized list of reaction types to set on the message. Currently, as non-premium users, bots can set up to one reaction per message. A custom emoji reaction can be used if it is either already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by bots
    * @param isBig - Pass True to set the reaction with a big animation
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.react("👍");
+   * ```
    */
   react(
     reaction:
@@ -2283,6 +2840,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param text - New text of the message, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await reaction.edit("Done ✅");
+   * ```
    */
   edit(
     text: string,
@@ -2314,6 +2875,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param richMessage - New rich content of the message; required if text isn't specified
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await reaction.editRich({ markdown: "**Done** ✅" });
+   * ```
    */
   editRich(
     richMessage: InputRichMessage,
@@ -2341,6 +2906,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param caption - New caption of the message, 0-1024 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await reaction.editCaption("New caption");
+   * ```
    */
   editCaption(
     caption?: string,
@@ -2372,6 +2941,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param media - An object for a new media content of the message
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await reaction.editMedia({ type: "photo", media: "https://example.com/new.jpg" });
+   * ```
    */
   editMedia(
     media: MethodParameters["editMessageMedia"]["media"],
@@ -2399,6 +2972,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param replyMarkup - An object for an inline keyboard
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await reaction.editReplyMarkup(new InlineKeyboardBuilder().text("Done", "done"));
+   * ```
    */
   editReplyMarkup(
     replyMarkup: InlineKeyboardMarkup,
@@ -2425,6 +3002,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await reaction.forward(chatId);
+   * ```
    */
   forward(
     chatId: number | string,
@@ -2448,6 +3029,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns Returns the message id of the sent message on success.
+   * @example
+   * ```ts
+   * await reaction.copy(chatId, { caption: "New caption" });
+   * ```
    */
   copy(
     chatId: number | string,
@@ -2480,6 +3065,10 @@ export declare class MessageReactionUpdated extends Base {
    * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success.
    * @param options - options for pinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.pin({ notification: false });
+   * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
@@ -2491,26 +3080,38 @@ export declare class MessageReactionUpdated extends Base {
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
    * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.unpin();
+   * ```
    */
   unpin(businessConnectionId?: string): Promise<true>;
   /**
-	 * Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	 * @returns Returns True on success.
- */
+   * Use this method to delete a message, including service messages, with the following limitations:
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.delete();
+   * ```
+   */
   delete(): Promise<true>;
   /**
    * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reaction
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.deleteReaction({ userId });
+   * ```
    */
   deleteReaction(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -2521,6 +3122,10 @@ export declare class MessageReactionUpdated extends Base {
   /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reactions
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await reaction.deleteAllReactions({ userId });
+   * ```
    */
   deleteAllReactions(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -2534,6 +3139,13 @@ export declare class MessageReactionUpdated extends Base {
    * @param checklist - An object for the new checklist.
    * @param options - out parameters.
    * @returns On success, the edited Message is returned.
+   * @example
+   * ```ts
+   * await reaction.editChecklist(businessConnectionId, {
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk and bread" }],
+   * });
+   * ```
    */
   editChecklist(
     businessConnectionId: string,
@@ -2559,6 +3171,10 @@ export declare class MessageReactionUpdated extends Base {
    * @param longitude - Longitude of new location
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await reaction.editLiveLocation(50.4502, 30.5236);
+   * ```
    */
   editLiveLocation(
     latitude: number,
@@ -2592,6 +3208,10 @@ export declare class MessageReactionUpdated extends Base {
    * Use this method to stop updating a live location message before live_period expires.
    * @param options - out parameters
    * @returns On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await reaction.stopLiveLocation();
+   * ```
    */
   stopLiveLocation(
     options?: Omit<
@@ -2646,45 +3266,106 @@ export declare class MessageOrigin extends Base {
   /** Signature of the original post author */
   authorSignature?: string;
 
+  /**
+   * @example
+   * ```ts
+   * if (origin.isUser()) console.log(origin.senderUser.firstName);
+   * ```
+   */
   isUser(): this is this & {
     senderUser: User;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (origin.isHiddenUser()) console.log(origin.username);
+   * ```
+   */
   isHiddenUser(): this is this & {
     username: string;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (origin.isChat()) console.log(origin.senderChat.title);
+   * ```
+   */
   isChat(): this is this & {
     senderChat: Chat;
     authorSignature?: string;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (origin.isChennel()) console.log(origin.chat.title);
+   * ```
+   */
   isChennel(): this is this & {
     id: string;
     chat: Chat;
     authorSignature?: string;
   };
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const collector = origin.createMessageCollector({ time: 60000, max: 5 });
+   * collector.on("collect", (answer) => console.log(answer.content));
+   * collector.on("end", (collected, reason) => console.log(collected.size, reason));
+   * ```
+   */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const [answers] = await origin.awaitMessage({ time: 30000 });
+   * console.log(answers.first()?.content);
+   * ```
+   */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const answers = await origin.awaitMessages({ time: 60000, max: 3 });
+   * console.log(answers.size);
+   * ```
+   */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * // Add "message_reaction" to allowedUpdates to receive reactions
+   * const collector = origin.createReactionCollector({ time: 60000 });
+   * collector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
+   */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const [reactions] = await origin.awaitReaction({ time: 30000 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -2696,7 +3377,14 @@ export declare class MessageOrigin extends Base {
       string,
     ]
   >;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const reactions = await origin.awaitReactions({ time: 60000, max: 3 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -2704,7 +3392,17 @@ export declare class MessageOrigin extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   * @example
+   * ```ts
+   * const collector = origin.createMessageComponentCollector({ time: 60000 });
+   * collector.on("collect", async (query) => {
+   *   await query.send(`You pressed ${query.data}`);
+   * });
+   * ```
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -2713,6 +3411,10 @@ export declare class MessageOrigin extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await origin.reply("<b>Hello!</b>", { parseMode: "HTML" });
+   * ```
    */
   reply(
     text: string,
@@ -2749,6 +3451,10 @@ export declare class MessageOrigin extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await origin.replyRich({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   replyRich(
     richMessage: InputRichMessage,
@@ -2766,6 +3472,10 @@ export declare class MessageOrigin extends Base {
    * @param reaction - A JSON-serialized list of reaction types to set on the message. Currently, as non-premium users, bots can set up to one reaction per message. A custom emoji reaction can be used if it is either already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by bots
    * @param isBig - Pass True to set the reaction with a big animation
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.react("👍");
+   * ```
    */
   react(
     reaction:
@@ -2781,6 +3491,10 @@ export declare class MessageOrigin extends Base {
    * @param text - New text of the message, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await origin.edit("Done ✅");
+   * ```
    */
   edit(
     text: string,
@@ -2812,6 +3526,10 @@ export declare class MessageOrigin extends Base {
    * @param richMessage - New rich content of the message; required if text isn't specified
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await origin.editRich({ markdown: "**Done** ✅" });
+   * ```
    */
   editRich(
     richMessage: InputRichMessage,
@@ -2839,6 +3557,10 @@ export declare class MessageOrigin extends Base {
    * @param caption - New caption of the message, 0-1024 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await origin.editCaption("New caption");
+   * ```
    */
   editCaption(
     caption?: string,
@@ -2870,6 +3592,10 @@ export declare class MessageOrigin extends Base {
    * @param media - An object for a new media content of the message
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await origin.editMedia({ type: "photo", media: "https://example.com/new.jpg" });
+   * ```
    */
   editMedia(
     media: MethodParameters["editMessageMedia"]["media"],
@@ -2897,6 +3623,10 @@ export declare class MessageOrigin extends Base {
    * @param replyMarkup - An object for an inline keyboard
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await origin.editReplyMarkup(new InlineKeyboardBuilder().text("Done", "done"));
+   * ```
    */
   editReplyMarkup(
     replyMarkup: InlineKeyboardMarkup,
@@ -2923,6 +3653,10 @@ export declare class MessageOrigin extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await origin.forward(chatId);
+   * ```
    */
   forward(
     chatId: number | string,
@@ -2946,6 +3680,10 @@ export declare class MessageOrigin extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns Returns the message id of the sent message on success.
+   * @example
+   * ```ts
+   * await origin.copy(chatId, { caption: "New caption" });
+   * ```
    */
   copy(
     chatId: number | string,
@@ -2978,6 +3716,10 @@ export declare class MessageOrigin extends Base {
    * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success.
    * @param options - options for pinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.pin({ notification: false });
+   * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
@@ -2989,26 +3731,38 @@ export declare class MessageOrigin extends Base {
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
    * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.unpin();
+   * ```
    */
   unpin(businessConnectionId?: string): Promise<true>;
   /**
-	 * Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	 * @returns Returns True on success.
- */
+   * Use this method to delete a message, including service messages, with the following limitations:
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.delete();
+   * ```
+   */
   delete(): Promise<true>;
   /**
    * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reaction
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.deleteReaction({ userId });
+   * ```
    */
   deleteReaction(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -3019,6 +3773,10 @@ export declare class MessageOrigin extends Base {
   /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reactions
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.deleteAllReactions({ userId });
+   * ```
    */
   deleteAllReactions(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -3032,6 +3790,13 @@ export declare class MessageOrigin extends Base {
    * @param checklist - An object for the new checklist.
    * @param options - out parameters.
    * @returns On success, the edited Message is returned.
+   * @example
+   * ```ts
+   * await origin.editChecklist(businessConnectionId, {
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk and bread" }],
+   * });
+   * ```
    */
   editChecklist(
     businessConnectionId: string,
@@ -3055,12 +3820,20 @@ export declare class MessageOrigin extends Base {
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.approveSuggestedPost();
+   * ```
    */
   approveSuggestedPost(sendDate?: number): Promise<true>;
   /**
    * Use this method to decline a suggested post in a direct messages chat. The bot must have the 'can_manage_direct_messages' administrator right in the corresponding channel chat.
    * @param comment - Comment for the creator of the suggested post; 0-128 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await origin.declineSuggestedPost("Please add a picture");
+   * ```
    */
   declineSuggestedPost(comment?: string): Promise<true>;
   /**
@@ -3069,6 +3842,10 @@ export declare class MessageOrigin extends Base {
    * @param longitude - Longitude of new location
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await origin.editLiveLocation(50.4502, 30.5236);
+   * ```
    */
   editLiveLocation(
     latitude: number,
@@ -3102,6 +3879,10 @@ export declare class MessageOrigin extends Base {
    * Use this method to stop updating a live location message before live_period expires.
    * @param options - out parameters
    * @returns On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await origin.stopLiveLocation();
+   * ```
    */
   stopLiveLocation(
     options?: Omit<
@@ -3453,6 +4234,10 @@ export declare class Game extends Base {
    * @param score - New score, must be non-negative
    * @param options - out parameters
    * @returns On success, if the message is not an inline message, the Message is returned, otherwise True is returned. Returns an error, if the new score is not greater than the user's current score in the chat and force is False.
+   * @example
+   * ```ts
+   * await game.setScore(userId, 100, { chatId, messageId });
+   * ```
    */
   setScore(
     userId: string | number,
@@ -3482,6 +4267,10 @@ export declare class Game extends Base {
    * @param options - out parameters
    * @returns  Returns an Array of GameHighScore objects.
    * This method will currently return scores for the target user, plus two of their closest neighbors on each side. Will also return the top three users if the user and their neighbors are not among them. Please note that this behavior is subject to change.
+   * @example
+   * ```ts
+   * const scores = await game.fetchHighScores(userId, { chatId, messageId });
+   * ```
    */
   fetchHighScores(
     userId: string | number,
@@ -3544,6 +4333,10 @@ export declare class Gift extends Base {
    * @param userId - Unique identifier of the target user that will receive the gift.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await gift.send(userId, { text: "Thank you!" });
+   * ```
    */
   send(
     userId: string | number,
@@ -3553,6 +4346,10 @@ export declare class Gift extends Base {
    * Checks if this gift is equal to another gift.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of Gift and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(gift.equals(otherGift));
+   * ```
    */
   equals(other: Gift): boolean;
 }
@@ -3603,9 +4400,19 @@ export declare class Gifts {
    * Checks if this gifts is equal to another gifts.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of Gifts and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(gifts.equals(await client.getAvailableGifts()));
+   * ```
    */
   equals(other: Gifts): boolean;
-  /** Makes the class iterable, returning each `Gift` object. */
+  /**
+   * Makes the class iterable, returning each `Gift` object.
+   * @example
+   * ```ts
+   * for (const gift of gifts) console.log(gift.id, gift.startCount);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<Gift>;
 }
 
@@ -3795,6 +4602,10 @@ export class UniqueGift extends Base {
    * Checks if this unique gift is equal to another unique gift.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of UniqueGift and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(uniqueGift.equals(otherUniqueGift));
+   * ```
    */
   equals(other: UniqueGift): boolean;
 }
@@ -3869,6 +4680,10 @@ export declare class Giveaway extends Base {
    * Checks if this giveaway is equal to another giveaway.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of Giveaway and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(giveaway.equals(otherGiveaway));
+   * ```
    */
   equals(other: Giveaway): boolean;
 }
@@ -3921,9 +4736,19 @@ export declare class GiveawayWinners extends Base {
    * Checks if this giveaway winners object is equal to another giveaway winners object.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of GiveawayWinners and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(winners.equals(otherWinners));
+   * ```
    */
   equals(other: GiveawayWinners): boolean;
-  /** Makes the class iterable, returning each `User` object. */
+  /**
+   * Makes the class iterable, returning each `User` object.
+   * @example
+   * ```ts
+   * for (const user of winners) console.log(user.firstName);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<User>;
 }
 
@@ -3973,6 +4798,10 @@ export declare class Invoice extends Base {
    * @param prices - Price breakdown, a list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.)
    * @param options - out parameters
    * @returns Returns the created invoice link as String on success.
+   * @example
+   * ```ts
+   * const link = await invoice.create("coffee", [{ label: "Coffee", amount: 10 }]);
+   * ```
    */
   create(
     payload: string,
@@ -4037,15 +4866,33 @@ export declare class PaidMedia extends Base {
   /** The video */
   video?: Video;
 
+  /**
+   * @example
+   * ```ts
+   * if (paidMedia.isPreview()) console.log(paidMedia.width, paidMedia.height);
+   * ```
+   */
   isPreview(): this is this & {
     video?: undefined;
     photo?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (paidMedia.isPhoto()) console.log(paidMedia.photo.length);
+   * ```
+   */
   isPhoto(): this is this & {
     photo: Photo[];
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (paidMedia.isVideo()) console.log(paidMedia.video.duration);
+   * ```
+   */
   isVideo(): this is this & {
     video: Video;
   };
@@ -4064,7 +4911,13 @@ export declare class PaidMediaInfo {
   starCount: number;
   /** Information about the paid media */
   media: ReadonlyCollection<number, PaidMedia>;
-  /** Makes the class iterable, returning each `PaidMedia` object. */
+  /**
+   * Makes the class iterable, returning each `PaidMedia` object.
+   * @example
+   * ```ts
+   * for (const media of paidMediaInfo) console.log(media.isVideo());
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<PaidMedia>;
 }
 
@@ -4147,6 +5000,10 @@ export declare class Poll extends Base {
    * @param messageId -Identifier of the original message with the poll.
    * @param options - options for stopping poll
    * @return On success, the stopped Poll is returned
+   * @example
+   * ```ts
+   * await poll.close(chatId, messageId);
+   * ```
    */
   close(
     chatId: number | string,
@@ -4295,6 +5152,10 @@ export declare class Forum extends Base {
    * Use this method to edit name and icon of a topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights, unless it is the creator of the topic.
    * @param options - Options for edited forum topic.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await forum.edit({ name: "Help" });
+   * ```
    */
   edit(options?: {
     /** New topic name, 0-128 characters. If not specified or empty, the current name of the topic will be kept */
@@ -4305,21 +5166,37 @@ export declare class Forum extends Base {
   /**
    * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await forum.close();
+   * ```
    */
   close(): Promise<true>;
   /**
    * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await forum.reopen();
+   * ```
    */
   reopen(): Promise<true>;
   /**
    * Use this method to delete a forum topic along with all its messages in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_delete_messages administrator rights.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await forum.delete();
+   * ```
    */
   delete(): Promise<true>;
   /**
    * Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await forum.unpinAllMessages();
+   * ```
    */
   unpinAllMessages(): Promise<true>;
 }
@@ -4387,11 +5264,19 @@ export declare class SuccessfulPayment extends Base {
    * Refunds a successful payment in Telegram Stars.
    * @param userId - Identifier of the user whose payment will be refunded
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await payment.refundStarPayment(userId);
+   * ```
    */
   refundStarPayment(userId: string | number): Promise<true>;
   /** Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await payment.editStarSubscription({ userId, isCanceled: true });
+   * ```
    */
   editStarSubscription(options: {
     /** Identifier of the user whose subscription will be edited. */
@@ -4424,6 +5309,10 @@ export declare class RefundedPayment extends Base {
    * Refunds a successful payment in Telegram Stars.
    * @param userId - Identifier of the user whose payment will be refunded
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await refundedPayment.refundStarPayment(userId);
+   * ```
    */
   refundStarPayment(userId: string | number): Promise<true>;
 }
@@ -4457,6 +5346,12 @@ export declare class SharedUser extends Base {
   /**
    * Fetches this user
    * @param options - options for fetch user
+   * @example
+   * ```ts
+   * const fresh = await sharedUser.fetch();
+   * const full = await sharedUser.fetch({ fullInfo: true });
+   * console.log(full.bio);
+   * ```
    */
   fetch(
     options?: Omit<IFetchOptions, "cache" | "fullInfo"> & { fullInfo?: false },
@@ -4478,6 +5373,10 @@ export declare class SharedUser extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedUser.send("Your order is ready!");
+   * ```
    */
   send(
     text: string,
@@ -4624,6 +5523,10 @@ export declare class SharedUser extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedUser.sendRich({ markdown: "# Order\n\nIt is **ready**." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -4641,6 +5544,10 @@ export declare class SharedUser extends Base {
    * @param giftId - Identifier of the gift.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.sendGift(giftId, { text: "Thank you!" });
+   * ```
    */
   sendGift(
     giftId: string,
@@ -4652,6 +5559,10 @@ export declare class SharedUser extends Base {
    * @param starCount - Number of Telegram Stars to pay for the Telegram Premium subscription; must be 1000 for 3 months, 1500 for 6 months, and 2500 for 12 months.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.giftPremiumSubscription(3, 1000, { text: "Enjoy!" });
+   * ```
    */
   giftPremiumSubscription(
     monthCount: 3 | 6 | 12,
@@ -4666,6 +5577,14 @@ export declare class SharedUser extends Base {
    * @param result - An object describing the message to be sent.
    * @param options - out parameters.
    * @returns Returns a PreparedInlineMessage object.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Join us!");
+   * const prepared = await sharedUser.saveInlineMessage(
+   *   InlineQueryResultBuilder.article("1", "Invitation", content),
+   *   { allowUserChats: true },
+   * );
+   * ```
    */
   saveInlineMessage(
     result: InlineQueryResult,
@@ -4678,6 +5597,10 @@ export declare class SharedUser extends Base {
    * Stores a keyboard button that can be used by a user within a Mini App.
    * @param button - An object describing the button to be saved. The button must be of the type request_users, request_chat, or request_managed_bot.
    * @returns Returns a unique identifier of the keyboard button.
+   * @example
+   * ```ts
+   * const id = await sharedUser.saveKeyboardButton(KeyboardBuilder.requestManagedBot("Create a bot", 1));
+   * ```
    */
   saveKeyboardButton(
     button: MethodParameters["savePreparedKeyboardButton"]["button"],
@@ -4687,6 +5610,11 @@ export declare class SharedUser extends Base {
    * @param telegramPaymentChargeId - Telegram payment identifier for the subscription.
    * @param isCanceled - Pass True to cancel extension of the user subscription; the subscription must be active up to the end of the current subscription period. Pass False to allow the user to re-enable a subscription that was previously canceled by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Cancel the renewal of the subscription
+   * await sharedUser.setStarSubscription(paymentId, true);
+   * ```
    */
   setStarSubscription(
     telegramPaymentChargeId: string,
@@ -4696,12 +5624,28 @@ export declare class SharedUser extends Base {
    * Refunds a successful payment in Telegram Stars.
    * @param telegramPaymentId - Telegram payment identifier
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.refundStarPayment(paymentId);
+   * ```
    */
   refundStarPayment(telegramPaymentId: string): Promise<true>;
   /**
    * Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change).
    * @param errors - An array describing the errors
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.setPassportErrors([
+   *   {
+   *     source: "data",
+   *     type: "passport",
+   *     field_name: "document_no",
+   *     data_hash: dataHash,
+   *     message: "The passport has expired",
+   *   },
+   * ]);
+   * ```
    */
   setPassportErrors(errors: readonly PassportElementError[]): Promise<true>;
   /**
@@ -4709,6 +5653,10 @@ export declare class SharedUser extends Base {
    * @param offset - Sequential number of the first photo to be returned. By default, all photos are returned
    * @param limit - Limits the number of photos to be retrieved. Values between 1-100 are accepted. Defaults to 100
    * @returns Returns a UserProfilePhotos object.
+   * @example
+   * ```ts
+   * const photos = await sharedUser.fetchProfilePhotos(0, 5);
+   * ```
    */
   fetchProfilePhotos(
     offset?: number,
@@ -4719,6 +5667,11 @@ export declare class SharedUser extends Base {
    * @param offset - Sequential number of the first audio to be returned. By default, all audios are returned
    * @param limit - Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to 100
    * @returns Returns a UserProfileAudios object.
+   * @example
+   * ```ts
+   * const audios = await sharedUser.fetchProfileAudios(0, 5);
+   * for (const audio of audios) console.log(audio.performer, audio.name);
+   * ```
    */
   fetchProfileAudios(
     offset?: number,
@@ -4728,18 +5681,30 @@ export declare class SharedUser extends Base {
    *  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
    * @param limit - The maximum number of messages to return; 1-20
    * @returns On success, an Array of Message objects is returned.
+   * @example
+   * ```ts
+   * const messages = await sharedUser.fetchPersonalChatMessages(5);
+   * ```
    */
   fetchPersonalChatMessages(limit?: number): Promise<Message[]>;
   /**
    * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat.
    * @param chatId - Unique identifier for the chat or username of the channel (bot, supergroup or channel in the format @username).
    * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const boosts = await sharedUser.fetchChatBoosts(chatId);
+   * ```
    */
   fetchChatBoosts(chatId: number | string): Promise<UserChatBoosts>;
   /**
    * Returns the gifts owned and hosted by a user.
    * @param options - out parameters.
    * @returns Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await sharedUser.fetchUserGifts({ sortByPrice: true });
+   * ```
    */
   fetchUserGifts(
     options?: Omit<MethodParameters["getUserGifts"], "userId">,
@@ -4748,6 +5713,10 @@ export declare class SharedUser extends Base {
    * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.setEmojiStatus({ emojiStatusCustomEmojiId: customEmojiId });
+   * ```
    */
   setEmojiStatus(options?: {
     /** Custom emoji identifier of the emoji status to set. Pass an empty string to remove the status. */
@@ -4760,6 +5729,10 @@ export declare class SharedUser extends Base {
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.verify("Official support");
+   * ```
    */
   verify(
     description?: string,
@@ -4771,12 +5744,20 @@ export declare class SharedUser extends Base {
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedUser.removeVerification();
+   * ```
    */
   removeVerification(): Promise<true>;
   /**
    * Checks if this user is equal to another user.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of User and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * if (sharedUser.equals(otherSharedUser)) console.log("The same user");
+   * ```
    */
   equals(other: SharedUser): boolean;
 }
@@ -4803,7 +5784,13 @@ export declare class UsersShared {
   requestId: number;
   /** Information about users shared with the bot. */
   users: Collection<string, SharedUser>;
-  /** Makes the class iterable, returning each `SharedUser` object. */
+  /**
+   * Makes the class iterable, returning each `SharedUser` object.
+   * @example
+   * ```ts
+   * for (const user of usersShared) console.log(user.firstName);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<SharedUser>;
 }
 
@@ -4826,10 +5813,22 @@ export declare class ChatShared extends Base {
   username?: string;
   /** Available sizes of the chat photo, if the photo was requested by the bot */
   photo?: Photo[];
+  /**
+   * @example
+   * ```ts
+   * const me = await sharedChat.me();
+   * console.log(me.status);
+   * ```
+   */
   me(): Promise<ChatMember>;
   /**
    * Fetches this chat
    * @param options - options for fetch chat
+   * @example
+   * ```ts
+   * const fresh = await sharedChat.fetch();
+   * const full = await sharedChat.fetch({ fullInfo: true });
+   * ```
    */
   fetch(
     options?: Omit<IFetchOptions, "cache" | "fullInfo"> & { fullInfo?: false },
@@ -4851,26 +5850,60 @@ export declare class ChatShared extends Base {
    * @param member - The member object to check permissions for.
    * @param checkAdmin - A flag to check if the member is an admin or creator.
    * @returns The permissions object of the member or null if not available.
+   * @example
+   * ```ts
+   * const permissions = await sharedChat.memberPermissions(userId);
+   * if (permissions?.has("deleteMessages")) console.log("Can delete messages");
+   * ```
    */
   memberPermissions(
     member: ChatMember | string,
     checkAdmin?: boolean,
   ): Promise<UserPermissions | null>;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const collector = sharedChat.createMessageCollector({ time: 60000, max: 5 });
+   * collector.on("collect", (msg) => console.log(msg.content));
+   * ```
+   */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const messages = await sharedChat.awaitMessages({ time: 60000, max: 3 });
+   * console.log(messages.size);
+   * ```
+   */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * // Add "message_reaction" to allowedUpdates to receive reactions
+   * const collector = sharedChat.createReactionCollector({ time: 60000 });
+   * collector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
+   */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const reactions = await sharedChat.awaitReactions({ time: 60000, max: 3 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -4878,7 +5911,17 @@ export declare class ChatShared extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed in this chat.
+   * @param options - inline keyboard collector options
+   * @example
+   * ```ts
+   * const collector = sharedChat.createMessageComponentCollector({ time: 60000 });
+   * collector.on("collect", async (query) => {
+   *   await query.send(`You pressed ${query.data}`);
+   * });
+   * ```
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
@@ -4887,6 +5930,10 @@ export declare class ChatShared extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.send("<b>Hello!</b>", { parseMode: "HTML" });
+   * ```
    */
   send(
     text: string,
@@ -5033,6 +6080,10 @@ export declare class ChatShared extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendRich({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -5050,6 +6101,10 @@ export declare class ChatShared extends Base {
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.verify("Official channel");
+   * ```
    */
   verify(
     description?: string,
@@ -5061,11 +6116,19 @@ export declare class ChatShared extends Base {
   /**
    * Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.removeVerification();
+   * ```
    */
   removeVerification(): Promise<true>;
   /**
    * Use this method for your bot to leave this group, supergroup or channel.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.leave();
+   * ```
    */
   leave(): Promise<true>;
   /**
@@ -5074,6 +6137,13 @@ export declare class ChatShared extends Base {
    * @param checklist - An object for the new checklist.
    * @param options - out parameters.
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendChecklist(businessConnectionId, {
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk" }],
+   * });
+   * ```
    */
   sendChecklist(
     businessConnectionId: string,
@@ -5101,6 +6171,10 @@ export declare class ChatShared extends Base {
    * @param id - Unique identifier for the target direct messages chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.approveSuggestedPost(messageId);
+   * ```
    */
   approveSuggestedPost(id: number | string, sendDate?: number): Promise<true>;
   /**
@@ -5108,28 +6182,49 @@ export declare class ChatShared extends Base {
    * @param id - Identifier of a suggested post message to decline.
    * @param comment - Comment for the creator of the suggested post; 0-128 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.declineSuggestedPost(messageId, "Please add a picture");
+   * ```
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
    * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
    * @returns Returns an Array of ChatAdministratorRights objects.
+   * @example
+   * ```ts
+   * const admins = await sharedChat.fetchAdmins();
+   * console.log(admins.length);
+   * ```
    */
   fetchAdmins(): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
+   * @example
+   * ```ts
+   * const count = await sharedChat.membersCount();
+   * ```
    */
   membersCount(): Promise<number>;
   /**
    * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat.
    * @param userId - Unique identifier of the target user.
    * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const boosts = await sharedChat.fetchUserBoosts(userId);
+   * ```
    */
   fetchUserBoosts(userId: number | string): Promise<UserChatBoosts>;
   /**
    * Returns the gifts owned and hosted by a chat.
    * @param options - out parameters.
    * @returns Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await sharedChat.fetchChatGifts({ limit: 20 });
+   * ```
    */
   fetchChatGifts(
     options?: Omit<MethodParameters["getChatGifts"], "chatId">,
@@ -5140,6 +6235,10 @@ export declare class ChatShared extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, an array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await sharedChat.forwardMessages([10, 11, 12], chatId);
+   * ```
    */
   forwardMessages(
     messageIds: (number | string)[],
@@ -5163,6 +6262,10 @@ export declare class ChatShared extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, an array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await sharedChat.copyMessages([10, 11, 12], chatId);
+   * ```
    */
   copyMessages(
     messageIds: (number | string)[],
@@ -5182,37 +6285,55 @@ export declare class ChatShared extends Base {
     >,
   ): Promise<number[]>;
   /**
-	 * Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	 * @param id - Identifier of the message to delete
-	 * @returns Returns True on success.
- */
+   * Use this method to delete a message, including service messages, with the following limitations:
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * @param id - Identifier of the message to delete
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.deleteMessage(messageId);
+   * ```
+   */
   deleteMessage(id: number | string): Promise<true>;
   /**
    * Use this method to delete multiple messages simultaneously.
    * @param ids - A list of 1-100 identifiers of messages to delete. See deleteMessage for limitations on which messages can be deleted
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.deleteMessages([10, 11, 12]);
+   * ```
    */
   deleteMessages(ids: (number | string)[]): Promise<true>;
   /**
    * Use this method to change the bot's menu button in a private chat, or the default menu button.
    * @param menuButton - An object for the bot's new menu button. Defaults to MenuButtonDefault
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.setMenuButton({ type: "commands" });
+   * ```
    */
-  setMenuButton(menuButton?: MenuButton): Promise<true>;
+  setMenuButton(
+    menuButton?: import("@telegram.ts/types").MenuButton,
+  ): Promise<true>;
   /**
    * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success.
    * @param messageId - Identifier of a message to pin
    * @param options - Options for pinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.pinMessage(messageId, { notification: false });
+   * ```
    */
   pinMessage(
     messageId: string | number,
@@ -5227,6 +6348,11 @@ export declare class ChatShared extends Base {
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
    * @param options - Options for unpinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Without an id the most recent pinned message is unpinned
+   * await sharedChat.unpinMessage();
+   * ```
    */
   unpinMessage(options?: {
     /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
@@ -5237,6 +6363,10 @@ export declare class ChatShared extends Base {
   /**
    * Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.unpinAllMessages();
+   * ```
    */
   unpinAllMessages(): Promise<true>;
   /**
@@ -5244,6 +6374,10 @@ export declare class ChatShared extends Base {
    * @param photo - Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendPhoto("https://example.com/cat.jpg", { caption: "A cat" });
+   * ```
    */
   sendPhoto(
     photo: MediaDataParam,
@@ -5283,6 +6417,10 @@ export declare class ChatShared extends Base {
    * @param livePhoto - Live photo to send. Pass a file_id as String to send a live photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a live photo from the Internet, or upload a new live photo using multipart/form-data. The live photo must be at most 10 MB in size. The live photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * ```
    */
   sendLivePhoto(
     photo: MediaDataParam,
@@ -5342,6 +6480,10 @@ export declare class ChatShared extends Base {
    * @param audio - Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * ```
    */
   sendAudio(
     audio: MediaDataParam,
@@ -5391,6 +6533,10 @@ export declare class ChatShared extends Base {
    * @param starCount - The number of Telegram Stars that must be paid to buy access to the media
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendPaidMedia([{ type: "photo", media: "https://example.com/photo.jpg" }], 5);
+   * ```
    */
   sendPaidMedia(
     media: MethodParameters["sendPaidMedia"]["media"],
@@ -5426,6 +6572,10 @@ export declare class ChatShared extends Base {
    * @param document - File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await sharedChat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * ```
    */
   sendDocument(
     document: MediaDataParam,
@@ -5472,6 +6622,10 @@ export declare class ChatShared extends Base {
    * @param video - Video to send. Pass a file_id as String to send a video that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new video using multipart/form-data.
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await sharedChat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * ```
    */
   sendVideo(
     video: MediaDataParam,
@@ -5533,6 +6687,10 @@ export declare class ChatShared extends Base {
    * @param animation - Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await sharedChat.sendAnimation("https://example.com/funny.gif");
+   * ```
    */
   sendAnimation(
     animation: MediaDataParam,
@@ -5583,6 +6741,10 @@ export declare class ChatShared extends Base {
    * @param voice - Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await sharedChat.sendVoice("./voice.ogg");
+   * ```
    */
   sendVoice(
     voice: MediaDataParam,
@@ -5620,6 +6782,10 @@ export declare class ChatShared extends Base {
    * @param videoNote - Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.. Sending video notes by a URL is currently unsupported
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendVideoNote("./circle.mp4", { length: 360 });
+   * ```
    */
   sendVideoNote(
     videoNote: MediaDataParam,
@@ -5664,6 +6830,13 @@ export declare class ChatShared extends Base {
    * @param media - media
    * @param options - out parameters
    * @returns On success, an array of Messages that were sent is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendMediaGroup([
+   *   { type: "photo", media: "https://example.com/1.jpg", caption: "Album" },
+   *   { type: "photo", media: "https://example.com/2.jpg" },
+   * ]);
+   * ```
    */
   sendMediaGroup(
     media: MethodParameters["sendMediaGroup"]["media"],
@@ -5712,6 +6885,10 @@ export declare class ChatShared extends Base {
    * @param longitude - Longitude of the location
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendLocation(50.4501, 30.5234);
+   * ```
    */
   sendLocation(
     latitude: number,
@@ -5752,6 +6929,13 @@ export declare class ChatShared extends Base {
    * @param longitude - Longitude of the location
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendVenue(50.4501, 30.5234, {
+   *   title: "Coffee shop",
+   *   address: "Khreshchatyk St, 1",
+   * });
+   * ```
    */
   sendVenue(
     latitude: number,
@@ -5771,6 +6955,10 @@ export declare class ChatShared extends Base {
    * @param firstName - Contact's first name
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendContact("+380000000000", "Ann");
+   * ```
    */
   sendContact(
     phoneNumber: string,
@@ -5809,6 +6997,10 @@ export declare class ChatShared extends Base {
    * @param options - A list of 2-10 answer options
    * @param other - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendPoll("Tabs or spaces?", [{ text: "Tabs" }, { text: "Spaces" }]);
+   * ```
    */
   sendPoll(
     question: string,
@@ -5861,6 +7053,10 @@ export declare class ChatShared extends Base {
    * @param emoji - Emoji on which the dice throw animation is based. Currently, must be one of "🎲", "🎯", "🏀", "⚽", "🎳", or "🎰". Dice can have values 1-6 for "🎲", "🎯" and "🎳", values 1-5 for "🏀" and "⚽", and values 1-64 for "🎰".
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendDice("🎲");
+   * ```
    */
   sendDice(
     emoji: string,
@@ -5893,6 +7089,10 @@ export declare class ChatShared extends Base {
    * Use this method when you need to tell the user that something is happening on the bot's side. The status is set for 5 seconds or less (when a message arrives from your bot, Telegram clients clear its typing status).
    * @param action - Type of action to broadcast. Choose one, depending on what the user is about to receive: typing for text messages, upload_photo for photos, record_video or upload_video for videos, record_voice or upload_voice for voice notes, upload_document for general files, choose_sticker for stickers, find_location for location data, record_video_note or upload_video_note for video notes
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sharedChat.sendAction("typing");
+   * ```
    */
   sendAction(
     action?:
@@ -5913,6 +7113,10 @@ export declare class ChatShared extends Base {
    * @param sticker - Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. Video and animated stickers can't be sent via an HTTP URL
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendSticker(fileId);
+   * ```
    */
   sendSticker(
     sticker: MediaDataParam,
@@ -5951,6 +7155,13 @@ export declare class ChatShared extends Base {
    * @param prices - Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in Telegram Stars
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * // Telegram Stars don't need a provider token
+   * await sharedChat.sendInvoice("Coffee", "A cup of coffee", "coffee", "XTR", [
+   *   { label: "Coffee", amount: 10 },
+   * ]);
+   * ```
    */
   sendInvoice(
     title: string,
@@ -6009,6 +7220,10 @@ export declare class ChatShared extends Base {
    * @param gameShortName - Short name of the game, serves as the unique identifier for the game. Set up your games via BotFather.
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await sharedChat.sendGame("my_game");
+   * ```
    */
   sendGame(
     gameShortName: string,
@@ -6035,6 +7250,10 @@ export declare class ChatShared extends Base {
    * Checks if this chat is equal to another chat.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of ChatShared and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(sharedChat.equals(otherSharedChat));
+   * ```
    */
   equals(other: ChatShared): boolean;
 }
@@ -6132,6 +7351,18 @@ export class PassportData extends Base {
    * @param userId - User identifier
    * @param errors - An array describing the errors
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await passport.setDataErrors(userId, [
+   *   {
+   *     source: "data",
+   *     type: "passport",
+   *     field_name: "document_no",
+   *     data_hash: dataHash,
+   *     message: "The passport has expired",
+   *   },
+   * ]);
+   * ```
    */
   setDataErrors(
     userId: string | number,
@@ -6153,16 +7384,34 @@ export declare class BackgroundFill {
   /** A list of the 3 or 4 base colors that are used to generate the freeform gradient in the RGB24 format */
   colors?: number[];
 
+  /**
+   * @example
+   * ```ts
+   * if (fill.isSolid()) console.log(fill.color);
+   * ```
+   */
   isSolid(): this is this & {
     color: number;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (fill.isGradient()) console.log(fill.topColor, fill.bottomColor);
+   * ```
+   */
   isGradient(): this is this & {
     topColor: number;
     bottomColor: number;
     rotationAngle: number;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (fill.isFreeformGradient()) console.log(fill.colors);
+   * ```
+   */
   isFreeformGradient(): this is this & {
     colors: number[];
   };
@@ -6194,16 +7443,34 @@ export declare class BackgroundType {
   /** Name of the chat theme, which is usually an emoji */
   themeName?: string;
 
+  /**
+   * @example
+   * ```ts
+   * if (background.isFill()) console.log(background.fill.color);
+   * ```
+   */
   isFill(): this is this & {
     fill: BackgroundFill;
     darkDimming: number;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (background.isWallpaper()) await background.document.write("./wallpaper.jpg");
+   * ```
+   */
   isWallpaper(): this is this & {
     document: Document;
     darkDimming: number;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (background.isPattern()) console.log(background.intensity);
+   * ```
+   */
   isPattern(): this is this & {
     fill: BackgroundFill;
     document: Document;
@@ -6322,7 +7589,13 @@ export class Checklist extends Base {
   get totalTasks(): number;
   /** Get number of completed tasks */
   get completedTasksCount(): number;
-  /** Makes the class iterable, returning each check task list */
+  /**
+   * Makes the class iterable, returning each check task list
+   * @example
+   * ```ts
+   * for (const task of receivedChecklist) console.log(task.id, task.text);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<ChecklistTask>;
 }
 
@@ -6375,18 +7648,33 @@ export class ChecklistTasksAdded extends Base {
   /**
    * Get task by ID
    * @param id - Task ID
+   * @example
+   * ```ts
+   * const task = tasksAdded.getTaskById(1);
+   * console.log(task?.text);
+   * ```
    */
   getTaskById(id: number): ChecklistTask | null;
   /**
    * Get tasks by completion status
    * @param completed - Whether to get completed or pending tasks
+   * @example
+   * ```ts
+   * const done = tasksAdded.getTasksByStatus(true);
+   * ```
    */
   getTasksByStatus(completed: boolean): ChecklistTask[];
   /** Get completed tasks from added tasks */
   get completedTasks(): ChecklistTask[];
   /** Get pending tasks from added tasks */
   get pendingTasks(): ChecklistTask[];
-  /** Makes the class iterable, returning each check task list */
+  /**
+   * Makes the class iterable, returning each check task list
+   * @example
+   * ```ts
+   * for (const task of tasksAdded) console.log(task.id, task.text);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<ChecklistTask>;
 }
 
@@ -6445,7 +7733,13 @@ export declare class VideoChatParticipantsInvited extends Base {
   );
   /** New members that were invited to the video chat */
   users: Collection<string, User>;
-  /** Makes the class iterable, returning each `User` object. */
+  /**
+   * Makes the class iterable, returning each `User` object.
+   * @example
+   * ```ts
+   * for (const user of invited) console.log(user.firstName);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<User>;
 }
 
@@ -6780,7 +8074,13 @@ export declare class Message extends Base {
   /** Message is a dice with random value */
   dice?: Dice;
 
-  /** Checking if the message has been edited */
+  /**
+   * Checking if the message has been edited
+   * @example
+   * ```ts
+   * if (msg.isEdited()) console.log("Edited at", msg.editedAt);
+   * ```
+   */
   isEdited(): this is this & {
     editedUnixTime: number;
     editedTimestamp: number;
@@ -6789,6 +8089,10 @@ export declare class Message extends Base {
   /**
    * Checking if the message video has been pending.
    * @remarks The check will only be valid on December 1, 2024.
+   * @example
+   * ```ts
+   * if (msg.isPendingVideoMessage()) console.log("The video is still being processed");
+   * ```
    */
   isPendingVideoMessage(): boolean;
   /** Return the timestamp message was sent, in milliseconds */
@@ -6799,27 +8103,64 @@ export declare class Message extends Base {
   get editedTimestamp(): Date | null;
   /** Date the message was last edited */
   get editedAt(): Date | null;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const collector = msg.createMessageCollector({ time: 60000, max: 5 });
+   * collector.on("collect", (answer) => console.log(answer.content));
+   * collector.on("end", (collected, reason) => console.log(collected.size, reason));
+   * ```
+   */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const [answers] = await msg.awaitMessage({ time: 30000 });
+   * console.log(answers.first()?.content);
+   * ```
+   */
   awaitMessage(
     options?: ICollectorOptions<string, Message>,
   ): Promise<
     [import("@telegram.ts/collection").Collection<string, Message>, string]
   >;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const answers = await msg.awaitMessages({ time: 60000, max: 3 });
+   * console.log(answers.size);
+   * ```
+   */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * // Add "message_reaction" to allowedUpdates to receive reactions
+   * const collector = msg.createReactionCollector({ time: 60000 });
+   * collector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
+   */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const [reactions] = await msg.awaitReaction({ time: 30000 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReaction(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): Promise<
@@ -6831,7 +8172,14 @@ export declare class Message extends Base {
       string,
     ]
   >;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const reactions = await msg.awaitReactions({ time: 60000, max: 3 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -6839,15 +8187,48 @@ export declare class Message extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed under this message.
+   * @param options - inline keyboard collector options
+   * @example
+   * ```ts
+   * const collector = msg.createMessageComponentCollector({ time: 60000 });
+   * collector.on("collect", async (query) => {
+   *   await query.send(`You pressed ${query.data}`);
+   * });
+   * ```
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
+  /**
+   * Waits for a single press of a button under this message.
+   * @param options - inline keyboard collector options
+   * @returns Rejects with TelegramError if the time runs out.
+   * @example
+   * ```ts
+   * const sent = await msg.reply("Continue?", {
+   *   replyMarkup: new InlineKeyboardBuilder().text("Yes", "yes").text("No", "no"),
+   * });
+   * const query = await sent.awaitMessageComponent({ time: 30000 });
+   * await query.send(query.data === "yes" ? "Let's go!" : "Cancelled");
+   * ```
+   */
+  awaitMessageComponent(
+    options?: Omit<
+      ICollectorOptions<string, CallbackQuery>,
+      "max" | "maxProcessed" | "dispose"
+    >,
+  ): Promise<CallbackQuery>;
   /**
    * Reply to the current message
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await msg.reply("<b>Hello!</b>", { parseMode: "HTML" });
+   * ```
    */
   reply(
     text: string,
@@ -6884,6 +8265,10 @@ export declare class Message extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await msg.sendRich({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -6902,6 +8287,10 @@ export declare class Message extends Base {
    * @param draftId - Unique identifier of the message draft; must be non-zero. Changes of drafts with the same identifier are animated
    * @param options - out parameters
    * @returns True on success.
+   * @example
+   * ```ts
+   * await msg.sendDraft("Thinking…", "1");
+   * ```
    */
   sendDraft(
     text: string,
@@ -6924,6 +8313,10 @@ export declare class Message extends Base {
    * @param draftId - Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.sendRichDraft({ markdown: "**Thinking…**" }, 1);
+   * ```
    */
   sendRichDraft(
     richMessage: InputRichMessage,
@@ -6938,6 +8331,10 @@ export declare class Message extends Base {
    * @param reaction - A JSON-serialized list of reaction types to set on the message. Currently, as non-premium users, bots can set up to one reaction per message. A custom emoji reaction can be used if it is either already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by bots
    * @param isBig - Pass True to set the reaction with a big animation
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.react("👍");
+   * ```
    */
   react(
     reaction:
@@ -6953,6 +8350,10 @@ export declare class Message extends Base {
    * @param text - New text of the message, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await msg.edit("Done ✅");
+   * ```
    */
   edit(
     text: string,
@@ -6984,6 +8385,10 @@ export declare class Message extends Base {
    * @param richMessage - New rich content of the message; required if text isn't specified
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await msg.editRich({ markdown: "**Done** ✅" });
+   * ```
    */
   editRich(
     richMessage: InputRichMessage,
@@ -7011,6 +8416,10 @@ export declare class Message extends Base {
    * @param caption - New caption of the message, 0-1024 characters after entities parsing
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await msg.editCaption("New caption");
+   * ```
    */
   editCaption(
     caption?: string,
@@ -7042,6 +8451,10 @@ export declare class Message extends Base {
    * @param media - An object for a new media content of the message
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await msg.editMedia({ type: "photo", media: "https://example.com/new.jpg" });
+   * ```
    */
   editMedia(
     media: MethodParameters["editMessageMedia"]["media"],
@@ -7068,6 +8481,10 @@ export declare class Message extends Base {
    * Use this method to edit data of the widget in this message. Public data of a shared widget can be changed at most once per second.
    * @param data - New public data and/or new data of the widget, which is specific to the message; pass an empty string to remove the data. If omitted, then the data isn't changed.
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * await msg.editWidgetData({ publicData: JSON.stringify({ score: 10 }) });
+   * ```
    */
   editWidgetData(data: {
     publicData?: string;
@@ -7078,6 +8495,10 @@ export declare class Message extends Base {
    * @param replyMarkup - An object for an inline keyboard
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await msg.editReplyMarkup(new InlineKeyboardBuilder().text("Done", "done"));
+   * ```
    */
   editReplyMarkup(
     replyMarkup: InlineKeyboardMarkup,
@@ -7104,6 +8525,10 @@ export declare class Message extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await msg.forward(chatId);
+   * ```
    */
   forward(
     chatId: number | string,
@@ -7127,6 +8552,10 @@ export declare class Message extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns Returns the message id of the sent message on success.
+   * @example
+   * ```ts
+   * await msg.copy(chatId, { caption: "New caption" });
+   * ```
    */
   copy(
     chatId: number | string,
@@ -7159,6 +8588,10 @@ export declare class Message extends Base {
    * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success.
    * @param options - options for pinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.pin({ notification: false });
+   * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
@@ -7170,25 +8603,37 @@ export declare class Message extends Base {
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
    * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.unpin();
+   * ```
    */
   unpin(businessConnectionId?: string): Promise<true>;
   /**
-	 * Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	 * @returns Returns True on success.
- */
+   * Use this method to delete a message, including service messages, with the following limitations:
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.delete();
+   * ```
+   */
   delete(): Promise<true>;
   /**
    * Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.deleteEphemeral();
+   * ```
    */
   deleteEphemeral(): Promise<true>;
   /**
@@ -7196,6 +8641,10 @@ export declare class Message extends Base {
    * @param content - New text of the message, 1-4096 characters after entity parsing
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.editEphemeralText("Done ✅");
+   * ```
    */
   editEphemeralText(
     content: string,
@@ -7209,6 +8658,10 @@ export declare class Message extends Base {
    * @param media - An object for the new media content of the message. A new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.editEphemeralMedia({ type: "photo", media: "https://example.com/new.jpg" });
+   * ```
    */
   editEphemeralMedia(
     media: MethodParameters["editEphemeralMessageMedia"]["media"],
@@ -7222,6 +8675,10 @@ export declare class Message extends Base {
    * @param caption - New caption of the message, 0-1024 characters after entities parsing.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.editEphemeralCaption("New caption");
+   * ```
    */
   editEphemeralCaption(
     caption?: string,
@@ -7234,12 +8691,20 @@ export declare class Message extends Base {
    *  Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
    * @param replyMarkup - An object for an inline keyboard
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.editEphemeralReplyMarkup(new InlineKeyboardBuilder().text("Done", "done"));
+   * ```
    */
   editEphemeralReplyMarkup(replyMarkup: InlineKeyboardMarkup): Promise<true>;
   /**
    * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reaction
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.deleteReaction({ userId });
+   * ```
    */
   deleteReaction(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -7250,6 +8715,10 @@ export declare class Message extends Base {
   /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reactions
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.deleteAllReactions({ userId });
+   * ```
    */
   deleteAllReactions(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -7261,6 +8730,11 @@ export declare class Message extends Base {
    *  Use this method to reply to a received guest message.
    * @param result - An object describing the message to be sent.
    * @returns On success, a Identifier of the sent inline message is returned.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Hello!");
+   * await msg.answerGuestQuery(InlineQueryResultBuilder.article("1", "Greeting", content));
+   * ```
    */
   answerGuestQuery(result: InlineQueryResult): Promise<string>;
   /**
@@ -7269,6 +8743,13 @@ export declare class Message extends Base {
    * @param checklist - An object for the new checklist.
    * @param options - out parameters.
    * @returns On success, the edited Message is returned.
+   * @example
+   * ```ts
+   * await msg.editChecklist(businessConnectionId, {
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk and bread" }],
+   * });
+   * ```
    */
   editChecklist(
     businessConnectionId: string,
@@ -7292,12 +8773,20 @@ export declare class Message extends Base {
    * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.approveSuggestedPost();
+   * ```
    */
   approveSuggestedPost(sendDate?: number): Promise<true>;
   /**
    * Use this method to decline a suggested post in a direct messages chat. The bot must have the 'can_manage_direct_messages' administrator right in the corresponding channel chat.
    * @param comment - Comment for the creator of the suggested post; 0-128 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await msg.declineSuggestedPost("Please add a picture");
+   * ```
    */
   declineSuggestedPost(comment?: string): Promise<true>;
   /**
@@ -7306,6 +8795,10 @@ export declare class Message extends Base {
    * @param longitude - Longitude of new location
    * @param options - out parameters
    * @returns On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await msg.editLiveLocation(50.4502, 30.5236);
+   * ```
    */
   editLiveLocation(
     latitude: number,
@@ -7339,6 +8832,10 @@ export declare class Message extends Base {
    * Use this method to stop updating a live location message before live_period expires.
    * @param options - out parameters
    * @returns On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await msg.stopLiveLocation();
+   * ```
    */
   stopLiveLocation(
     options?: Omit<
@@ -7933,13 +9430,23 @@ export declare class Widget extends Base {
   publicData?: string;
   /** Data of the widget, which is specific to the message */
   chatData?: string;
-  /** Checks if the widget is shared */
+  /**
+   * Checks if the widget is shared
+   * @example
+   * ```ts
+   * if (widget.isShared()) console.log(widget.id);
+   * ```
+   */
   isShared(): this is this & { id: string };
   /**
    * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second.
    * @param publicData - New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
    * @param cacheTime - The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * await widget.editSharedData(JSON.stringify({ online: 42 }));
+   * ```
    */
   editSharedData(publicData: string, cacheTime?: number): Promise<true>;
 }
@@ -8066,6 +9573,12 @@ export declare class SharedWidgetQuery extends Base {
    * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget.
    * @param data - Data to be returned to the widget, 0-1024 bytes
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("sharedWidgetQuery", async (query) => {
+   *   await query.answer(JSON.stringify({ ok: true }));
+   * });
+   * ```
    */
   answer(data?: string): Promise<true>;
   /**
@@ -8073,6 +9586,10 @@ export declare class SharedWidgetQuery extends Base {
    * @param publicData - New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
    * @param cacheTime - The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * await sharedWidgetQuery.editSharedData(JSON.stringify({ online: 42 }));
+   * ```
    */
   editSharedData(publicData: string, cacheTime?: number): Promise<true>;
 }
@@ -8100,6 +9617,12 @@ export declare class WidgetQuery extends SharedWidgetQuery {
    * Use this method to edit data of the widget, which sent the query. Public data of a shared widget can be changed at most once per second.
    * @param data - New public data and/or new data of the widget, which is specific to the message; pass an empty string to remove the data. If omitted, then the data isn't changed.
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("widgetQuery", async (query) => {
+   *   await query.editData({ publicData: JSON.stringify({ score: 10 }) });
+   * });
+   * ```
    */
   editData(data: { publicData?: string; chatData?: string }): Promise<true>;
 }
@@ -8132,6 +9655,12 @@ export declare class CallbackQuery extends Base {
    * @param text - Text of the notification. If not specified, nothing will be shown to the user, 0-200 characters
    * @param options - out parameters
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("callbackQuery", async (query) => {
+   *   await query.send("Saved!");
+   * });
+   * ```
    */
   send(
     text: string,
@@ -8152,8 +9681,21 @@ export declare class CallbackQuery extends Base {
    * @param url - URL that will be opened by the user's client. If you have created a Game and accepted the conditions via @BotFather, specify the URL that opens your game - note that this will only work if the query comes from a callback_game button. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter
    * @param cacheTime - The maximum amount of time in seconds that the result of the callback query may be cached client-side. Telegram apps will support caching starting in version 3.14. Defaults to 0
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("callbackQuery", async (query) => {
+   *   await query.showAlert("This button is not for you");
+   * });
+   * ```
    */
   showAlert(text: string, url?: string, cacheTime?: number): Promise<true>;
+}
+
+/** Limits the collector to the buttons of a chat or of a single message. */
+export interface IInlineKeyboardCollectorTarget {
+  chatId?: string;
+  messageId?: string;
+  ephemeralMessageId?: number;
 }
 
 /** Collector class for handling inline keyboard callback queries. */
@@ -8163,27 +9705,39 @@ export declare class InlineKeyboardCollector extends Collector<
 > {
   readonly client: TelegramClient;
   readonly options: ICollectorOptions<string, CallbackQuery>;
+  readonly target: IInlineKeyboardCollectorTarget;
   /** The number of received callback queries. */
   received: number;
   /**
    * Creates an instance of InlineKeyboardCollector.
    * @param client - The TelegramClient instance.
    * @param options - The options for the collector.
+   * @param target - The chat or message whose buttons are collected, all of them if omitted.
    */
   constructor(
     client: TelegramClient,
     options?: ICollectorOptions<string, CallbackQuery>,
+    target?: IInlineKeyboardCollectorTarget,
   );
   /**
    * Collects the callback query.
    * @param callbackQuery - The callback query context.
    * @returns The ID of the callback query or null.
+   * @example
+   * ```ts
+   * // Returns the query id or null if the button is under another message
+   * const id = buttonCollector.collect(query);
+   * ```
    */
   collect(callbackQuery: CallbackQuery): string | null;
   /**
    * Disposes of the callback query.
    * @param callbackQuery - The callback query context.
    * @returns The ID of the callback query or null.
+   * @example
+   * ```ts
+   * const id = buttonCollector.dispose(query);
+   * ```
    */
   dispose(callbackQuery: CallbackQuery): string | null;
   /**
@@ -8239,6 +9793,27 @@ export declare class ChatInviteLink extends Base {
   get expiredAt(): Date | null;
 }
 
+export type MessageStreamSource = AsyncIterable<string> | Iterable<string>;
+
+export interface IMessageStreamOptions extends Omit<
+  MethodParameters["sendMessage"],
+  "text" | "chatId" | "entities"
+> {
+  /** Minimum time in milliseconds between updates of the draft. Defaults to 500. */
+  interval?: number;
+  /** Pass False to hide the button that stops the generation. The button needs `stopped_message_generation` in `allowedUpdates`. Defaults to True. */
+  canStop?: boolean;
+}
+
+export interface IMessageStreamResult {
+  /** The whole received text. */
+  text: string;
+  /** The sent messages, several if the text is longer than 4096 characters. */
+  messages: (Message & { content: string })[];
+  /** True, if the user stopped the generation. */
+  stopped: boolean;
+}
+
 export declare class Chat extends Base {
   /**
    * @param client - The client that instantiated this
@@ -8283,6 +9858,12 @@ export declare class Chat extends Base {
   /** True, if the chat is the direct messages chat of a channel */
   isDirectMessages: boolean;
 
+  /**
+   * @example
+   * ```ts
+   * if (chat.isChannel()) console.log(chat.title);
+   * ```
+   */
   isChannel(): this is this & {
     title: string;
     username?: string;
@@ -8294,6 +9875,12 @@ export declare class Chat extends Base {
     isDirectMessages: false;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (chat.isSupergroup()) console.log(chat.title);
+   * ```
+   */
   isSupergroup(): this is this & {
     title: string;
     username?: string;
@@ -8305,6 +9892,12 @@ export declare class Chat extends Base {
     isDirectMessages: false;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (chat.isGroup()) console.log(chat.title);
+   * ```
+   */
   isGroup(): this is this & {
     title: string;
     username?: undefined;
@@ -8316,6 +9909,12 @@ export declare class Chat extends Base {
     isDirectMessages: boolean;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (chat.isPrivate()) console.log(chat.firstName);
+   * ```
+   */
   isPrivate(): this is this & {
     title?: undefined;
     username?: string;
@@ -8327,10 +9926,22 @@ export declare class Chat extends Base {
     isDirectMessages: false;
   };
 
+  /**
+   * @example
+   * ```ts
+   * const me = await chat.me();
+   * console.log(me.status);
+   * ```
+   */
   me(): Promise<ChatMember>;
   /**
    * Fetches this chat
    * @param options - options for fetch chat
+   * @example
+   * ```ts
+   * const fresh = await chat.fetch();
+   * const full = await chat.fetch({ fullInfo: true });
+   * ```
    */
   fetch(
     options?: Omit<IFetchOptions, "cache" | "fullInfo"> & { fullInfo?: false },
@@ -8352,26 +9963,60 @@ export declare class Chat extends Base {
    * @param member - The member object to check permissions for.
    * @param checkAdmin - A flag to check if the member is an admin or creator.
    * @returns The permissions object of the member or null if not available.
+   * @example
+   * ```ts
+   * const permissions = await chat.memberPermissions(userId);
+   * if (permissions?.has("deleteMessages")) console.log("Can delete messages");
+   * ```
    */
   memberPermissions(
     member: ChatMember | string,
     checkAdmin?: boolean,
   ): Promise<UserPermissions | null>;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const collector = chat.createMessageCollector({ time: 60000, max: 5 });
+   * collector.on("collect", (msg) => console.log(msg.content));
+   * ```
+   */
   createMessageCollector(
     options?: ICollectorOptions<string, Message>,
   ): MessageCollector;
-  /** @param options - message collector options */
+  /**
+   * @param options - message collector options
+   * @example
+   * ```ts
+   * const messages = await chat.awaitMessages({ time: 60000, max: 3 });
+   * console.log(messages.size);
+   * ```
+   */
   awaitMessages(
     options?: ICollectorOptions<string, Message> & {
       errors?: string[];
     },
   ): Promise<import("@telegram.ts/collection").Collection<string, Message>>;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * // Add "message_reaction" to allowedUpdates to receive reactions
+   * const collector = chat.createReactionCollector({ time: 60000 });
+   * collector.on("collect", (reaction) => console.log(reaction.emojiSummary?.added));
+   * ```
+   */
   createReactionCollector(
     options?: ICollectorOptions<string, MessageReactionUpdated>,
   ): ReactionCollector;
-  /** @param options - reaction collector options */
+  /**
+   * @param options - reaction collector options
+   * @example
+   * ```ts
+   * const reactions = await chat.awaitReactions({ time: 60000, max: 3 });
+   * console.log(reactions.size);
+   * ```
+   */
   awaitReactions(
     options?: ICollectorOptions<string, MessageReactionUpdated> & {
       errors?: string[];
@@ -8379,15 +10024,47 @@ export declare class Chat extends Base {
   ): Promise<
     import("@telegram.ts/collection").Collection<string, MessageReactionUpdated>
   >;
-  /** @param options - inline keyboard collector options */
+  /**
+   * Collects only the buttons pressed in this chat.
+   * @param options - inline keyboard collector options
+   * @example
+   * ```ts
+   * const collector = chat.createMessageComponentCollector({ time: 60000 });
+   * collector.on("collect", async (query) => {
+   *   await query.send(`You pressed ${query.data}`);
+   * });
+   * ```
+   */
   createMessageComponentCollector(
     options?: ICollectorOptions<string, CallbackQuery>,
   ): InlineKeyboardCollector;
+  /**
+   * Sends a text that is still being generated, for example an answer of an AI model. In a private chat the text is shown in a draft while it grows, then it is sent as a regular message; in other chats only the message is sent.
+   * @param source - The pieces of the text, for example an async generator
+   * @param options - out parameters
+   * @returns The whole text, the sent messages and whether the user stopped the generation.
+   * @example
+   * ```ts
+   * async function* generate() {
+   *   yield "The answer ";
+   *   yield "appears piece by piece.";
+   * }
+   * await chat.stream(generate());
+   * ```
+   */
+  stream(
+    source: MessageStreamSource,
+    options?: IMessageStreamOptions,
+  ): Promise<IMessageStreamResult>;
   /**
    * Use this method to send text messages.
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.send("<b>Hello!</b>", { parseMode: "HTML" });
+   * ```
    */
   send(
     text: string,
@@ -8534,6 +10211,10 @@ export declare class Chat extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendRich({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -8551,6 +10232,10 @@ export declare class Chat extends Base {
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.verify("Official channel");
+   * ```
    */
   verify(
     description?: string,
@@ -8562,6 +10247,10 @@ export declare class Chat extends Base {
   /**
    * Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.removeVerification();
+   * ```
    */
   removeVerification(): Promise<true>;
   /**
@@ -8569,6 +10258,10 @@ export declare class Chat extends Base {
    * @param userId - Unique identifier of the target user
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.ban(userId, { revokeMessages: true });
+   * ```
    */
   ban(
     userId: string | number,
@@ -8587,23 +10280,39 @@ export declare class Chat extends Base {
    * @param userId - Unique identifier of the target user
    * @param onlyIfBanned - Do nothing if the user is not banned
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.unban(userId, true);
+   * ```
    */
   unban(userId: string | number, onlyIfBanned?: boolean): Promise<true>;
   /**
    * Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of the banned chat won't be able to send messages on behalf of any of their channels. The bot must be an administrator in the supergroup or channel for this to work and must have the appropriate administrator rights.
    * @param senderChatId - Unique identifier of the target sender chat
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.banSenderChat(senderChatId);
+   * ```
    */
   banSenderChat(senderChatId: string | number): Promise<true>;
   /**
    * Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an administrator for this to work and must have the appropriate administrator rights.
    * @param senderChatId - Unique identifier of the target sender chat
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.unbanSenderChat(senderChatId);
+   * ```
    */
   unbanSenderChat(senderChatId: string | number): Promise<true>;
   /**
    * Use this method for your bot to leave this group, supergroup or channel.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.leave();
+   * ```
    */
   leave(): Promise<true>;
   /**
@@ -8611,6 +10320,10 @@ export declare class Chat extends Base {
    * @param id - Unique identifier for the target direct messages chat.
    * @param sendDate - Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.approveSuggestedPost(messageId);
+   * ```
    */
   approveSuggestedPost(id: number | string, sendDate?: number): Promise<true>;
   /**
@@ -8618,28 +10331,49 @@ export declare class Chat extends Base {
    * @param id - Identifier of a suggested post message to decline.
    * @param comment - Comment for the creator of the suggested post; 0-128 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.declineSuggestedPost(messageId, "Please add a picture");
+   * ```
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
    * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
    * @returns Returns an Array of ChatAdministratorRights objects.
+   * @example
+   * ```ts
+   * const admins = await chat.fetchAdmins();
+   * console.log(admins.length);
+   * ```
    */
   fetchAdmins(): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
+   * @example
+   * ```ts
+   * const count = await chat.membersCount();
+   * ```
    */
   membersCount(): Promise<number>;
   /**
    * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat.
    * @param userId - Unique identifier of the target user.
    * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const boosts = await chat.fetchUserBoosts(userId);
+   * ```
    */
   fetchUserBoosts(userId: number | string): Promise<UserChatBoosts>;
   /**
    * Returns the gifts owned and hosted by a chat.
    * @param options - out parameters.
    * @returns Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await chat.fetchChatGifts({ limit: 20 });
+   * ```
    */
   fetchChatGifts(
     options?: Omit<MethodParameters["getChatGifts"], "chatId">,
@@ -8648,11 +10382,19 @@ export declare class Chat extends Base {
    * Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method
    * @param name - Name of the sticker set to be set as the group sticker set.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setStickerSet("my_stickers_by_bot");
+   * ```
    */
   setStickerSet(name: string): Promise<true>;
   /**
    * Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteStickerSet();
+   * ```
    */
   deleteStickerSet(): Promise<true>;
   /**
@@ -8661,6 +10403,10 @@ export declare class Chat extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, an array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await chat.forwardMessages([10, 11, 12], chatId);
+   * ```
    */
   forwardMessages(
     messageIds: (number | string)[],
@@ -8684,6 +10430,10 @@ export declare class Chat extends Base {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
    * @param options - out parameters
    * @returns On success, an array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await chat.copyMessages([10, 11, 12], chatId);
+   * ```
    */
   copyMessages(
     messageIds: (number | string)[],
@@ -8703,24 +10453,32 @@ export declare class Chat extends Base {
     >,
   ): Promise<number[]>;
   /**
-	 * Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	 * @param id - Identifier of the message to delete
-	 * @returns Returns True on success.
- */
+   * Use this method to delete a message, including service messages, with the following limitations:
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * @param id - Identifier of the message to delete
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteMessage(messageId);
+   * ```
+   */
   deleteMessage(id: number | string): Promise<true>;
   /**
    * Use this method to delete multiple messages simultaneously.
    * @param ids - A list of 1-100 identifiers of messages to delete. See deleteMessage for limitations on which messages can be deleted
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteMessages([10, 11, 12]);
+   * ```
    */
   deleteMessages(ids: (number | string)[]): Promise<true>;
   /**
@@ -8728,6 +10486,10 @@ export declare class Chat extends Base {
    * @param receiverUserId - Identifier of the user who received the message.
    * @param ephemeralMessageId - Identifier of the ephemeral message to delete.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteEphemeral(userId, ephemeralMessageId);
+   * ```
    */
   deleteEphemeral(
     receiverUserId: number | string,
@@ -8738,6 +10500,10 @@ export declare class Chat extends Base {
    * @param content - New text of the message, 1-4096 characters after entity parsing
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.editEphemeralText("Done ✅", { receiverUserId: userId, ephemeralMessageId });
+   * ```
    */
   editEphemeralText(
     content: string,
@@ -8751,6 +10517,13 @@ export declare class Chat extends Base {
    * @param media - An object for the new media content of the message. A new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.editEphemeralMedia(
+   *   { type: "photo", media: "https://example.com/new.jpg" },
+   *   { receiverUserId: userId, ephemeralMessageId },
+   * );
+   * ```
    */
   editEphemeralMedia(
     media: MethodParameters["editEphemeralMessageMedia"]["media"],
@@ -8763,6 +10536,10 @@ export declare class Chat extends Base {
    * Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.editEphemeralCaption({ receiverUserId: userId, ephemeralMessageId, caption: "New caption" });
+   * ```
    */
   editEphemeralCaption(
     options: Omit<MethodParameters["editEphemeralMessageCaption"], "chatId">,
@@ -8772,6 +10549,11 @@ export declare class Chat extends Base {
    * @param replyMarkup - An object for an inline keyboard.
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * const keyboard = new InlineKeyboardBuilder().text("Done", "done");
+   * await chat.editEphemeralReplyMarkup(keyboard, { receiverUserId: userId, ephemeralMessageId });
+   * ```
    */
   editEphemeralReplyMarkup(
     replyMarkup: InlineKeyboardMarkup,
@@ -8785,6 +10567,10 @@ export declare class Chat extends Base {
    * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reaction
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteReaction({ userId });
+   * ```
    */
   deleteReaction(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -8795,6 +10581,10 @@ export declare class Chat extends Base {
   /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
    * @param options - Options for deleting reactions
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deleteAllReactions({ userId });
+   * ```
    */
   deleteAllReactions(options?: {
     /** Identifier of the user whose reaction will be removed, if the reaction was added by a user. */
@@ -8806,13 +10596,23 @@ export declare class Chat extends Base {
    * Use this method to change the bot's menu button in a private chat, or the default menu button.
    * @param menuButton - An object for the bot's new menu button. Defaults to MenuButtonDefault
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setMenuButton({ type: "commands" });
+   * ```
    */
-  setMenuButton(menuButton?: MenuButton): Promise<true>;
+  setMenuButton(
+    menuButton?: import("@telegram.ts/types").MenuButton,
+  ): Promise<true>;
   /**
    * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
    * @param name - Topic name, 1-128 characters
    * @param options - out parameters
    * @returns Returns information about the created topic as a ForumTopic object.
+   * @example
+   * ```ts
+   * const topic = await chat.createForumTopic("Support");
+   * ```
    */
   createForumTopic(
     name: string,
@@ -8831,31 +10631,55 @@ export declare class Chat extends Base {
    * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights.
    * @param name - New topic name, 1-128 characters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.editGeneralForumTopic("Chat");
+   * ```
    */
   editGeneralForumTopic(name: string): Promise<true>;
   /**
    * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.closeGeneralForumTopic();
+   * ```
    */
   closeGeneralForumTopic(): Promise<true>;
   /**
    * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically unhidden if it was hidden.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.reopenGeneralForumTopic();
+   * ```
    */
   reopenGeneralForumTopic(): Promise<true>;
   /**
    * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically closed if it was open.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.hideGeneralForumTopic();
+   * ```
    */
   hideGeneralForumTopic(): Promise<true>;
   /**
    * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.unhideGeneralForumTopic();
+   * ```
    */
   unhideGeneralForumTopic(): Promise<true>;
   /**
    * Use this method to clear the list of pinned messages in a General forum topic. The bot must be an administrator in the chat for this to work and must have the can_pin_messages administrator right in the supergroup.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.unpinAllGeneralForumTopicMessages();
+   * ```
    */
   unpinAllGeneralForumTopicMessages(): Promise<true>;
   /**
@@ -8863,6 +10687,10 @@ export declare class Chat extends Base {
    * @param perms - An object for new default chat permissions
    * @param useIndependentChatPermissions - Pass True if chat permissions are set independently. Otherwise, the can_send_other_messages and can_add_web_page_previews permissions will imply the can_send_messages, can_send_audios, can_send_documents, can_send_photos, can_send_videos, can_send_video_notes, and can_send_voice_notes permissions; the can_send_polls permission will imply the can_send_messages permission
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setPermissions({ sendMessages: true, sendPolls: false });
+   * ```
    */
   setPermissions(
     perms: ChatPermissionFlags,
@@ -8874,6 +10702,11 @@ export declare class Chat extends Base {
    * @param subscriptionPrice - The amount of Telegram Stars a user must pay initially and after each subsequent subscription period to be a member of the chat; 1-2500
    * @param name - Invite link name; 0-32 characters
    * @returns Returns the new invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * // 100 stars for 30 days
+   * const invite = await chat.createSubscriptionInvite(2592000, 100, "Premium");
+   * ```
    */
   createSubscriptionInvite(
     subscriptionPeriod: number,
@@ -8885,6 +10718,10 @@ export declare class Chat extends Base {
    * @param inviteLink - The invite link to edit
    * @param name - Invite link name; 0-32 characters
    * @returns Returns the edited invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * await chat.editSubscriptionInvite(inviteLink, "Premium");
+   * ```
    */
   editSubscriptionInvite(
     inviteLink: string,
@@ -8894,6 +10731,10 @@ export declare class Chat extends Base {
    * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink.
    * @param options - out parameters
    * @returns Returns the new invite link as ChatInviteLink object.
+   * @example
+   * ```ts
+   * const invite = await chat.createInvite({ name: "For friends", memberLimit: 10 });
+   * ```
    */
   createInvite(
     options?: Omit<
@@ -8912,6 +10753,10 @@ export declare class Chat extends Base {
    * @param inviteLink - The invite link to edit
    * @param options - out parameters
    * @returns Returns the edited invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * await chat.editInvite(inviteLink, { memberLimit: 50 });
+   * ```
    */
   editInvite(
     inviteLink: string,
@@ -8931,29 +10776,49 @@ export declare class Chat extends Base {
    * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @param inviteLink - The invite link to revoke
    * @returns Returns the revoked invite link as ChatInviteLink object.
+   * @example
+   * ```ts
+   * await chat.revokeInvite(inviteLink);
+   * ```
    */
   revokeInvite(inviteLink: string): Promise<ChatInviteLink>;
   /**
    * Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @param photo - New chat photo, uploaded using multipart/form-data
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setPhoto("./logo.jpg");
+   * ```
    */
   setPhoto(photo: MediaDataParam): Promise<true>;
   /**
    * Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.deletePhoto();
+   * ```
    */
   deletePhoto(): Promise<true>;
   /**
    * Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @param title - New chat title, 1-128 characters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setTitle("Bot developers");
+   * ```
    */
   setTitle(title: string): Promise<true>;
   /**
    * Use this method to change the description of a group, a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @param description - New chat description, 0-255 characters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.setDescription("Questions about Telegram bots");
+   * ```
    */
   setDescription(description?: string): Promise<true>;
   /**
@@ -8961,6 +10826,10 @@ export declare class Chat extends Base {
    * @param messageId - Identifier of a message to pin
    * @param options - Options for pinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.pinMessage(messageId, { notification: false });
+   * ```
    */
   pinMessage(
     messageId: string | number,
@@ -8975,6 +10844,11 @@ export declare class Chat extends Base {
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
    * @param options - Options for unpinned message
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Without an id the most recent pinned message is unpinned
+   * await chat.unpinMessage();
+   * ```
    */
   unpinMessage(options?: {
     /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
@@ -8985,6 +10859,10 @@ export declare class Chat extends Base {
   /**
    * Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.unpinAllMessages();
+   * ```
    */
   unpinAllMessages(): Promise<true>;
   /**
@@ -8992,6 +10870,10 @@ export declare class Chat extends Base {
    * @param photo - Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendPhoto("https://example.com/cat.jpg", { caption: "A cat" });
+   * ```
    */
   sendPhoto(
     photo: MediaDataParam,
@@ -9031,6 +10913,10 @@ export declare class Chat extends Base {
    * @param livePhoto - Live photo to send. Pass a file_id as String to send a live photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a live photo from the Internet, or upload a new live photo using multipart/form-data. The live photo must be at most 10 MB in size. The live photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * ```
    */
   sendLivePhoto(
     photo: MediaDataParam,
@@ -9090,6 +10976,10 @@ export declare class Chat extends Base {
    * @param audio - Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * ```
    */
   sendAudio(
     audio: MediaDataParam,
@@ -9139,6 +11029,10 @@ export declare class Chat extends Base {
    * @param starCount - The number of Telegram Stars that must be paid to buy access to the media
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendPaidMedia([{ type: "photo", media: "https://example.com/photo.jpg" }], 5);
+   * ```
    */
   sendPaidMedia(
     media: MethodParameters["sendPaidMedia"]["media"],
@@ -9174,6 +11068,10 @@ export declare class Chat extends Base {
    * @param document - File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await chat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * ```
    */
   sendDocument(
     document: MediaDataParam,
@@ -9220,6 +11118,10 @@ export declare class Chat extends Base {
    * @param video - Video to send. Pass a file_id as String to send a video that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new video using multipart/form-data.
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await chat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * ```
    */
   sendVideo(
     video: MediaDataParam,
@@ -9281,6 +11183,10 @@ export declare class Chat extends Base {
    * @param animation - Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await chat.sendAnimation("https://example.com/funny.gif");
+   * ```
    */
   sendAnimation(
     animation: MediaDataParam,
@@ -9331,6 +11237,10 @@ export declare class Chat extends Base {
    * @param voice - Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
    * @param options - out parameters
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await chat.sendVoice("./voice.ogg");
+   * ```
    */
   sendVoice(
     voice: MediaDataParam,
@@ -9368,6 +11278,10 @@ export declare class Chat extends Base {
    * @param videoNote - Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.. Sending video notes by a URL is currently unsupported
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendVideoNote("./circle.mp4", { length: 360 });
+   * ```
    */
   sendVideoNote(
     videoNote: MediaDataParam,
@@ -9412,6 +11326,10 @@ export declare class Chat extends Base {
    * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendWidget("<h1>Hello!</h1>", { width: 320, height: 200 });
+   * ```
    */
   sendWidget(
     html: string,
@@ -9425,6 +11343,10 @@ export declare class Chat extends Base {
    * @param widgetId - Unique identifier of the shared widget created by the bot
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendSharedWidget(widgetId);
+   * ```
    */
   sendSharedWidget(
     widgetId: string,
@@ -9438,6 +11360,13 @@ export declare class Chat extends Base {
    * @param media - media
    * @param options - out parameters
    * @returns On success, an array of Messages that were sent is returned.
+   * @example
+   * ```ts
+   * await chat.sendMediaGroup([
+   *   { type: "photo", media: "https://example.com/1.jpg", caption: "Album" },
+   *   { type: "photo", media: "https://example.com/2.jpg" },
+   * ]);
+   * ```
    */
   sendMediaGroup(
     media: MethodParameters["sendMediaGroup"]["media"],
@@ -9486,6 +11415,10 @@ export declare class Chat extends Base {
    * @param longitude - Longitude of the location
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendLocation(50.4501, 30.5234);
+   * ```
    */
   sendLocation(
     latitude: number,
@@ -9526,6 +11459,13 @@ export declare class Chat extends Base {
    * @param longitude - Longitude of the location
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendVenue(50.4501, 30.5234, {
+   *   title: "Coffee shop",
+   *   address: "Khreshchatyk St, 1",
+   * });
+   * ```
    */
   sendVenue(
     latitude: number,
@@ -9545,6 +11485,10 @@ export declare class Chat extends Base {
    * @param firstName - Contact's first name
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendContact("+380000000000", "Ann");
+   * ```
    */
   sendContact(
     phoneNumber: string,
@@ -9583,6 +11527,10 @@ export declare class Chat extends Base {
    * @param options - A list of 2-10 answer options
    * @param other - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendPoll("Tabs or spaces?", [{ text: "Tabs" }, { text: "Spaces" }]);
+   * ```
    */
   sendPoll(
     question: string,
@@ -9636,6 +11584,13 @@ export declare class Chat extends Base {
    * @param checklist - An object for the new checklist.
    * @param options - out parameters.
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendChecklist(businessConnectionId, {
+   *   title: "Shopping",
+   *   tasks: [{ id: 1, text: "Milk" }],
+   * });
+   * ```
    */
   sendChecklist(
     businessConnectionId: string,
@@ -9663,6 +11618,10 @@ export declare class Chat extends Base {
    * @param emoji - Emoji on which the dice throw animation is based. Currently, must be one of "🎲", "🎯", "🏀", "⚽", "🎳", or "🎰". Dice can have values 1-6 for "🎲", "🎯" and "🎳", values 1-5 for "🏀" and "⚽", and values 1-64 for "🎰".
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendDice("🎲");
+   * ```
    */
   sendDice(
     emoji: string,
@@ -9695,6 +11654,10 @@ export declare class Chat extends Base {
    * Use this method when you need to tell the user that something is happening on the bot's side. The status is set for 5 seconds or less (when a message arrives from your bot, Telegram clients clear its typing status).
    * @param action - Type of action to broadcast. Choose one, depending on what the user is about to receive: typing for text messages, upload_photo for photos, record_video or upload_video for videos, record_voice or upload_voice for voice notes, upload_document for general files, choose_sticker for stickers, find_location for location data, record_video_note or upload_video_note for video notes
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await chat.sendAction("typing");
+   * ```
    */
   sendAction(
     action?:
@@ -9715,6 +11678,10 @@ export declare class Chat extends Base {
    * @param sticker - Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. Video and animated stickers can't be sent via an HTTP URL
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendSticker(fileId);
+   * ```
    */
   sendSticker(
     sticker: MediaDataParam,
@@ -9753,6 +11720,13 @@ export declare class Chat extends Base {
    * @param prices - Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in Telegram Stars
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * // Telegram Stars don't need a provider token
+   * await chat.sendInvoice("Coffee", "A cup of coffee", "coffee", "XTR", [
+   *   { label: "Coffee", amount: 10 },
+   * ]);
+   * ```
    */
   sendInvoice(
     title: string,
@@ -9811,6 +11785,10 @@ export declare class Chat extends Base {
    * @param gameShortName - Short name of the game, serves as the unique identifier for the game. Set up your games via BotFather.
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await chat.sendGame("my_game");
+   * ```
    */
   sendGame(
     gameShortName: string,
@@ -9878,13 +11856,25 @@ export declare class ChatMember extends Base {
   get untilTimestamp(): number | null;
   /** Date the user's subscription will expire */
   get untilAt(): Date | null;
-  /** Fetches this ChatMember */
+  /**
+   * Fetches this ChatMember
+   * @example
+   * ```ts
+   * const fresh = await member.fetch();
+   * console.log(fresh?.status);
+   * ```
+   */
   fetch(): Promise<ChatMember | null>;
   /**
    * Retrieves the permissions of the current member in a specific chat.
    * @param channel - The identifier of the chat channel.
    * @param checkAdmin - A flag to check if the member is an admin or creator.
    * @returns The permissions object of the user in the chat or null if not available.
+   * @example
+   * ```ts
+   * const permissions = await member.permissionsIn(chatId);
+   * console.log(permissions?.has("postMessages"));
+   * ```
    */
   permissionsIn(
     channel: ChatMember | string,
@@ -9894,6 +11884,10 @@ export declare class ChatMember extends Base {
    * Use this method to ban a user in a group, a supergroup or a channel. In the case of supergroups and channels, the user will not be able to return to the chat on their own using invite links, etc., unless unbanned first. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
    * @param options
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.ban({ revokeMessages: true });
+   * ```
    */
   ban(
     options?: Omit<
@@ -9910,18 +11904,30 @@ export declare class ChatMember extends Base {
    * Use this method to unban a previously banned user in a supergroup or channel. The user will not return to the group or channel automatically, but will be able to join via link, etc. The bot must be an administrator for this to work. By default, this method guarantees that after the call the user is not a member of the chat, but will be able to join it. So if the user is a member of the chat they will also be removed from the chat. If you don't want this, use the parameter only_if_banned.
    * @param onlyIfBanned - Do nothing if the user is not banned
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.unban(true);
+   * ```
    */
   unban(onlyIfBanned?: boolean): Promise<true>;
   /**
    * Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of the banned chat won't be able to send messages on behalf of any of their channels. The bot must be an administrator in the supergroup or channel for this to work and must have the appropriate administrator rights.
    * @param senderChatId - Unique identifier of the target sender chat
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.banSenderChat(senderChatId);
+   * ```
    */
   banSenderChat(senderChatId: string | number): Promise<true>;
   /**
    * Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an administrator for this to work and must have the appropriate administrator rights.
    * @param senderChatId - Unique identifier of the target sender chat
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.unbanSenderChat(senderChatId);
+   * ```
    */
   unbanSenderChat(senderChatId: string | number): Promise<true>;
   /**
@@ -9929,6 +11935,11 @@ export declare class ChatMember extends Base {
    * @param perms - An object for new user permissions
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Mute for an hour
+   * await member.restrict({ sendMessages: false }, { untilDate: Math.floor(Date.now() / 1000) + 3600 });
+   * ```
    */
   restrict(
     perms: ChatPermissionFlags,
@@ -9948,24 +11959,40 @@ export declare class ChatMember extends Base {
    * @param persm - An object for new user permissions
    * @param isAnonymous - Pass True if the administrator's presence in the chat is hidden
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.promote({ pinMessages: true, inviteUsers: true });
+   * ```
    */
   promote(persm: ChatPermissionFlags, isAnonymous?: boolean): Promise<true>;
   /**
    * Use this method to set a custom title for an administrator in a supergroup promoted by the bot.
    * @param name - New custom title for the administrator; 0-16 characters, emoji are not allowed
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.setNikeName("Helper");
+   * ```
    */
   setNikeName(name: string): Promise<true>;
   /**
    * Use this method to set a custom tag for a member of a supergroup.
    * @param tag - New tag for the member; 0-32 characters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.setTag("Designer");
+   * ```
    */
   setTag(tag?: string): Promise<true>;
   /**
    * Checks if this member is equal to another member.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of ChatMember and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(member.equals(otherMember));
+   * ```
    */
   equals(other: ChatMember): boolean;
 }
@@ -9987,12 +12014,20 @@ export declare class UserManager extends BaseManager<User, ApiUser> {
    * Resolves a user from a ChatMember, Message, User or user ID.
    * @param user - The ChatMember, Message, User or user ID to resolve.
    * @returns The resolved User instance or null if not found.
+   * @example
+   * ```ts
+   * const author = client.users.resolve(msg);
+   * ```
    */
   override resolve(user: UserResolvable): User | null;
   /**
    * Resolves the user ID from a ChatMember, Message, User or user ID.
    * @param user - The ChatMember, Message, User or user ID to resolve.
    * @returns The resolved user ID or null if not found.
+   * @example
+   * ```ts
+   * const id = client.users.resolveId(msg);
+   * ```
    */
   override resolveId(user: any): string | null;
   /**
@@ -10000,6 +12035,11 @@ export declare class UserManager extends BaseManager<User, ApiUser> {
    * @param user - The ChatMember, Message, or user ID to fetch.
    * @param options - Options for fetching.
    * @returns The fetched User instance.
+   * @example
+   * ```ts
+   * const user = await client.users.fetch(userId);
+   * const full = await client.users.fetch(userId, { fullInfo: true });
+   * ```
    */
   fetch(
     user: ChatMember | Message | string,
@@ -10030,6 +12070,10 @@ export declare class UserManager extends BaseManager<User, ApiUser> {
    * @param users - Array of users to fetch.
    * @param options - Options for fetching.
    * @returns Array of fetched users (nulls for failed fetches).
+   * @example
+   * ```ts
+   * const users = await client.users.fetchMany(["123456789", "987654321"]);
+   * ```
    */
   fetchMany(
     users: UserResolvable[],
@@ -10074,6 +12118,10 @@ export declare class ChatManager extends BaseManager<Chat, ApiChat> {
    * Resolves a chat object.
    * @param chat - The chat instance, ChatMember, Message, Chat or ID.
    * @returns - The resolved chat object or null if not found.
+   * @example
+   * ```ts
+   * const chat = client.chats.resolve(msg);
+   * ```
    */
   override resolve(chat: ChatResolvable): Chat | null;
   /**
@@ -10081,6 +12129,11 @@ export declare class ChatManager extends BaseManager<Chat, ApiChat> {
    * @param chat - The ChatMember, Message, Chat or chat ID for fetch.
    * @param options - Additional options.
    * @returns The fetched chat object.
+   * @example
+   * ```ts
+   * const chat = await client.chats.fetch(chatId);
+   * const full = await client.chats.fetch(chatId, { fullInfo: true });
+   * ```
    */
   fetch(
     chat: ChatResolvable,
@@ -10111,6 +12164,10 @@ export declare class ChatManager extends BaseManager<Chat, ApiChat> {
    * @param chats - Array of chats to fetch.
    * @param options - Options for fetching.
    * @returns Array of fetched chats (nulls for failed fetches).
+   * @example
+   * ```ts
+   * const chats = await client.chats.fetchMany(["-1001234567890", "-1009876543210"]);
+   * ```
    */
   fetchMany(
     chats: ChatResolvable[],
@@ -10168,6 +12225,10 @@ export declare class BusinessConnection extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await connection.send("Your order is ready!");
+   * ```
    */
   send(
     text: string,
@@ -10314,6 +12375,10 @@ export declare class BusinessConnection extends Base {
    * @param richMessage - The message to be sent
    * @param options - out parameters
    * @returns On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await connection.sendRich({ markdown: "# Order\n\nIt is **ready**." });
+   * ```
    */
   sendRich(
     richMessage: InputRichMessage,
@@ -10331,6 +12396,10 @@ export declare class BusinessConnection extends Base {
    * @param messageId - Unique identifier of the message to mark as read.
    * @param chatId - Unique identifier of the chat in which the message was received. The chat must have been active in the last 24 hours.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.readMessage(messageId, chatId);
+   * ```
    */
   readMessage(
     messageId: string | number,
@@ -10342,6 +12411,10 @@ export declare class BusinessConnection extends Base {
    * @param activePeriod - Period after which the story is moved to the archive, in seconds; must be one of 6 * 3600, 12 * 3600, 86400, or 2 * 86400.
    * @param options - out parameters.
    * @returns Returns Story on success.
+   * @example
+   * ```ts
+   * const story = await connection.postStory({ type: "photo", photo: createReadStream("./story.jpg") }, 86400);
+   * ```
    */
   postStory(
     content: InputStoryContent,
@@ -10355,6 +12428,10 @@ export declare class BusinessConnection extends Base {
    * Reposts a story on behalf of a business account from another business account. Both business accounts must be managed by the same bot, and the story on the source account must have been posted (or reposted) by the bot. Requires the can_manage_stories business bot right for both business accounts.
    * @param options - out parameters.
    * @returns Returns Story on success.
+   * @example
+   * ```ts
+   * await connection.repostStory({ fromChatId: 123456789, fromStoryId: 1, activePeriod: 86400 });
+   * ```
    */
   repostStory(
     options: Omit<MethodParameters["repostStory"], "businessConnectionId">,
@@ -10364,6 +12441,10 @@ export declare class BusinessConnection extends Base {
    * @param giftId - Identifier of the gift.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.sendGift(giftId, { text: "Thank you!" });
+   * ```
    */
   sendGift(
     giftId: string,
@@ -10375,6 +12456,10 @@ export declare class BusinessConnection extends Base {
    * @param starCount - Number of Telegram Stars to pay for the Telegram Premium subscription; must be 1000 for 3 months, 1500 for 6 months, and 2500 for 12 months.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.giftPremiumSubscription(3, 1000, { text: "Enjoy!" });
+   * ```
    */
   giftPremiumSubscription(
     monthCount: 3 | 6 | 12,
@@ -10389,6 +12474,14 @@ export declare class BusinessConnection extends Base {
    * @param result - An object describing the message to be sent.
    * @param options - out parameters.
    * @returns Returns a PreparedInlineMessage object.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Join us!");
+   * const prepared = await connection.saveInlineMessage(
+   *   InlineQueryResultBuilder.article("1", "Invitation", content),
+   *   { allowUserChats: true },
+   * );
+   * ```
    */
   saveInlineMessage(
     result: InlineQueryResult,
@@ -10401,6 +12494,10 @@ export declare class BusinessConnection extends Base {
    * Stores a keyboard button that can be used by a user within a Mini App.
    * @param button - An object describing the button to be saved. The button must be of the type request_users, request_chat, or request_managed_bot.
    * @returns Returns a unique identifier of the keyboard button.
+   * @example
+   * ```ts
+   * const id = await connection.saveKeyboardButton(KeyboardBuilder.requestManagedBot("Create a bot", 1));
+   * ```
    */
   saveKeyboardButton(
     button: MethodParameters["savePreparedKeyboardButton"]["button"],
@@ -10410,6 +12507,11 @@ export declare class BusinessConnection extends Base {
    * @param telegramPaymentChargeId - Telegram payment identifier for the subscription.
    * @param isCanceled - Pass True to cancel extension of the user subscription; the subscription must be active up to the end of the current subscription period. Pass False to allow the user to re-enable a subscription that was previously canceled by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * // Cancel the renewal of the subscription
+   * await connection.setStarSubscription(paymentId, true);
+   * ```
    */
   setStarSubscription(
     telegramPaymentChargeId: string,
@@ -10419,6 +12521,10 @@ export declare class BusinessConnection extends Base {
    * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setEmojiStatus({ emojiStatusCustomEmojiId: customEmojiId });
+   * ```
    */
   setEmojiStatus(options?: {
     /** Custom emoji identifier of the emoji status to set. Pass an empty string to remove the status. */
@@ -10431,18 +12537,30 @@ export declare class BusinessConnection extends Base {
    * @param firstName - The new value of the first name for the business account; 1-64 characters.
    * @param lastName - The new value of the last name for the business account; 0-64 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setAccountName("Coffee", "Shop");
+   * ```
    */
   setAccountName(firstName: string, lastName?: string): Promise<true>;
   /**
    * Changes the username of a managed business account. Requires the can_change_username business bot right. Returns True on success.
    * @param username - The new value of the username for the business account; 0-32 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setAccountUsername("coffee_shop");
+   * ```
    */
   setAccountUsername(username?: string): Promise<true>;
   /**
    * Changes the bio of a managed business account. Requires the can_change_bio business bot right.
    * @param bio - The new value of the bio for the business account; 0-140 characters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setAccountBio("Open from 8:00 to 20:00");
+   * ```
    */
   setAccountBio(bio?: string): Promise<true>;
   /**
@@ -10450,6 +12568,10 @@ export declare class BusinessConnection extends Base {
    * @param photo - The new profile photo to set.
    * @param isPublic - Pass True to set the public photo, which will be visible even if the main photo is hidden by the business account's privacy settings. An account can have only one public photo.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setAccountProfilePhoto({ type: "static", photo: createReadStream("./logo.jpg") });
+   * ```
    */
   setAccountProfilePhoto(
     photo: MethodParameters["setBusinessAccountProfilePhoto"]["photo"],
@@ -10459,6 +12581,10 @@ export declare class BusinessConnection extends Base {
    * Removes the current profile photo of a managed business account. Requires the can_edit_profile_photo business bot right.
    * @param isPublic - Pass True to remove the public photo, which is visible even if the main photo is hidden by the business account's privacy settings. After the main photo is removed, the previous profile photo (if present) becomes the main photo.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.deleteAccountProfilePhoto();
+   * ```
    */
   deleteAccountProfilePhoto(isPublic?: boolean): Promise<true>;
   /**
@@ -10466,6 +12592,15 @@ export declare class BusinessConnection extends Base {
    * @param showGiftButton - Pass True, if a button for sending a gift to the user or by the business account must always be shown in the input field.
    * @param acceptedGiftTypes - Types of gifts accepted by the business account
    *  Returns True on success.
+   * @example
+   * ```ts
+   * await connection.setAccountGiftSettings(true, {
+   *   unlimited_gifts: true,
+   *   limited_gifts: true,
+   *   unique_gifts: true,
+   *   premium_subscription: false,
+   * });
+   * ```
    */
   setAccountGiftSettings(
     showGiftButton: boolean,
@@ -10474,12 +12609,21 @@ export declare class BusinessConnection extends Base {
   /**
    * Returns the amount of Telegram Stars owned by a managed business account. Requires the can_view_gifts_and_stars business bot right.
    * @returns Returns StarAmount on success.
+   * @example
+   * ```ts
+   * const balance = await connection.fetchAccountStarBalance();
+   * console.log(balance.amount);
+   * ```
    */
   fetchAccountStarBalance(): Promise<StarAmount>;
   /**
    * Returns the gifts received and owned by a managed business account. Requires the can_view_gifts_and_stars business bot right.
    * @param options - out parameters.
    * @returns Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await connection.fetchAccountGifts({ limit: 20 });
+   * ```
    */
   fetchAccountGifts(
     options?: Omit<
@@ -10491,12 +12635,20 @@ export declare class BusinessConnection extends Base {
    * Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
    * @param ownedGiftId - Unique identifier of the regular gift that should be converted to Telegram Stars.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.convertGiftsToStars(ownedGiftId);
+   * ```
    */
   convertGiftsToStars(ownedGiftId: string): Promise<true>;
   /**
    * Deletes a regular gift owned by the business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited and wasn't refunded.
    * @param ownedGiftId - Unique identifier of the regular gift that should be deleted.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.deleteGift(ownedGiftId);
+   * ```
    */
   deleteGift(ownedGiftId: string): Promise<true>;
   /**
@@ -10504,6 +12656,10 @@ export declare class BusinessConnection extends Base {
    * @param ownedGiftId - Unique identifier of the regular gift that should be upgraded to a unique one.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.upgradeGift(ownedGiftId, { keepOriginalDetails: true });
+   * ```
    */
   upgradeGift(
     ownedGiftId: string,
@@ -10516,6 +12672,10 @@ export declare class BusinessConnection extends Base {
    * Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid.
    * @param options - out parameters.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.transferGift({ ownedGiftId, newOwnerChatId: 123456789, starCount: 25 });
+   * ```
    */
   transferGift(
     options: Omit<MethodParameters["transferGift"], "businessConnectionId">,
@@ -10524,12 +12684,20 @@ export declare class BusinessConnection extends Base {
    * Transfers Telegram Stars from the business account balance to the bot's balance. Requires the can_transfer_stars business bot right.
    * @param starCount - Number of Telegram Stars to transfer; 1-10000.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.transferAccountStars(100);
+   * ```
    */
   transferAccountStars(starCount: number): Promise<true>;
   /**
    * Delete messages on behalf of a business account. Requires the can_delete_outgoing_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message.
    * @param messageIds - A list of 1-100 identifiers of messages to delete. All messages must be from the same chat. See deleteMessage for limitations on which messages can be deleted.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.deleteMessages([10, 11, 12]);
+   * ```
    */
   deleteMessages(messageIds: (string | number)[]): Promise<true>;
   /**
@@ -10537,6 +12705,10 @@ export declare class BusinessConnection extends Base {
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.verify("Official shop");
+   * ```
    */
   verify(
     description?: string,
@@ -10548,6 +12720,10 @@ export declare class BusinessConnection extends Base {
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await connection.removeVerification();
+   * ```
    */
   removeVerification(): Promise<true>;
 }
@@ -10567,7 +12743,13 @@ export declare class BusinessMessagesDeleted extends Base {
   chat: Chat;
   /** The list of identifiers of deleted messages in the chat of the business account */
   ids: string[];
-  /** Makes the class iterable, returning each messages identifiers */
+  /**
+   * Makes the class iterable, returning each messages identifiers
+   * @example
+   * ```ts
+   * for (const id of deleted) console.log("Deleted message", id);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<string>;
 }
 
@@ -10629,6 +12811,13 @@ export declare class InlineQuery extends Base {
    * @param results - An array of results for the inline query
    * @param options - out parameters
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("inlineQuery", async (query) => {
+   *   const content = InputMessageContentBuilder.text(`You typed: ${query.query}`);
+   *   await query.answerQuery([InlineQueryResultBuilder.article("1", "Echo", content)], { cacheTime: 0 });
+   * });
+   * ```
    */
   answerQuery(
     results: readonly InlineQueryResult[],
@@ -10666,6 +12855,10 @@ export class MessageGenerationStopped extends Base {
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param options - out parameters
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await stopped.sendDraft("Generation is stopped");
+   * ```
    */
   sendDraft(
     text: string,
@@ -10679,6 +12872,10 @@ export class MessageGenerationStopped extends Base {
    * @param richMessage - The partial message to be streamed
    * @param draftId - Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await stopped.sendRichDraft({ markdown: "**Generation is stopped**" }, 1);
+   * ```
    */
   sendRichDraft(richMessage: InputRichMessage, draftId: number): Promise<true>;
 }
@@ -10699,22 +12896,38 @@ export declare class ManagedBotUpdated extends Base {
   /**
    * Use this method to get the token of a managed bot.
    * @returns the token as String on success.
+   * @example
+   * ```ts
+   * const token = await managedBot.fetchBotToken();
+   * ```
    */
   fetchBotToken(): Promise<string>;
   /**
    * Use this method to revoke the current token of a managed bot and generate a new one.
    * @returns the new token as String on success.
+   * @example
+   * ```ts
+   * const newToken = await managedBot.replaceBotToken();
+   * ```
    */
   replaceBotToken(): Promise<string>;
   /**
    * Use this method to get the access settings of a managed bot.
    * @returns The access settings as an object on success.
+   * @example
+   * ```ts
+   * const settings = await managedBot.fetchAccessSettings();
+   * ```
    */
   fetchAccessSettings(): Promise<BotAccessSettings>;
   /** Use this method to change the access settings of a managed bot.
    * @param isAccessRestricted - Pass True, if only selected users can access the bot. The bot's owner can always access it.
    * @param addedUserIds - A list of up to 10 identifiers of users who will have access to the bot in addition to its owner. Ignored if isAccessRestricted is false.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await managedBot.setAccessSettings(true, [123456789]);
+   * ```
    */
   setAccessSettings(
     isAccessRestricted: boolean,
@@ -10778,6 +12991,14 @@ export declare class ShippingQuery extends Base {
    * @param ok - Pass True if delivery to the specified address is possible and False if there are any problems (for example, if delivery to the specified address is not possible)
    * @param options - out parameters
    * @returns On success, True is returned.
+   * @example
+   * ```ts
+   * client.on("shippingQuery", async (query) => {
+   *   await query.answerQuery(true, {
+   *     shippingOptions: [{ id: "post", title: "Post", prices: [{ label: "Delivery", amount: 500 }] }],
+   *   });
+   * });
+   * ```
    */
   answerQuery(
     ok: boolean,
@@ -10821,6 +13042,13 @@ export declare class PreCheckoutQuery extends Base {
    * @param ok - Specify True if everything is alright (goods are available, etc.) and the bot is ready to proceed with the order. Use False if there are any problems
    * @param errorMessage - Required if ok is False. Error message in human readable form that explains the reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!"). Telegram will display this message to the user
    * @returns On success, True is returned. Note: The Bot API must receive an answer within 10 seconds after the pre-checkout query was sent.
+   * @example
+   * ```ts
+   * // Add "pre_checkout_query" to allowedUpdates and answer within 10 seconds
+   * client.on("preCheckoutQuery", async (query) => {
+   *   await query.answerQuery(true);
+   * });
+   * ```
    */
   answerQuery(ok: boolean, errorMessage?: string): Promise<true>;
 }
@@ -10906,22 +13134,40 @@ export declare class ChatJoinRequest extends Base {
    * Use this method to process a received chat join request query.
    * @param result - Result of the query. Must be either “approve” to allow the user to join the chat, “decline” to disallow the user to join the chat, or “queue” to leave the decision to other administrators.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await joinRequest.answerQuery("approve");
+   * ```
    */
   answerQuery(result: "approve" | "decline" | "queue"): Promise<true>;
   /**
    * Use this method to process a received chat join request query by showing a Mini App to the user before deciding the outcome.
    * @param webAppUrl - The URL of the Mini App to be opened
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await joinRequest.sendRequestWebApp("https://example.com/captcha");
+   * ```
    */
   sendRequestWebApp(webAppUrl: string): Promise<true>;
   /**
    * Use this method to approve a chat join request. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * client.on("chatJoinRequest", async (request) => {
+   *   await request.approveJoinRequest();
+   * });
+   * ```
    */
   approveJoinRequest(): Promise<true>;
   /**
    * Use this method to decline a chat join request. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await joinRequest.declineJoinRequest();
+   * ```
    */
   declineJoinRequest(): Promise<true>;
 }
@@ -10951,10 +13197,22 @@ export declare class ChatBoostSource extends Base {
   /** True, if the giveaway was completed, but there was no user to win the prize */
   unclaimed: boolean;
 
+  /**
+   * @example
+   * ```ts
+   * if (boostSource.isGiveaway()) console.log(boostSource.giveawayId);
+   * ```
+   */
   isGiveaway(): this is this & {
     giveawayId: string;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (boostSource.isPremiumAndGift()) console.log(boostSource.user.firstName);
+   * ```
+   */
   isPremiumAndGift(): this is this & {
     user: User;
     giveawayId: string;
@@ -11110,6 +13368,10 @@ export declare class BaseClient extends EventEmitter {
    * @param event - The event name.
    * @param listener - The listener function.
    * @returns The ManagerEvents instance.
+   * @example
+   * ```ts
+   * client.on("message", (msg) => console.log(msg.content));
+   * ```
    */
   on<T extends keyof EventHandlers>(event: T, listener: EventHandlers[T]): this;
   /**
@@ -11117,20 +13379,43 @@ export declare class BaseClient extends EventEmitter {
    * @param event - The event name.
    * @param listener - The listener function.
    * @returns The ManagerEvents instance.
+   * @example
+   * ```ts
+   * client.once("ready", ({ user }) => console.log(`${user.username} is ready`));
+   * ```
    */
   once<T extends keyof EventHandlers>(
     event: T,
     listener: EventHandlers[T],
   ): this;
-  /** Increments max listeners by one, if they are not zero. */
+  /**
+   * Increments max listeners by one, if they are not zero.
+   * @example
+   * ```ts
+   * client.incrementMaxListeners();
+   * client.on("message", listener);
+   * ```
+   */
   incrementMaxListeners(): void;
-  /** Decrements max listeners by one, if they are not zero. */
+  /**
+   * Decrements max listeners by one, if they are not zero.
+   * @example
+   * ```ts
+   * client.off("message", listener);
+   * client.decrementMaxListeners();
+   * ```
+   */
   decrementMaxListeners(): void;
   /** Use this method to receive incoming updates using long polling (wiki). Returns an Array of Update objects.
   
 	Notes
 	1. This method will not work if an outgoing webhook is set up.
-	2. In order to avoid getting duplicate updates, recalculate offset after each server response. */
+	2. In order to avoid getting duplicate updates, recalculate offset after each server response.
+   * @example
+   * ```ts
+   * const updates = await client.getUpdates({ offset: 0, limit: 10, timeout: 30 });
+   * ```
+   */
   getUpdates(
     params?: MethodParameters["getUpdates"],
   ): Promise<import("@telegram.ts/types").Update[]>;
@@ -11143,130 +13428,361 @@ export declare class BaseClient extends EventEmitter {
 	2. To use a self-signed certificate, you need to upload your public key certificate using certificate parameter. Please upload as InputFile, sending a String will not work.
 	3. Ports currently supported for Webhooks: 443, 80, 88, 8443.
   
-	If you're having any trouble setting up webhooks, please check out this amazing guide to webhooks. */
+	If you're having any trouble setting up webhooks, please check out this amazing guide to webhooks.
+   * @example
+   * ```ts
+   * await client.setWebhook({
+   *   url: "https://bot.example.com/telegram",
+   *   secretToken: "my-secret",
+   * });
+   * ```
+   */
   setWebhook(
     params: MethodParameters["setWebhook"],
   ): Promise<MethodsLibReturnType["setWebhook"]>;
-  /** A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a User object. */
+  /**
+   * A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a User object.
+   * @example
+   * ```ts
+   * const me = await client.getMe();
+   * console.log(me.username);
+   * ```
+   */
   getMe(): Promise<MethodsLibReturnType["getMe"]>;
-  /** Use this method to log out from the cloud Bot API server before launching the bot locally. You must log out the bot before running it locally, otherwise there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success. Requires no parameters. */
+  /**
+   * Use this method to log out from the cloud Bot API server before launching the bot locally. You must log out the bot before running it locally, otherwise there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success. Requires no parameters.
+   * @example
+   * ```ts
+   * // Before moving the bot to a local Bot API server
+   * await client.logOut();
+   * ```
+   */
   logOut(): Promise<MethodsLibReturnType["logOut"]>;
-  /** Use this method to close the bot instance before moving it from one local server to another. You need to delete the webhook before calling this method to ensure that the bot isn't launched again after server restart. The method will return error 429 in the first 10 minutes after the bot is launched. Returns True on success. Requires no parameters. */
+  /**
+   * Use this method to close the bot instance before moving it from one local server to another. You need to delete the webhook before calling this method to ensure that the bot isn't launched again after server restart. The method will return error 429 in the first 10 minutes after the bot is launched. Returns True on success. Requires no parameters.
+   * @example
+   * ```ts
+   * // Before moving the bot from one local server to another
+   * await client.close();
+   * ```
+   */
   close(): Promise<MethodsLibReturnType["close"]>;
-  /** Use this method to remove webhook integration if you decide to switch back to getUpdates. Returns True on success. */
+  /**
+   * Use this method to remove webhook integration if you decide to switch back to getUpdates. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteWebhook(true);
+   * ```
+   */
   deleteWebhook(
     dropPendingUpdates?: boolean,
   ): Promise<MethodsLibReturnType["deleteWebhook"]>;
-  /** Use this method to get current webhook status. Requires no parameters. On success, returns a WebhookInfo object. If the bot is using getUpdates, will return an object with the url field empty. */
+  /**
+   * Use this method to get current webhook status. Requires no parameters. On success, returns a WebhookInfo object. If the bot is using getUpdates, will return an object with the url field empty.
+   * @example
+   * ```ts
+   * const info = await client.getWebhookInfo();
+   * console.log(info.url);
+   * ```
+   */
   getWebhookInfo(): Promise<MethodsLibReturnType["getWebhookInfo"]>;
-  /** Use this method to send text messages. On success, the sent Message is returned. */
+  /**
+   * Use this method to send text messages. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendMessage({ chatId, text: "<b>Hello!</b>", parseMode: "HTML" });
+   * ```
+   */
   sendMessage(
     params: MethodParameters["sendMessage"],
   ): Promise<MethodsLibReturnType["sendMessage"]>;
-  /** Use this method to send rich messages. If the message contains a block with a media element, then the bot must have the right to send the media to the chat. On success, the sent Message is returned. */
+  /**
+   * Use this method to send rich messages. If the message contains a block with a media element, then the bot must have the right to send the media to the chat. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendRichMessage({ chatId, richMessage: { markdown: "# Report\n\nAll tests passed." } });
+   * ```
+   */
   sendRichMessage(
     params: MethodParameters["sendRichMessage"],
   ): Promise<MethodsLibReturnType["sendRichMessage"]>;
-  /** Use this method to stream a partial message to a user while the message is being generated; supported only for bots with forum topic mode enabled. */
+  /**
+   * Use this method to stream a partial message to a user while the message is being generated; supported only for bots with forum topic mode enabled.
+   * @example
+   * ```ts
+   * await client.sendMessageDraft({ chatId, draftId: 1, text: "Thinking…" });
+   * ```
+   */
   sendMessageDraft(
     params: MethodParameters["sendMessageDraft"],
   ): Promise<MethodsLibReturnType["sendMessageDraft"]>;
-  /** Use this method to send photos. On success, the sent Message is returned. */
+  /**
+   * Use this method to send photos. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendPhoto({ chatId, photo: "https://example.com/cat.jpg", caption: "A cat" });
+   * ```
+   */
   sendPhoto(
     params: MethodParameters["sendPhoto"],
   ): Promise<MethodsLibReturnType["sendPhoto"]>;
-  /** Use this method to send live photos. On success, the sent Message is returned. */
+  /**
+   * Use this method to send live photos. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendLivePhoto({ chatId, photo: "./cat.jpg", livePhoto: "./cat.mp4" });
+   * ```
+   */
   sendLivePhoto(
     params: MethodParameters["sendLivePhoto"],
   ): Promise<MethodsLibReturnType["sendLivePhoto"]>;
   /** Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.
   
-	For sending voice messages, use the sendVoice method instead. */
+	For sending voice messages, use the sendVoice method instead.
+   * @example
+   * ```ts
+   * await client.sendAudio({ chatId, audio: "./song.mp3", performer: "Artist", title: "Song" });
+   * ```
+   */
   sendAudio(
     params: MethodParameters["sendAudio"],
   ): Promise<MethodsLibReturnType["sendAudio"]>;
-  /** Use this method to send paid media to channel chats. On success, the sent Message is returned. */
+  /**
+   * Use this method to send paid media to channel chats. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendPaidMedia({
+   *   chatId,
+   *   starCount: 5,
+   *   media: [{ type: "photo", media: "https://example.com/photo.jpg" }],
+   * });
+   * ```
+   */
   sendPaidMedia(
     params: MethodParameters["sendPaidMedia"],
   ): Promise<MethodsLibReturnType["sendPaidMedia"]>;
-  /** Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future. */
+  /**
+   * Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await client.sendDocument({ chatId, document: "./report.pdf", caption: "Monthly report" });
+   * ```
+   */
   sendDocument(
     params: MethodParameters["sendDocument"],
   ): Promise<MethodsLibReturnType["sendDocument"]>;
-  /** Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future. */
+  /**
+   * Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await client.sendVideo({ chatId, video: "./video.mp4", supportsStreaming: true });
+   * ```
+   */
   sendVideo(
     params: MethodParameters["sendVideo"],
   ): Promise<MethodsLibReturnType["sendVideo"]>;
-  /** Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future. */
+  /**
+   * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await client.sendAnimation({ chatId, animation: "https://example.com/funny.gif" });
+   * ```
+   */
   sendAnimation(
     params: MethodParameters["sendAnimation"],
   ): Promise<MethodsLibReturnType["sendAnimation"]>;
-  /** Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future. */
+  /**
+   * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
+   * @example
+   * ```ts
+   * await client.sendVoice({ chatId, voice: "./voice.ogg" });
+   * ```
+   */
   sendVoice(
     params: MethodParameters["sendVoice"],
   ): Promise<MethodsLibReturnType["sendVoice"]>;
   /** Use this method to send video messages. On success, the sent Message is returned.
-	As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long. */
+	As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long.
+   * @example
+   * ```ts
+   * await client.sendVideoNote({ chatId, videoNote: "./circle.mp4", length: 360 });
+   * ```
+   */
   sendVideoNote(
     params: MethodParameters["sendVideoNote"],
   ): Promise<MethodsLibReturnType["sendVideoNote"]>;
-  /** Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  /**
+   * Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendWidget({ chatId, html: "<h1>Hello!</h1>", width: 320, height: 200 });
+   * ```
+   */
   sendWidget(
     params: MethodParameters["sendWidget"],
   ): Promise<MethodsLibReturnType["sendWidget"]>;
-  /** Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned. */
+  /**
+   * Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendSharedWidget({ chatId, widgetId });
+   * ```
+   */
   sendSharedWidget(
     params: MethodParameters["sendSharedWidget"],
   ): Promise<MethodsLibReturnType["sendSharedWidget"]>;
-  /** Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Messages that were sent is returned. */
+  /**
+   * Use this method to send a group of photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an array of Messages that were sent is returned.
+   * @example
+   * ```ts
+   * await client.sendMediaGroup({
+   *   chatId,
+   *   media: [
+   *     { type: "photo", media: "https://example.com/1.jpg", caption: "Album" },
+   *     { type: "photo", media: "https://example.com/2.jpg" },
+   *   ],
+   * });
+   * ```
+   */
   sendMediaGroup(
     params: MethodParameters["sendMediaGroup"],
   ): Promise<MethodsLibReturnType["sendMediaGroup"]>;
-  /** Use this method to send point on the map. On success, the sent Message is returned. */
+  /**
+   * Use this method to send point on the map. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendLocation({ chatId, latitude: 50.4501, longitude: 30.5234 });
+   * ```
+   */
   sendLocation(
     params: MethodParameters["sendLocation"],
   ): Promise<MethodsLibReturnType["sendLocation"]>;
-  /** Use this method to send information about a venue. On success, the sent Message is returned. */
+  /**
+   * Use this method to send information about a venue. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendVenue({
+   *   chatId,
+   *   latitude: 50.4501,
+   *   longitude: 30.5234,
+   *   title: "Coffee shop",
+   *   address: "Khreshchatyk St, 1",
+   * });
+   * ```
+   */
   sendVenue(
     params: MethodParameters["sendVenue"],
   ): Promise<MethodsLibReturnType["sendVenue"]>;
-  /** Use this method to forward messages of any kind. Service messages and messages with protected content can't be forwarded. On success, the sent Message is returned. */
+  /**
+   * Use this method to forward messages of any kind. Service messages and messages with protected content can't be forwarded. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.forwardMessage({ chatId, fromChatId, messageId });
+   * ```
+   */
   forwardMessage(
     params: MethodParameters["forwardMessage"],
   ): Promise<MethodsLibReturnType["forwardMessage"]>;
-  /** Use this method to forward multiple messages of any kind. If some of the specified messages can't be found or forwarded, they are skipped. Service messages and messages with protected content can't be forwarded. Album grouping is kept for forwarded messages.On success, an Array of MessageId of the sent messages is returned.*/
+  /**
+   * Use this method to forward multiple messages of any kind. If some of the specified messages can't be found or forwarded, they are skipped. Service messages and messages with protected content can't be forwarded. Album grouping is kept for forwarded messages.On success, an Array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await client.forwardMessages({ chatId, fromChatId, messageIds: [10, 11, 12] });
+   * ```
+   */
   forwardMessages(
     params: MethodParameters["forwardMessages"],
   ): Promise<MethodsLibReturnType["forwardMessages"]>;
-  /** Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success. */
+  /**
+   * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success.
+   * @example
+   * ```ts
+   * await client.copyMessage({ chatId, fromChatId, messageId, caption: "New caption" });
+   * ```
+   */
   copyMessage(
     params: MethodParameters["copyMessage"],
   ): Promise<MethodsLibReturnType["copyMessage"]>;
-  /** Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages,  and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages.On success, an Array of MessageId of the sent messages is returned.*/
+  /**
+   * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages,  and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages.On success, an Array of MessageId of the sent messages is returned.
+   * @example
+   * ```ts
+   * await client.copyMessages({ chatId, fromChatId, messageIds: [10, 11, 12] });
+   * ```
+   */
   copyMessages(
     params: MethodParameters["copyMessages"],
   ): Promise<MethodsLibReturnType["copyMessages"]>;
-  /** Use this method to phone contacts. On success, the sent Message is returned. */
+  /**
+   * Use this method to phone contacts. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendContact({ chatId, phoneNumber: "+380000000000", firstName: "Ann" });
+   * ```
+   */
   sendContact(
     params: MethodParameters["sendContact"],
   ): Promise<MethodsLibReturnType["sendContact"]>;
-  /** Use this method to send a native poll. On success, the sent Message is returned. */
+  /**
+   * Use this method to send a native poll. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendPoll({
+   *   chatId,
+   *   question: "Tabs or spaces?",
+   *   options: [{ text: "Tabs" }, { text: "Spaces" }],
+   * });
+   * ```
+   */
   sendPoll(
     params: MethodParameters["sendPoll"],
   ): Promise<MethodsLibReturnType["sendPoll"]>;
-  /** Use this method to send a checklist on behalf of a connected business account. On success, the sent Message is returned. */
+  /**
+   * Use this method to send a checklist on behalf of a connected business account. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendChecklist({
+   *   businessConnectionId,
+   *   chatId,
+   *   checklist: { title: "Shopping", tasks: [{ id: 1, text: "Milk" }] },
+   * });
+   * ```
+   */
   sendChecklist(
     params: MethodParameters["sendChecklist"],
   ): Promise<MethodsLibReturnType["sendChecklist"]>;
-  /** Use this method to edit a checklist on behalf of a connected business account. On success, the edited Message is returned. */
+  /**
+   * Use this method to edit a checklist on behalf of a connected business account. On success, the edited Message is returned.
+   * @example
+   * ```ts
+   * await client.editMessageChecklist({
+   *   businessConnectionId,
+   *   chatId,
+   *   messageId,
+   *   checklist: { title: "Shopping", tasks: [{ id: 1, text: "Milk and bread" }] },
+   * });
+   * ```
+   */
   editMessageChecklist(
     params: MethodParameters["editMessageChecklist"],
   ): Promise<MethodsLibReturnType["editMessageChecklist"]>;
-  /** Use this method to send an animated emoji that will display a random value. On success, the sent Message is returned. */
+  /**
+   * Use this method to send an animated emoji that will display a random value. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendDice({ chatId, emoji: "🎲" });
+   * ```
+   */
   sendDice(
     params: MethodParameters["sendDice"],
   ): Promise<MethodsLibReturnType["sendDice"]>;
-  /** Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendRichMessage with the complete message to persist it in the user's chat. Returns True on success. */
+  /**
+   * Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendRichMessage with the complete message to persist it in the user's chat. Returns True on success.
+   * @example
+   * ```ts
+   * await client.sendRichMessageDraft({ chatId, draftId: 1, richMessage: { markdown: "**Thinking…**" } });
+   * ```
+   */
   sendRichMessageDraft(
     params: MethodParameters["sendRichMessageDraft"],
   ): Promise<MethodsLibReturnType["sendRichMessageDraft"]>;
@@ -11274,45 +13790,105 @@ export declare class BaseClient extends EventEmitter {
   
 	Example: The ImageBot needs some time to process a request and upload the image. Instead of sending a text message along the lines of "Retrieving image, please wait...", the bot may use sendChatAction with action = upload_photo. The user will see a "sending photo" status for the bot.
   
-	We only recommend using this method when a response from the bot will take a noticeable amount of time to arrive. */
+	We only recommend using this method when a response from the bot will take a noticeable amount of time to arrive.
+   * @example
+   * ```ts
+   * await client.sendChatAction({ chatId, action: "typing" });
+   * ```
+   */
   sendChatAction(
     params: MethodParameters["sendChatAction"],
   ): Promise<MethodsLibReturnType["sendChatAction"]>;
-  /** Marks incoming message as read on behalf of a business account. Requires the can_read_messages business bot right. Returns True on success. */
+  /**
+   * Marks incoming message as read on behalf of a business account. Requires the can_read_messages business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.readBusinessMessage({ businessConnectionId, chatId, messageId });
+   * ```
+   */
   readBusinessMessage(
     params: MethodParameters["readBusinessMessage"],
   ): Promise<MethodsLibReturnType["readBusinessMessage"]>;
-  /** Use this method to change the chosen reactions on a message. Service messages can't be reacted to. Automatically forwarded messages from a channel to its discussion group have the same available reactions as messages in the channel. In albums, bots must react to the first message. Returns True on success. */
+  /**
+   * Use this method to change the chosen reactions on a message. Service messages can't be reacted to. Automatically forwarded messages from a channel to its discussion group have the same available reactions as messages in the channel. In albums, bots must react to the first message. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMessageReaction({ chatId, messageId, reaction: [{ type: "emoji", emoji: "👍" }] });
+   * ```
+   */
   setMessageReaction(
     params: MethodParameters["setMessageReaction"],
   ): Promise<MethodsLibReturnType["setMessageReaction"]>;
-  /** Use this method to get a list of profile pictures for a user. Returns a UserProfilePhotos object. */
+  /**
+   * Use this method to get a list of profile pictures for a user. Returns a UserProfilePhotos object.
+   * @example
+   * ```ts
+   * const photos = await client.getUserProfilePhotos({ userId, limit: 5 });
+   * ```
+   */
   getUserProfilePhotos(
     params: MethodParameters["getUserProfilePhotos"],
   ): Promise<MethodsLibReturnType["getUserProfilePhotos"]>;
-  /** Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess. Returns True on success. */
+  /**
+   * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setUserEmojiStatus({ userId, emojiStatusCustomEmojiId: customEmojiId });
+   * ```
+   */
   setUserEmojiStatus(
     params: MethodParameters["setUserEmojiStatus"],
   ): Promise<MethodsLibReturnType["setUserEmojiStatus"]>;
   /** Use this method to get basic information about a file and prepare it for downloading. For the moment, bots can download files of up to 20MB in size. On success, a File object is returned. The file can then be downloaded via the link https://api.telegram.org/file/bot<token>/<file_path>, where <file_path> is taken from the response. It is guaranteed that the link will be valid for at least 1 hour. When the link expires, a new one can be requested by calling getFile again.
   
-	Note: This function may not preserve the original file name and MIME type. You should save the file's MIME type and name (if available) when the File object is received. */
+	Note: This function may not preserve the original file name and MIME type. You should save the file's MIME type and name (if available) when the File object is received.
+   * @example
+   * ```ts
+   * const file = await client.getFile(fileId);
+   * await file.write("./photo.jpg");
+   * ```
+   */
   getFile(fileId: string): Promise<MethodsLibReturnType["getFile"]>;
-  /** Use this method to ban a user in a group, a supergroup or a channel. In the case of supergroups and channels, the user will not be able to return to the chat on their own using invite links, etc., unless unbanned first. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to ban a user in a group, a supergroup or a channel. In the case of supergroups and channels, the user will not be able to return to the chat on their own using invite links, etc., unless unbanned first. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * // Ban for one day
+   * await client.banChatMember({ chatId, userId, untilDate: Math.floor(Date.now() / 1000) + 86400 });
+   * ```
+   */
   banChatMember(
     params: MethodParameters["banChatMember"],
   ): Promise<MethodsLibReturnType["banChatMember"]>;
-  /** Use this method to unban a previously banned user in a supergroup or channel. The user will not return to the group or channel automatically, but will be able to join via link, etc. The bot must be an administrator for this to work. By default, this method guarantees that after the call the user is not a member of the chat, but will be able to join it. So if the user is a member of the chat they will also be removed from the chat. If you don't want this, use the parameter only_if_banned. Returns True on success. */
+  /**
+   * Use this method to unban a previously banned user in a supergroup or channel. The user will not return to the group or channel automatically, but will be able to join via link, etc. The bot must be an administrator for this to work. By default, this method guarantees that after the call the user is not a member of the chat, but will be able to join it. So if the user is a member of the chat they will also be removed from the chat. If you don't want this, use the parameter only_if_banned. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unbanChatMember({ chatId, userId, onlyIfBanned: true });
+   * ```
+   */
   unbanChatMember(
     params: MethodParameters["unbanChatMember"],
   ): Promise<MethodsLibReturnType["unbanChatMember"]>;
-  /** Use this method to restrict a user in a supergroup. The bot must be an administrator in the supergroup for this to work and must have the appropriate administrator rights. Pass True for all permissions to lift restrictions from a user. Returns True on success. */
+  /**
+   * Use this method to restrict a user in a supergroup. The bot must be an administrator in the supergroup for this to work and must have the appropriate administrator rights. Pass True for all permissions to lift restrictions from a user. Returns True on success.
+   * @example
+   * ```ts
+   * await client.restrictChatMember({ chatId, userId, permissions: { sendMessages: false } });
+   * ```
+   */
   restrictChatMember(
     params: Omit<MethodParameters["restrictChatMember"], "permissions"> & {
       permissions: ChatPermissionFlags;
     },
   ): Promise<MethodsLibReturnType["restrictChatMember"]>;
-  /** Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user. Returns True on success. */
+  /**
+   * Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user. Returns True on success.
+   * @example
+   * ```ts
+   * await client.promoteChatMember({ chatId, userId, permissions: { pinMessages: true, inviteUsers: true } });
+   * ```
+   */
   promoteChatMember(
     params: Omit<
       MethodParameters["promoteChatMember"],
@@ -11321,25 +13897,55 @@ export declare class BaseClient extends EventEmitter {
       permissions: ChatPermissionFlags;
     },
   ): Promise<MethodsLibReturnType["promoteChatMember"]>;
-  /** Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success. */
+  /**
+   * Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatAdministratorCustomTitle({ chatId, userId, customTitle: "Helper" });
+   * ```
+   */
   setChatAdministratorCustomTitle(
     params: MethodParameters["setChatAdministratorCustomTitle"],
   ): Promise<MethodsLibReturnType["setChatAdministratorCustomTitle"]>;
-  /** Use this method to set a custom tag for a member of a supergroup. Returns True on success. */
+  /**
+   * Use this method to set a custom tag for a member of a supergroup. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatMemberTag({ chatId, userId, tag: "Designer" });
+   * ```
+   */
   setChatMemberTag(
     params: MethodParameters["setChatMemberTag"],
   ): Promise<MethodsLibReturnType["setChatMemberTag"]>;
-  /** Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of the banned chat won't be able to send messages on behalf of any of their channels. The bot must be an administrator in the supergroup or channel for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of the banned chat won't be able to send messages on behalf of any of their channels. The bot must be an administrator in the supergroup or channel for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.banChatSenderChat(chatId, senderChatId);
+   * ```
+   */
   banChatSenderChat(
     chatId: number | string,
     senderChatId: number | string,
   ): Promise<MethodsLibReturnType["banChatSenderChat"]>;
-  /** Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an administrator for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an administrator for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unbanChatSenderChat(chatId, senderChatId);
+   * ```
+   */
   unbanChatSenderChat(
     chatId: number | string,
     senderChatId: number | string,
   ): Promise<MethodsLibReturnType["unbanChatSenderChat"]>;
-  /** Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the can_restrict_members administrator rights. Returns True on success. */
+  /**
+   * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the can_restrict_members administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatPermissions({ chatId, permissions: { sendMessages: true, sendPolls: false } });
+   * ```
+   */
   setChatPermissions(
     params: Omit<MethodParameters["setChatPermissions"], "permissions"> & {
       permissions?: ChatPermissionFlags;
@@ -11347,231 +13953,542 @@ export declare class BaseClient extends EventEmitter {
   ): Promise<MethodsLibReturnType["setChatPermissions"]>;
   /** Use this method to generate a new primary invite link for a chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the new invite link as String on success.
   
-	Note: Each administrator in a chat generates their own invite links. Bots can't use invite links generated by other administrators. If you want your bot to work with invite links, it will need to generate its own link using exportChatInviteLink or by calling the getChat method. If your bot needs to generate a new primary invite link replacing its previous one, use exportChatInviteLink again. */
+	Note: Each administrator in a chat generates their own invite links. Bots can't use invite links generated by other administrators. If you want your bot to work with invite links, it will need to generate its own link using exportChatInviteLink or by calling the getChat method. If your bot needs to generate a new primary invite link replacing its previous one, use exportChatInviteLink again.
+   * @example
+   * ```ts
+   * const link = await client.exportChatInviteLink(chatId);
+   * ```
+   */
   exportChatInviteLink(
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["exportChatInviteLink"]>;
-  /** Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink. Returns the new invite link as ChatInviteLink object. */
+  /**
+   * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink. Returns the new invite link as ChatInviteLink object.
+   * @example
+   * ```ts
+   * const invite = await client.createChatInviteLink({ chatId, name: "For friends", memberLimit: 10 });
+   * ```
+   */
   createChatInviteLink(
     params: MethodParameters["createChatInviteLink"],
   ): Promise<MethodsLibReturnType["createChatInviteLink"]>;
-  /** Use this method to edit a non-primary invite link created by the bot. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the edited invite link as a ChatInviteLink object. */
+  /**
+   * Use this method to edit a non-primary invite link created by the bot. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the edited invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * await client.editChatInviteLink({ chatId, inviteLink, memberLimit: 50 });
+   * ```
+   */
   editChatInviteLink(
     params: MethodParameters["editChatInviteLink"],
   ): Promise<MethodsLibReturnType["editChatInviteLink"]>;
-  /** Use this method to create a subscription invite link for a channel chat. The bot must have the can_invite_users administrator rights. The link can be edited using the method editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object. */
+  /**
+   * Use this method to create a subscription invite link for a channel chat. The bot must have the can_invite_users administrator rights. The link can be edited using the method editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * // 100 stars for 30 days
+   * await client.createChatSubscriptionInviteLink({ chatId, subscriptionPeriod: 2592000, subscriptionPrice: 100 });
+   * ```
+   */
   createChatSubscriptionInviteLink(
     params: MethodParameters["createChatSubscriptionInviteLink"],
   ): Promise<MethodsLibReturnType["createChatSubscriptionInviteLink"]>;
-  /** Use this method to edit a subscription invite link created by the bot. The bot must have the can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object. */
+  /**
+   * Use this method to edit a subscription invite link created by the bot. The bot must have the can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object.
+   * @example
+   * ```ts
+   * await client.editChatSubscriptionInviteLink({ chatId, inviteLink, name: "Premium" });
+   * ```
+   */
   editChatSubscriptionInviteLink(
     params: MethodParameters["editChatSubscriptionInviteLink"],
   ): Promise<MethodsLibReturnType["editChatSubscriptionInviteLink"]>;
-  /** Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink object. */
+  /**
+   * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink object.
+   * @example
+   * ```ts
+   * await client.revokeChatInviteLink(inviteLink, chatId);
+   * ```
+   */
   revokeChatInviteLink(
     inviteLink: string,
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["revokeChatInviteLink"]>;
-  /** Use this method to get the token of a managed bot. Returns the token as String on success. */
+  /**
+   * Use this method to get the token of a managed bot. Returns the token as String on success.
+   * @example
+   * ```ts
+   * const token = await client.getManagedBotToken(botUserId);
+   * ```
+   */
   getManagedBotToken(
     userId: string | number,
   ): Promise<MethodsLibReturnType["getManagedBotToken"]>;
-  /** Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as String on success. */
+  /**
+   * Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as String on success.
+   * @example
+   * ```ts
+   * const newToken = await client.replaceManagedBotToken(botUserId);
+   * ```
+   */
   replaceManagedBotToken(
     userId: string | number,
   ): Promise<MethodsLibReturnType["replaceManagedBotToken"]>;
-  /** Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on success. */
+  /**
+   * Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on success.
+   * @example
+   * ```ts
+   * const settings = await client.getManagedBotAccessSettings(botUserId);
+   * ```
+   */
   getManagedBotAccessSettings(
     userId: string | number,
   ): Promise<MethodsLibReturnType["getManagedBotAccessSettings"]>;
-  /** Use this method to change the access settings of a managed bot. Returns True on success. */
+  /**
+   * Use this method to change the access settings of a managed bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setManagedBotAccessSettings({
+   *   userId: botUserId,
+   *   isAccessRestricted: true,
+   *   addedUserIds: [123456789],
+   * });
+   * ```
+   */
   setManagedBotAccessSettings(
     params: MethodParameters["setManagedBotAccessSettings"],
   ): Promise<MethodsLibReturnType["setManagedBotAccessSettings"]>;
-  /** Use this method to approve a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success. */
+  /**
+   * Use this method to approve a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.approveChatJoinRequest(userId, chatId);
+   * ```
+   */
   approveChatJoinRequest(
     userId: number | string,
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["approveChatJoinRequest"]>;
-  /** Use this method to process a received chat join request query. Returns True on success. */
+  /**
+   * Use this method to process a received chat join request query. Returns True on success.
+   * @example
+   * ```ts
+   * await client.answerChatJoinRequestQuery(queryId, "approve");
+   * ```
+   */
   answerChatJoinRequestQuery(
     chatJoinRequestQueryId: string,
     result: "approve" | "decline" | "queue",
   ): Promise<MethodsLibReturnType["answerChatJoinRequestQuery"]>;
-  /** Use this method to process a received chat join request query by showing a Mini App to the user before deciding the outcome. Returns True on success. */
+  /**
+   * Use this method to process a received chat join request query by showing a Mini App to the user before deciding the outcome. Returns True on success.
+   * @example
+   * ```ts
+   * await client.sendChatJoinRequestWebApp(queryId, "https://example.com/captcha");
+   * ```
+   */
   sendChatJoinRequestWebApp(
     chatJoinRequestQueryId: string,
     webAppURL: string,
   ): Promise<MethodsLibReturnType["sendChatJoinRequestWebApp"]>;
-  /** Use this method to decline a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success. */
+  /**
+   * Use this method to decline a chat join get. The bot must be an administrator in the chat for this to work and must have the can_invite_users administrator right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.declineChatJoinRequest(chatId, userId);
+   * ```
+   */
   declineChatJoinRequest(
     chatId: number | string,
     userId: number | string,
   ): Promise<MethodsLibReturnType["declineChatJoinRequest"]>;
-  /** Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat. Returns True on success. */
+  /**
+   * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat. Returns True on success.
+   * @example
+   * ```ts
+   * await client.approveSuggestedPost({ chatId, messageId });
+   * ```
+   */
   approveSuggestedPost(
     params: MethodParameters["approveSuggestedPost"],
   ): Promise<MethodsLibReturnType["approveSuggestedPost"]>;
-  /** Use this method to decline a suggested post in a direct messages chat. The bot must have the 'can_manage_direct_messages' administrator right in the corresponding channel chat. Returns True on success. */
+  /**
+   * Use this method to decline a suggested post in a direct messages chat. The bot must have the 'can_manage_direct_messages' administrator right in the corresponding channel chat. Returns True on success.
+   * @example
+   * ```ts
+   * await client.declineSuggestedPost({ chatId, messageId, comment: "Please add a picture" });
+   * ```
+   */
   declineSuggestedPost(
     params: MethodParameters["declineSuggestedPost"],
   ): Promise<MethodsLibReturnType["declineSuggestedPost"]>;
-  /** Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatPhoto(chatId, "./logo.jpg");
+   * ```
+   */
   setChatPhoto(
     chatId: number | string,
     photo: MediaDataParam,
   ): Promise<MethodsLibReturnType["setChatPhoto"]>;
-  /** Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteChatPhoto(chatId);
+   * ```
+   */
   deleteChatPhoto(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["deleteChatPhoto"]>;
-  /** Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatTitle(chatId, "Bot developers");
+   * ```
+   */
   setChatTitle(
     chatId: number | string,
     title: string,
   ): Promise<MethodsLibReturnType["setChatTitle"]>;
-  /** Use this method to change the description of a group, a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success. */
+  /**
+   * Use this method to change the description of a group, a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatDescription(chatId, "Questions about Telegram bots");
+   * ```
+   */
   setChatDescription(
     chatId: number | string,
     description?: string,
   ): Promise<MethodsLibReturnType["setChatDescription"]>;
-  /** Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success. */
+  /**
+   * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns True on success.
+   * @example
+   * ```ts
+   * await client.pinChatMessage({ chatId, messageId, disableNotification: true });
+   * ```
+   */
   pinChatMessage(
     params: MethodParameters["pinChatMessage"],
   ): Promise<MethodsLibReturnType["pinChatMessage"]>;
-  /** Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively. Returns True on success. */
+  /**
+   * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unpinChatMessage({ chatId, messageId });
+   * ```
+   */
   unpinChatMessage(
     params: MethodParameters["unpinChatMessage"],
   ): Promise<MethodsLibReturnType["unpinChatMessage"]>;
-  /** Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively.  Returns True on success. */
+  /**
+   * Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively.  Returns True on success.
+   * @example
+   * ```ts
+   * await client.unpinAllChatMessages(chatId);
+   * ```
+   */
   unpinAllChatMessages(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["unpinAllChatMessages"]>;
-  /** Use this method for your bot to leave a group, supergroup or channel. Returns True on success. */
+  /**
+   * Use this method for your bot to leave a group, supergroup or channel. Returns True on success.
+   * @example
+   * ```ts
+   * await client.leaveChat(chatId);
+   * ```
+   */
   leaveChat(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["leaveChat"]>;
-  /** Use this method to get up to date information about the chat (current name of the user for one-on-one conversations, current username of a user, group or channel, etc.). Returns a Chat object on success. */
+  /**
+   * Use this method to get up to date information about the chat (current name of the user for one-on-one conversations, current username of a user, group or channel, etc.). Returns a Chat object on success.
+   * @example
+   * ```ts
+   * const chat = await client.getChat(chatId);
+   * ```
+   */
   getChat(chatId: number | string): Promise<MethodsLibReturnType["getChat"]>;
-  /** Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.. Returns an Array of ChatMember objects. */
+  /**
+   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.. Returns an Array of ChatMember objects.
+   * @example
+   * ```ts
+   * const admins = await client.getChatAdministrators(chatId);
+   * ```
+   */
   getChatAdministrators(
     chatId: number | string,
     returnBots?: boolean,
   ): Promise<MethodsLibReturnType["getChatAdministrators"]>;
-  /** Use this method to get the number of members in a chat. Returns Int on success. */
+  /**
+   * Use this method to get the number of members in a chat. Returns Int on success.
+   * @example
+   * ```ts
+   * const count = await client.getChatMemberCount(chatId);
+   * ```
+   */
   getChatMemberCount(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["getChatMemberCount"]>;
-  /** Use this method to reply to a received guest message. On success, a Identifier of the sent inline message is returned. */
+  /**
+   * Use this method to reply to a received guest message. On success, a Identifier of the sent inline message is returned.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Hello!");
+   * await client.answerGuestQuery(queryId, InlineQueryResultBuilder.article("1", "Greeting", content));
+   * ```
+   */
   answerGuestQuery(
     guestQueryId: string,
     result: InlineQueryResult,
   ): Promise<MethodsLibReturnType["answerGuestQuery"]>;
-  /** Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat. Returns a UserChatBoosts object. */
+  /**
+   * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat. Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const boosts = await client.getUserChatBoosts(chatId, userId);
+   * ```
+   */
   getUserChatBoosts(
     chatId: number | string,
     userId: number | string,
   ): Promise<MethodsLibReturnType["getUserChatBoosts"]>;
-  /** Returns the gifts owned and hosted by a user. Returns OwnedGifts on success. */
+  /**
+   * Returns the gifts owned and hosted by a user. Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await client.getUserGifts({ userId, sortByPrice: true });
+   * ```
+   */
   getUserGifts(
     params: MethodParameters["getUserGifts"],
   ): Promise<MethodsLibReturnType["getUserGifts"]>;
-  /** Returns the gifts owned by a chat. Returns OwnedGifts on success. */
+  /**
+   * Returns the gifts owned by a chat. Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await client.getChatGifts({ chatId, limit: 20 });
+   * ```
+   */
   getChatGifts(
     params: MethodParameters["getChatGifts"],
   ): Promise<MethodsLibReturnType["getChatGifts"]>;
   /**
    * Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
    * @param name - Unique name of the gift
+   * @example
+   * ```ts
+   * const gift = await client.getUniqueGift("PlushPepe-1");
+   * ```
    */
   getUniqueGift(name: string): Promise<MethodsLibReturnType["getUniqueGift"]>;
-  /** Use this method to get information about the connection of the bot with a business account. Returns a BusinessConnection object on success. */
+  /**
+   * Use this method to get information about the connection of the bot with a business account. Returns a BusinessConnection object on success.
+   * @example
+   * ```ts
+   * const connection = await client.getBusinessConnection(businessConnectionId);
+   * ```
+   */
   getBusinessConnection(
     businessConnectionId: string,
   ): Promise<MethodsLibReturnType["getBusinessConnection"]>;
-  /** Use this method to get information about a member of a chat. The method is only guaranteed to work for other users if the bot is an administrator in the chat. Returns a ChatMember object on success. */
+  /**
+   * Use this method to get information about a member of a chat. The method is only guaranteed to work for other users if the bot is an administrator in the chat. Returns a ChatMember object on success.
+   * @example
+   * ```ts
+   * const member = await client.getChatMember(chatId, userId);
+   * ```
+   */
   getChatMember(
     chatId: number | string,
     userId: number | string,
   ): Promise<MethodsLibReturnType["getChatMember"]>;
-  /**  Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of Message objects is returned. */
+  /**
+   * Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of Message objects is returned.
+   * @example
+   * ```ts
+   * const messages = await client.getUserPersonalChatMessages(userId, 10);
+   * ```
+   */
   getUserPersonalChatMessages(
     userId: number | string,
     limit: number,
   ): Promise<MethodsLibReturnType["getUserPersonalChatMessages"]>;
-  /** Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns an Array of ChatShareThemeBackdrop objects. */
+  /**
+   * Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns an Array of ChatShareThemeBackdrop objects.
+   * @example
+   * ```ts
+   * const backdrops = await client.getChatShareThemeBackdrops();
+   * ```
+   */
   getChatShareThemeBackdrops(): Promise<
     MethodsLibReturnType["getChatShareThemeBackdrops"]
   >;
-  /** Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success. */
+  /**
+   * Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatStickerSet("my_stickers_by_bot", chatId);
+   * ```
+   */
   setChatStickerSet(
     stickerSetName: string,
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["setChatStickerSet"]>;
-  /** Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success. */
+  /**
+   * Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field can_set_sticker_set ly returned in getChat requests to check if the bot can use this method. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteChatStickerSet(chatId);
+   * ```
+   */
   deleteChatStickerSet(
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["deleteChatStickerSet"]>;
-  /** Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires no parameters. Returns an Array of Sticker objects. */
+  /**
+   * Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires no parameters. Returns an Array of Sticker objects.
+   * @example
+   * ```ts
+   * const icons = await client.getForumTopicIconStickers();
+   * ```
+   */
   getForumTopicIconStickers(): Promise<
     MethodsLibReturnType["getForumTopicIconStickers"]
   >;
-  /** Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right. */
+  /**
+   * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
+   * @example
+   * ```ts
+   * const topic = await client.createForumTopic({ chatId, name: "Support" });
+   * ```
+   */
   createForumTopic(
     params: MethodParameters["createForumTopic"],
   ): Promise<MethodsLibReturnType["createForumTopic"]>;
-  /** Use this method to edit name and icon of a topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success. */
+  /**
+   * Use this method to edit name and icon of a topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.
+   * @example
+   * ```ts
+   * await client.editForumTopic({ chatId, messageThreadId, name: "Help" });
+   * ```
+   */
   editForumTopic(
     params: MethodParameters["editForumTopic"],
   ): Promise<MethodsLibReturnType["editForumTopic"]>;
-  /** Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success. */
+  /**
+   * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.
+   * @example
+   * ```ts
+   * await client.closeForumTopic(chatId, messageThreadId);
+   * ```
+   */
   closeForumTopic(
     chatId: number | string,
     messageThreadId: number | string,
   ): Promise<MethodsLibReturnType["closeForumTopic"]>;
-  /** Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success. */
+  /**
+   * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights, unless it is the creator of the topic. Returns True on success.
+   * @example
+   * ```ts
+   * await client.reopenForumTopic(chatId, messageThreadId);
+   * ```
+   */
   reopenForumTopic(
     chatId: number | string,
     messageThreadId: number | string,
   ): Promise<MethodsLibReturnType["reopenForumTopic"]>;
-  /** Use this method to delete a forum topic along with all its messages in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_delete_messages administrator rights. Returns True on success. */
+  /**
+   * Use this method to delete a forum topic along with all its messages in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_delete_messages administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteForumTopic(chatId, messageThreadId);
+   * ```
+   */
   deleteForumTopic(
     chatId: number | string,
     messageThreadId: number | string,
   ): Promise<MethodsLibReturnType["deleteForumTopic"]>;
-  /** Use this method to clear the list of pinned messages in a forum topic. The bot must be an administrator in the chat for this to work and must have the can_pin_messages administrator right in the supergroup. Returns True on success. */
+  /**
+   * Use this method to clear the list of pinned messages in a forum topic. The bot must be an administrator in the chat for this to work and must have the can_pin_messages administrator right in the supergroup. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unpinAllForumTopicMessages(chatId, messageThreadId);
+   * ```
+   */
   unpinAllForumTopicMessages(
     chatId: number | string,
     messageThreadId: number | string,
   ): Promise<MethodsLibReturnType["unpinAllForumTopicMessages"]>;
-  /** Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights. Returns True on success. */
+  /**
+   * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have can_manage_topics administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.editGeneralForumTopic(chatId, "Chat");
+   * ```
+   */
   editGeneralForumTopic(
     chatId: number | string,
     name: string,
   ): Promise<MethodsLibReturnType["editGeneralForumTopic"]>;
-  /** Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success. */
+  /**
+   * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.closeGeneralForumTopic(chatId);
+   * ```
+   */
   closeGeneralForumTopic(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["closeGeneralForumTopic"]>;
-  /** Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically unhidden if it was hidden. Returns True on success. */
+  /**
+   * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically unhidden if it was hidden. Returns True on success.
+   * @example
+   * ```ts
+   * await client.reopenGeneralForumTopic(chatId);
+   * ```
+   */
   reopenGeneralForumTopic(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["reopenGeneralForumTopic"]>;
-  /** Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically closed if it was open. Returns True on success. */
+  /**
+   * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. The topic will be automatically closed if it was open. Returns True on success.
+   * @example
+   * ```ts
+   * await client.hideGeneralForumTopic(chatId);
+   * ```
+   */
   hideGeneralForumTopic(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["hideGeneralForumTopic"]>;
-  /** Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success. */
+  /**
+   * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator rights. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unhideGeneralForumTopic(chatId);
+   * ```
+   */
   unhideGeneralForumTopic(
     chatId: string | number,
   ): Promise<MethodsLibReturnType["unhideGeneralForumTopic"]>;
   /** Use this method to clear the list of pinned messages in a General forum topic. The bot must be an administrator in the chat for this to work and must have the can_pin_messages administrator right in the supergroup. Returns True on success.
+   * @example
+   * ```ts
+   * await client.unpinAllGeneralForumTopicMessages(chatId);
+   * ```
    */
   unpinAllGeneralForumTopicMessages(
     chatId: string | number,
   ): Promise<MethodsLibReturnType["unpinAllGeneralForumTopicMessages"]>;
   /** Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
    * Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via BotFather and accept the terms. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter.
+   * @example
+   * ```ts
+   * await client.answerCallbackQuery({ callbackQueryId: queryId, text: "Saved!", showAlert: true });
+   * ```
    */
   answerCallbackQuery(
     params: MethodParameters["answerCallbackQuery"],
@@ -11580,252 +14497,661 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
    * @param widgetQueryId - Unique identifier for the query to be answered
    * @param data - Data to be returned to the widget, 0-1024 bytes
+   * @example
+   * ```ts
+   * await client.answerWidgetQuery(queryId, JSON.stringify({ score: 10 }));
+   * ```
    */
   answerWidgetQuery(
     widgetQueryId: string,
     data?: string,
   ): Promise<MethodsLibReturnType["answerWidgetQuery"]>;
-  /** Use this method to change the list of the bot's commands. See https://core.telegram.org/bots#commands for more details about bot commands. Returns True on success. */
+  /**
+   * Use this method to change the list of the bot's commands. See https://core.telegram.org/bots#commands for more details about bot commands. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyCommands({ commands: [{ command: "start", description: "Start the bot" }] });
+   * ```
+   */
   setMyCommands(
     params: MethodParameters["setMyCommands"],
   ): Promise<MethodsLibReturnType["setMyCommands"]>;
-  /** Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, higher level commands will be shown to affected users. Returns True on success. */
+  /**
+   * Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, higher level commands will be shown to affected users. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteMyCommands();
+   * ```
+   */
   deleteMyCommands(
     scope?: MethodParameters["deleteMyCommands"]["scope"],
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["deleteMyCommands"]>;
-  /** Use this method to get the current list of the bot's commands for the given scope and user language. Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned. */
+  /**
+   * Use this method to get the current list of the bot's commands for the given scope and user language. Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned.
+   * @example
+   * ```ts
+   * const commands = await client.getMyCommands();
+   * ```
+   */
   getMyCommands(
     scope?: MethodParameters["getMyCommands"]["scope"],
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["getMyCommands"]>;
-  /** Use this method to change the bot's name. Returns True on success. */
+  /**
+   * Use this method to change the bot's name. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyName("Weather bot");
+   * ```
+   */
   setMyName(
     name?: string,
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["setMyName"]>;
-  /** Use this method to get the current bot name for the given user language. Returns BotName on success. */
+  /**
+   * Use this method to get the current bot name for the given user language. Returns BotName on success.
+   * @example
+   * ```ts
+   * const name = await client.getMyName();
+   * ```
+   */
   getMyName(
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["getMyName"]>;
-  /** Use this method to change the bot's description, which is shown in the chat with the bot if the chat is empty. Returns True on success. */
+  /**
+   * Use this method to change the bot's description, which is shown in the chat with the bot if the chat is empty. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyDescription("Sends a forecast every morning.");
+   * ```
+   */
   setMyDescription(
     description?: string,
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["setMyDescription"]>;
-  /** Use this method to get the current bot description for the given user language. Returns BotDescription on success. */
+  /**
+   * Use this method to get the current bot description for the given user language. Returns BotDescription on success.
+   * @example
+   * ```ts
+   * const description = await client.getMyDescription();
+   * ```
+   */
   getMyDescription(
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["getMyDescription"]>;
-  /** Use this method to change the bot's short description, which is shown on the bot's profile page and is sent together with the link when users share the bot. Returns True on success. */
+  /**
+   * Use this method to change the bot's short description, which is shown on the bot's profile page and is sent together with the link when users share the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyShortDescription("Daily weather forecast");
+   * ```
+   */
   setMyShortDescription(
     shortDescription?: string,
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["setMyShortDescription"]>;
-  /** Use this method to get the current bot short description for the given user language. Returns BotShortDescription on success. */
+  /**
+   * Use this method to get the current bot short description for the given user language. Returns BotShortDescription on success.
+   * @example
+   * ```ts
+   * const description = await client.getMyShortDescription();
+   * ```
+   */
   getMyShortDescription(
     languageCode?: LanguageCode,
   ): Promise<MethodsLibReturnType["getMyShortDescription"]>;
-  /** Use this method to change settings of the bot. Settings that aren't specified remain unchanged. Returns True on success. */
+  /**
+   * Use this method to change settings of the bot. Settings that aren't specified remain unchanged. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMySettings({ canJoinGroups: true, hasTopicsEnabled: false });
+   * ```
+   */
   setMySettings(
     params: MethodParameters["setMySettings"],
   ): Promise<MethodsLibReturnType["setMySettings"]>;
-  /** Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True on success. */
+  /**
+   * Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setChatMenuButton(chatId, { type: "commands" });
+   * ```
+   */
   setChatMenuButton(
     chatId?: string | number,
     menuButton?: MethodParameters["setChatMenuButton"]["menuButton"],
   ): Promise<MethodsLibReturnType["setChatMenuButton"]>;
-  /** Use this method to get the current value of the bot's menu button in a private chat, or the default menu button. Returns MenuButton on success. */
+  /**
+   * Use this method to get the current value of the bot's menu button in a private chat, or the default menu button. Returns MenuButton on success.
+   * @example
+   * ```ts
+   * const button = await client.getChatMenuButton(chatId);
+   * ```
+   */
   getChatMenuButton(
     chatId?: number | string,
   ): Promise<MethodsLibReturnType["getChatMenuButton"]>;
-  /** Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns True on success. */
+  /**
+   * Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyDefaultAdministratorRights({ pinMessages: true, inviteUsers: true });
+   * ```
+   */
   setMyDefaultAdministratorRights(
     rights?: ChatPermissionFlags,
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["setMyDefaultAdministratorRights"]>;
-  /** Use this method to get the current default administrator rights of the bot. Returns ChatAdministratorRights on success. */
+  /**
+   * Use this method to get the current default administrator rights of the bot. Returns ChatAdministratorRights on success.
+   * @example
+   * ```ts
+   * const rights = await client.getMyDefaultAdministratorRights();
+   * ```
+   */
   getMyDefaultAdministratorRights(
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["getMyDefaultAdministratorRights"]>;
-  /** Changes the first and last name of a managed business account. Requires the can_change_name business bot right. Returns True on success. */
+  /**
+   * Changes the first and last name of a managed business account. Requires the can_change_name business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setBusinessAccountName({ businessConnectionId, firstName: "Coffee", lastName: "Shop" });
+   * ```
+   */
   setBusinessAccountName(
     params: MethodParameters["setBusinessAccountName"],
   ): Promise<true>;
-  /** Changes the username of a managed business account. Requires the can_change_username business bot right. Returns True on success. */
+  /**
+   * Changes the username of a managed business account. Requires the can_change_username business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setBusinessAccountUsername(businessConnectionId, "coffee_shop");
+   * ```
+   */
   setBusinessAccountUsername(
     businessConnectionId: string,
     username?: string,
   ): Promise<MethodsLibReturnType["setBusinessAccountUsername"]>;
-  /** Changes the bio of a managed business account. Requires the can_change_bio business bot right. Returns True on success.. */
+  /**
+   * Changes the bio of a managed business account. Requires the can_change_bio business bot right. Returns True on success..
+   * @example
+   * ```ts
+   * await client.setBusinessAccountBio(businessConnectionId, "Open from 8:00 to 20:00");
+   * ```
+   */
   setBusinessAccountBio(
     businessConnectionId: string,
     bio?: string,
   ): Promise<MethodsLibReturnType["setBusinessAccountBio"]>;
-  /** Changes the profile photo of a managed business account. Requires the can_edit_profile_photo business bot right. Returns True on success. */
+  /**
+   * Changes the profile photo of a managed business account. Requires the can_edit_profile_photo business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setBusinessAccountProfilePhoto({
+   *   businessConnectionId,
+   *   photo: { type: "static", photo: createReadStream("./logo.jpg") },
+   * });
+   * ```
+   */
   setBusinessAccountProfilePhoto(
     params: MethodParameters["setBusinessAccountProfilePhoto"],
   ): Promise<MethodsLibReturnType["setBusinessAccountProfilePhoto"]>;
-  /** Removes the current profile photo of a managed business account. Requires the can_edit_profile_photo business bot right. Returns True on success. */
+  /**
+   * Removes the current profile photo of a managed business account. Requires the can_edit_profile_photo business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.removeBusinessAccountProfilePhoto(businessConnectionId);
+   * ```
+   */
   removeBusinessAccountProfilePhoto(
     businessConnectionId: string,
     isPublic?: boolean,
   ): Promise<MethodsLibReturnType["removeBusinessAccountProfilePhoto"]>;
-  /** Changes the privacy settings pertaining to incoming gifts in a managed business account. Requires the can_change_gift_settings business bot right. Returns True on success. */
+  /**
+   * Changes the privacy settings pertaining to incoming gifts in a managed business account. Requires the can_change_gift_settings business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setBusinessAccountGiftSettings({
+   *   businessConnectionId,
+   *   showGiftButton: true,
+   *   acceptedGiftTypes: {
+   *     unlimited_gifts: true,
+   *     limited_gifts: true,
+   *     unique_gifts: true,
+   *     premium_subscription: false,
+   *   },
+   * });
+   * ```
+   */
   setBusinessAccountGiftSettings(
     params: MethodParameters["setBusinessAccountGiftSettings"],
   ): Promise<MethodsLibReturnType["setBusinessAccountGiftSettings"]>;
-  /** Returns the amount of Telegram Stars owned by a managed business account. Requires the can_view_gifts_and_stars business bot right. Returns StarAmount on success. */
+  /**
+   * Returns the amount of Telegram Stars owned by a managed business account. Requires the can_view_gifts_and_stars business bot right. Returns StarAmount on success.
+   * @example
+   * ```ts
+   * const balance = await client.getBusinessAccountStarBalance(businessConnectionId);
+   * console.log(balance.amount);
+   * ```
+   */
   getBusinessAccountStarBalance(
     businessConnectionId: string,
   ): Promise<MethodsLibReturnType["getBusinessAccountStarBalance"]>;
-  /** Returns the gifts received and owned by a managed business account. Requires the can_view_gifts_and_stars business bot right. Returns OwnedGifts on success. */
+  /**
+   * Returns the gifts received and owned by a managed business account. Requires the can_view_gifts_and_stars business bot right. Returns OwnedGifts on success.
+   * @example
+   * ```ts
+   * const gifts = await client.getBusinessAccountGifts({ businessConnectionId, limit: 20 });
+   * ```
+   */
   getBusinessAccountGifts(
     params: MethodParameters["getBusinessAccountGifts"],
   ): Promise<MethodsLibReturnType["getBusinessAccountGifts"]>;
-  /** Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right. Returns True on success. */
+  /**
+   * Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.convertGiftToStars(businessConnectionId, ownedGiftId);
+   * ```
+   */
   convertGiftToStars(
     businessConnectionId: string,
     ownedGiftId: string,
   ): Promise<MethodsLibReturnType["convertGiftToStars"]>;
-  /** Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade is paid. Returns True on success. */
+  /**
+   * Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade is paid. Returns True on success.
+   * @example
+   * ```ts
+   * await client.upgradeGift({ businessConnectionId, ownedGiftId, keepOriginalDetails: true });
+   * ```
+   */
   upgradeGift(
     params: MethodParameters["upgradeGift"],
   ): Promise<MethodsLibReturnType["upgradeGift"]>;
-  /** Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid. Returns True on success.  */
+  /**
+   * Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid. Returns True on success.
+   * @example
+   * ```ts
+   * await client.transferGift({ businessConnectionId, ownedGiftId, newOwnerChatId: 123456789, starCount: 25 });
+   * ```
+   */
   transferGift(
     params: MethodParameters["transferGift"],
   ): Promise<MethodsLibReturnType["transferGift"]>;
-  /** A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a StarAmount object. */
+  /**
+   * A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a StarAmount object.
+   * @example
+   * ```ts
+   * const balance = await client.getMyStarBalance();
+   * console.log(balance.amount);
+   * ```
+   */
   getMyStarBalance(): Promise<MethodsLibReturnType["getMyStarBalance"]>;
-  /** Use this method to edit text, rich and game messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
+  /**
+   * Use this method to edit text, rich and game messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await client.editMessageText({ chatId, messageId, text: "Done ✅" });
+   * ```
+   */
   editMessageText(
     params: MethodParameters["editMessageText"],
   ): Promise<MethodsLibReturnType["editMessageText"]>;
-  /** Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
+  /**
+   * Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await client.editMessageCaption({ chatId, messageId, caption: "New caption" });
+   * ```
+   */
   editMessageCaption(
     params: MethodParameters["editMessageCaption"],
   ): Promise<MethodsLibReturnType["editMessageCaption"]>;
-  /**Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with a media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
+  /**
+   * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with a media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * await client.editMessageMedia({
+   *   chatId,
+   *   messageId,
+   *   media: { type: "photo", media: "https://example.com/new.jpg" },
+   * });
+   * ```
+   */
   editMessageMedia(
     params: MethodParameters["editMessageMedia"],
   ): Promise<MethodsLibReturnType["editMessageMedia"]>;
-  /** Use this method to edit live location messages. A location can be edited until its live_period expires or editing is explicitly disabled by a call to stopMessageLiveLocation. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. */
+  /**
+   * Use this method to edit live location messages. A location can be edited until its live_period expires or editing is explicitly disabled by a call to stopMessageLiveLocation. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await client.editMessageLiveLocation({ chatId, messageId, latitude: 50.4502, longitude: 30.5236 });
+   * ```
+   */
   editMessageLiveLocation(
     params: MethodParameters["editMessageLiveLocation"],
   ): Promise<MethodsLibReturnType["editMessageLiveLocation"]>;
-  /** Use this method to stop updating a live location message before live_period expires. On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned. */
+  /**
+   * Use this method to stop updating a live location message before live_period expires. On success, if the message is not an inline message, the edited Message is returned, otherwise True is returned.
+   * @example
+   * ```ts
+   * await client.stopMessageLiveLocation({ chatId, messageId });
+   * ```
+   */
   stopMessageLiveLocation(
     params: MethodParameters["stopMessageLiveLocation"],
   ): Promise<MethodsLibReturnType["stopMessageLiveLocation"]>;
-  /** Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned. */
+  /**
+   * Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.editMessageWidgetData({ chatId, messageId, publicData: JSON.stringify({ score: 10 }) });
+   * ```
+   */
   editMessageWidgetData(
     params: MethodParameters["editMessageWidgetData"],
   ): Promise<MethodsLibReturnType["editMessageWidgetData"]>;
-  /** Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned. */
+  /**
+   * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.editSharedWidgetData({ widgetId, publicData: JSON.stringify({ online: 42 }) });
+   * ```
+   */
   editSharedWidgetData(
     params: MethodParameters["editSharedWidgetData"],
   ): Promise<MethodsLibReturnType["editSharedWidgetData"]>;
-  /** Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent. */
+  /**
+   * Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited Message is returned, otherwise True is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
+   * @example
+   * ```ts
+   * const keyboard = new InlineKeyboardBuilder().text("Done", "done");
+   * await client.editMessageReplyMarkup({ chatId, messageId, replyMarkup: keyboard });
+   * ```
+   */
   editMessageReplyMarkup(
     params: MethodParameters["editMessageReplyMarkup"],
   ): Promise<MethodsLibReturnType["editMessageReplyMarkup"]>;
-  /** Use this method to stop a poll which was sent by the bot. On success, the stopped Poll is returned. */
+  /**
+   * Use this method to stop a poll which was sent by the bot. On success, the stopped Poll is returned.
+   * @example
+   * ```ts
+   * const poll = await client.stopPoll({ chatId, messageId });
+   * ```
+   */
   stopPoll(
     params: MethodParameters["stopPoll"],
   ): Promise<MethodsLibReturnType["stopPoll"]>;
-  /** Use this method to send static .WEBP, animated .TGS, or video .WEBM stickers. On success, the sent Message is returned. */
+  /**
+   * Use this method to send static .WEBP, animated .TGS, or video .WEBM stickers. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendSticker({ chatId, sticker: fileId });
+   * ```
+   */
   sendSticker(
     params: MethodParameters["sendSticker"],
   ): Promise<MethodsLibReturnType["sendSticker"]>;
-  /** Use this method to get a sticker set. On success, a StickerSet object is returned. */
+  /**
+   * Use this method to get a sticker set. On success, a StickerSet object is returned.
+   * @example
+   * ```ts
+   * const set = await client.getStickerSet("my_stickers_by_bot");
+   * ```
+   */
   getStickerSet(name: string): Promise<MethodsLibReturnType["getStickerSet"]>;
-  /** Use this method to get information about custom emoji stickers by their identifiers. Returns an Array of Sticker objects. */
+  /**
+   * Use this method to get information about custom emoji stickers by their identifiers. Returns an Array of Sticker objects.
+   * @example
+   * ```ts
+   * const stickers = await client.getCustomEmojiStickers([customEmojiId]);
+   * ```
+   */
   getCustomEmojiStickers(
     customEmojiIds: string[],
   ): Promise<MethodsLibReturnType["getCustomEmojiStickers"]>;
-  /** Use this method to upload a file with a sticker for later use in the createNewStickerSet and addStickerToSet methods (the file can be used multiple times). Returns the uploaded File on success. */
+  /**
+   * Use this method to upload a file with a sticker for later use in the createNewStickerSet and addStickerToSet methods (the file can be used multiple times). Returns the uploaded File on success.
+   * @example
+   * ```ts
+   * const file = await client.uploadStickerFile({
+   *   userId,
+   *   sticker: createReadStream("./cat.webp"),
+   *   stickerFormat: "static",
+   * });
+   * ```
+   */
   uploadStickerFile(
     params: MethodParameters["uploadStickerFile"],
   ): Promise<MethodsLibReturnType["uploadStickerFile"]>;
-  /** Use this method to create a new sticker set owned by a user. The bot will be able to edit the sticker set thus created. Returns True on success. */
+  /**
+   * Use this method to create a new sticker set owned by a user. The bot will be able to edit the sticker set thus created. Returns True on success.
+   * @example
+   * ```ts
+   * await client.createNewStickerSet({
+   *   userId,
+   *   name: "my_stickers_by_bot",
+   *   title: "My stickers",
+   *   stickers: [{ sticker: fileId, format: "static", emoji_list: ["😺"] }],
+   * });
+   * ```
+   */
   createNewStickerSet(
     params: MethodParameters["createNewStickerSet"],
   ): Promise<MethodsLibReturnType["createNewStickerSet"]>;
-  /** Use this method to add a new sticker to a set created by the bot. The format of the added sticker must match the format of the other stickers in the set. Emoji sticker sets can have up to 200 stickers. Animated and video sticker sets can have up to 50 stickers. Static sticker sets can have up to 120 stickers. Returns True on success. */
+  /**
+   * Use this method to add a new sticker to a set created by the bot. The format of the added sticker must match the format of the other stickers in the set. Emoji sticker sets can have up to 200 stickers. Animated and video sticker sets can have up to 50 stickers. Static sticker sets can have up to 120 stickers. Returns True on success.
+   * @example
+   * ```ts
+   * await client.addStickerToSet({
+   *   userId,
+   *   name: "my_stickers_by_bot",
+   *   sticker: { sticker: fileId, format: "static", emoji_list: ["😺"] },
+   * });
+   * ```
+   */
   addStickerToSet(
     params: MethodParameters["addStickerToSet"],
   ): Promise<MethodsLibReturnType["addStickerToSet"]>;
-  /** Use this method to replace an existing sticker in a sticker set with a new one. The method is equivalent to calling deleteStickerFromSet, then addStickerToSet, then setStickerPositionInSet. Returns True on success. */
+  /**
+   * Use this method to replace an existing sticker in a sticker set with a new one. The method is equivalent to calling deleteStickerFromSet, then addStickerToSet, then setStickerPositionInSet. Returns True on success.
+   * @example
+   * ```ts
+   * await client.replaceStickerInSet({
+   *   userId,
+   *   name: "my_stickers_by_bot",
+   *   oldSticker: oldFileId,
+   *   sticker: { sticker: fileId, format: "static", emoji_list: ["😺"] },
+   * });
+   * ```
+   */
   replaceStickerInSet(
     params: MethodParameters["replaceStickerInSet"],
   ): Promise<MethodsLibReturnType["replaceStickerInSet"]>;
-  /** Use this method to move a sticker in a set created by the bot to a specific position. Returns True on success. */
+  /**
+   * Use this method to move a sticker in a set created by the bot to a specific position. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerPositionInSet(fileId, 0);
+   * ```
+   */
   setStickerPositionInSet(
     sticker: string,
     position: number,
   ): Promise<MethodsLibReturnType["setStickerPositionInSet"]>;
-  /** Use this method to delete a sticker from a set created by the bot. Returns True on success. */
+  /**
+   * Use this method to delete a sticker from a set created by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteStickerFromSet(fileId);
+   * ```
+   */
   deleteStickerFromSet(
     sticker: string,
   ): Promise<MethodsLibReturnType["deleteStickerFromSet"]>;
-  /** Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns True on success. */
+  /**
+   * Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerEmojiList(fileId, ["😺", "😸"]);
+   * ```
+   */
   setStickerEmojiList(
     sticker: string,
     emojiList: string[],
   ): Promise<MethodsLibReturnType["setStickerEmojiList"]>;
-  /** Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns True on success. */
+  /**
+   * Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerKeywords(fileId, ["cat", "smile"]);
+   * ```
+   */
   setStickerKeywords(
     sticker: string,
     keywords?: string[],
   ): Promise<MethodsLibReturnType["setStickerKeywords"]>;
-  /** Use this method to change the mask position of a mask sticker. The sticker must belong to a sticker set that was created by the bot. Returns True on success. */
+  /**
+   * Use this method to change the mask position of a mask sticker. The sticker must belong to a sticker set that was created by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerMaskPosition(fileId, { point: "eyes", x_shift: 0, y_shift: 0, scale: 1 });
+   * ```
+   */
   setStickerMaskPosition(
     sticker: string,
     maskPosition?: MethodParameters["setStickerMaskPosition"]["maskPosition"],
   ): Promise<MethodsLibReturnType["setStickerMaskPosition"]>;
-  /** Use this method to set the title of a created sticker set. Returns True on success. */
+  /**
+   * Use this method to set the title of a created sticker set. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerSetTitle("my_stickers_by_bot", "Cats");
+   * ```
+   */
   setStickerSetTitle(
     name: string,
     title: string,
   ): Promise<MethodsLibReturnType["setStickerSetTitle"]>;
-  /** Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail file must match the format of the stickers in the set. Returns True on success. */
+  /**
+   * Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail file must match the format of the stickers in the set. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setStickerSetThumbnail({
+   *   name: "my_stickers_by_bot",
+   *   userId,
+   *   thumbnail: createReadStream("./thumbnail.webp"),
+   *   format: "static",
+   * });
+   * ```
+   */
   setStickerSetThumbnail(
     params: MethodParameters["setStickerSetThumbnail"],
   ): Promise<MethodsLibReturnType["setStickerSetThumbnail"]>;
-  /** Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success. */
+  /**
+   * Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setCustomEmojiStickerSetThumbnail("my_emoji_by_bot", customEmojiId);
+   * ```
+   */
   setCustomEmojiStickerSetThumbnail(
     name: string,
     customEmojiId?: string,
   ): Promise<MethodsLibReturnType["setCustomEmojiStickerSetThumbnail"]>;
-  /** Posts a story on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns Story on success. */
+  /**
+   * Posts a story on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns Story on success.
+   * @example
+   * ```ts
+   * const story = await client.postStory({
+   *   businessConnectionId,
+   *   content: { type: "photo", photo: createReadStream("./story.jpg") },
+   *   activePeriod: 86400,
+   * });
+   * ```
+   */
   postStory(
     args: MethodParameters["postStory"],
   ): Promise<MethodsLibReturnType["postStory"]>;
-  /** Reposts a story on behalf of a business account from another business account. Both business accounts must be managed by the same bot, and the story on the source account must have been posted (or reposted) by the bot. Requires the can_manage_stories business bot right for both business accounts. Returns Story on success. */
+  /**
+   * Reposts a story on behalf of a business account from another business account. Both business accounts must be managed by the same bot, and the story on the source account must have been posted (or reposted) by the bot. Requires the can_manage_stories business bot right for both business accounts. Returns Story on success.
+   * @example
+   * ```ts
+   * await client.repostStory({
+   *   businessConnectionId,
+   *   fromChatId: 123456789,
+   *   fromStoryId: 1,
+   *   activePeriod: 86400,
+   * });
+   * ```
+   */
   repostStory(
     args: MethodParameters["repostStory"],
   ): Promise<MethodsLibReturnType["repostStory"]>;
-  /** Edits a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns Story on success. */
+  /**
+   * Edits a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns Story on success.
+   * @example
+   * ```ts
+   * await client.editStory({
+   *   businessConnectionId,
+   *   storyId,
+   *   content: { type: "photo", photo: createReadStream("./story.jpg") },
+   *   caption: "New caption",
+   * });
+   * ```
+   */
   editStory(
     args: MethodParameters["editStory"],
   ): Promise<MethodsLibReturnType["editStory"]>;
-  /** Deletes a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns True on success. */
+  /**
+   * Deletes a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteStory(businessConnectionId, storyId);
+   * ```
+   */
   deleteStory(
     businessConnectionId: string,
     storyId: number,
   ): Promise<MethodsLibReturnType["deleteStory"]>;
-  /** Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters. Returns a Gifts object. */
+  /**
+   * Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters. Returns a Gifts object.
+   * @example
+   * ```ts
+   * const gifts = await client.getAvailableGifts();
+   * for (const gift of gifts) console.log(gift.id);
+   * ```
+   */
   getAvailableGifts(): Promise<MethodsLibReturnType["getAvailableGifts"]>;
-  /** Sends a gift to the given user or channel chat. The gift can't be converted to Telegram Stars by the receive. Returns True on success. */
+  /**
+   * Sends a gift to the given user or channel chat. The gift can't be converted to Telegram Stars by the receive. Returns True on success.
+   * @example
+   * ```ts
+   * await client.sendGift({ userId, giftId, text: "Thank you!" });
+   * ```
+   */
   sendGift(
     params: MethodParameters["sendGift"],
   ): Promise<MethodsLibReturnType["sendGift"]>;
-  /** Gifts a Telegram Premium subscription to the given user. Returns True on success. */
+  /**
+   * Gifts a Telegram Premium subscription to the given user. Returns True on success.
+   * @example
+   * ```ts
+   * await client.giftPremiumSubscription({ userId, monthCount: 3, starCount: 1000 });
+   * ```
+   */
   giftPremiumSubscription(
     args: MethodParameters["giftPremiumSubscription"],
   ): Promise<MethodsLibReturnType["giftPremiumSubscription"]>;
-  /** Transfers Telegram Stars from the business account balance to the bot's balance. Requires the can_transfer_stars business bot right. Returns True on success. */
+  /**
+   * Transfers Telegram Stars from the business account balance to the bot's balance. Requires the can_transfer_stars business bot right. Returns True on success.
+   * @example
+   * ```ts
+   * await client.transferBusinessAccountStars(businessConnectionId, 100);
+   * ```
+   */
   transferBusinessAccountStars(
     businessConnectionId: string,
     starCount: number,
@@ -11834,43 +15160,121 @@ export declare class BaseClient extends EventEmitter {
    * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field totalCount of the Gift is omitted) and wasn't refunded. Returns True on success.
    * @param businessConnectionId - Unique identifier of the business connection
    * @param ownedGiftId - Unique identifier of the regular gift that should be deleted
+   * @example
+   * ```ts
+   * await client.deleteBusinessAccountGift(businessConnectionId, ownedGiftId);
+   * ```
    */
   deleteBusinessAccountGift(
     businessConnectionId: string,
     ownedGiftId: string,
   ): Promise<MethodsLibReturnType["deleteBusinessAccountGift"]>;
-  /** Use this method to delete a sticker set that was created by the bot. Returns True on success. */
+  /**
+   * Use this method to delete a sticker set that was created by the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteStickerSet("my_stickers_by_bot");
+   * ```
+   */
   deleteStickerSet(
     name: string,
   ): Promise<MethodsLibReturnType["deleteStickerSet"]>;
   /** Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, True is returned.
    * Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via BotFather and accept the terms. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your bot with a parameter.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Hello!");
+   * await client.answerInlineQuery({
+   *   inlineQueryId: queryId,
+   *   results: [InlineQueryResultBuilder.article("1", "Greeting", content)],
+   *   cacheTime: 60,
+   * });
+   * ```
    */
   answerInlineQuery(
     params: MethodParameters["answerInlineQuery"],
   ): Promise<MethodsLibReturnType["answerInlineQuery"]>;
-  /** Use this method to set the result of an interaction with a Web App and send a corresponding message on behalf of the user to the chat from which the query originated. On success, a SentWebAppMessage object is returned. */
+  /**
+   * Use this method to set the result of an interaction with a Web App and send a corresponding message on behalf of the user to the chat from which the query originated. On success, a SentWebAppMessage object is returned.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Order accepted");
+   * await client.answerWebAppQuery(queryId, InlineQueryResultBuilder.article("1", "Order", content));
+   * ```
+   */
   answerWebAppQuery(
     webAppQueryId: string,
     result: MethodParameters["answerWebAppQuery"]["result"],
   ): Promise<MethodsLibReturnType["answerWebAppQuery"]>;
-  /** Stores a message that can be sent by a user of a Mini App. Returns a PreparedInlineMessage object. */
+  /**
+   * Stores a message that can be sent by a user of a Mini App. Returns a PreparedInlineMessage object.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Join us!");
+   * const prepared = await client.savePreparedInlineMessage({
+   *   userId,
+   *   result: InlineQueryResultBuilder.article("1", "Invitation", content),
+   *   allowUserChats: true,
+   * });
+   * ```
+   */
   savePreparedInlineMessage(
     params: MethodParameters["savePreparedInlineMessage"],
   ): Promise<MethodsLibReturnType["savePreparedInlineMessage"]>;
-  /** Stores a keyboard button that can be used by a user within a Mini App. Returns a PreparedKeyboardButton object. */
+  /**
+   * Stores a keyboard button that can be used by a user within a Mini App. Returns a PreparedKeyboardButton object.
+   * @example
+   * ```ts
+   * await client.savePreparedKeyboardButton({
+   *   userId,
+   *   button: KeyboardBuilder.requestManagedBot("Create a bot", 1),
+   * });
+   * ```
+   */
   savePreparedKeyboardButton(
     params: MethodParameters["savePreparedKeyboardButton"],
   ): Promise<MethodsLibReturnType["savePreparedKeyboardButton"]>;
-  /** Use this method to send invoices. On success, the sent Message is returned. */
+  /**
+   * Use this method to send invoices. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * // Telegram Stars don't need a provider token
+   * await client.sendInvoice({
+   *   chatId,
+   *   title: "Coffee",
+   *   description: "A cup of coffee",
+   *   payload: "coffee",
+   *   currency: "XTR",
+   *   prices: [{ label: "Coffee", amount: 10 }],
+   * });
+   * ```
+   */
   sendInvoice(
     params: MethodParameters["sendInvoice"],
   ): Promise<MethodsLibReturnType["sendInvoice"]>;
-  /** Use this method to create a link for an invoice. Returns the created invoice link as String on success. */
+  /**
+   * Use this method to create a link for an invoice. Returns the created invoice link as String on success.
+   * @example
+   * ```ts
+   * const link = await client.createInvoiceLink({
+   *   title: "Coffee",
+   *   description: "A cup of coffee",
+   *   payload: "coffee",
+   *   currency: "XTR",
+   *   prices: [{ label: "Coffee", amount: 10 }],
+   * });
+   * ```
+   */
   createInvoiceLink(
     params: MethodParameters["createInvoiceLink"],
   ): Promise<MethodsLibReturnType["createInvoiceLink"]>;
-  /** Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns True on success. */
+  /**
+   * Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns True on success.
+   * @example
+   * ```ts
+   * await client.editUserStarSubscription({ userId, telegramPaymentChargeId: paymentId, isCanceled: true });
+   * ```
+   */
   editUserStarSubscription(
     params: MethodParameters["editUserStarSubscription"],
   ): Promise<MethodsLibReturnType["editUserStarSubscription"]>;
@@ -11879,6 +15283,10 @@ export declare class BaseClient extends EventEmitter {
    * @param userId - Unique identifier of the target user.
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
+   * @example
+   * ```ts
+   * await client.verifyUser(userId, "Official support");
+   * ```
    */
   verifyUser(
     userId: string | number,
@@ -11893,6 +15301,10 @@ export declare class BaseClient extends EventEmitter {
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username).
    * @param description - Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
    * @param options - Options for parsing entities in the custom description. Only “text_link” entities are supported.
+   * @example
+   * ```ts
+   * await client.verifyChat(chatId, "Official channel");
+   * ```
    */
   verifyChat(
     chatId: string | number,
@@ -11905,6 +15317,10 @@ export declare class BaseClient extends EventEmitter {
   /**
    * Removes verification from a user who is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @param userId - Unique identifier of the target user.
+   * @example
+   * ```ts
+   * await client.removeUserVerification(userId);
+   * ```
    */
   removeUserVerification(
     userId: number | string,
@@ -11912,98 +15328,235 @@ export declare class BaseClient extends EventEmitter {
   /**
    * Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
    * @param chatId - Unique identifier for the target chat or username of the target channel (bot, supergroup or channel in the format @username)
+   * @example
+   * ```ts
+   * await client.removeChatVerification(chatId);
+   * ```
    */
   removeChatVerification(
     chatId: number | string,
   ): Promise<MethodsLibReturnType["removeChatVerification"]>;
-  /** If you sent an invoice requesting a shipping address and the parameter is_flexible was specified, the Bot API will send an Update with a shipping_query field to the bot. Use this method to reply to shipping queries. On success, True is returned. */
+  /**
+   * If you sent an invoice requesting a shipping address and the parameter is_flexible was specified, the Bot API will send an Update with a shipping_query field to the bot. Use this method to reply to shipping queries. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.answerShippingQuery({
+   *   shippingQueryId: queryId,
+   *   ok: true,
+   *   shippingOptions: [{ id: "post", title: "Post", prices: [{ label: "Delivery", amount: 500 }] }],
+   * });
+   * ```
+   */
   answerShippingQuery(
     params: MethodParameters["answerShippingQuery"],
   ): Promise<MethodsLibReturnType["answerShippingQuery"]>;
-  /** Once the user has confirmed their payment and shipping details, the Bot API sends the final confirmation in the form of an Update with the field pre_checkout_query. Use this method to respond to such pre-checkout queries. On success, True is returned. Note: The Bot API must receive an answer within 10 seconds after the pre-checkout query was sent. */
+  /**
+   * Once the user has confirmed their payment and shipping details, the Bot API sends the final confirmation in the form of an Update with the field pre_checkout_query. Use this method to respond to such pre-checkout queries. On success, True is returned. Note: The Bot API must receive an answer within 10 seconds after the pre-checkout query was sent.
+   * @example
+   * ```ts
+   * await client.answerPreCheckoutQuery({ preCheckoutQueryId: queryId, ok: true });
+   * ```
+   */
   answerPreCheckoutQuery(
     params: MethodParameters["answerPreCheckoutQuery"],
   ): Promise<MethodsLibReturnType["answerPreCheckoutQuery"]>;
-  /** Returns the bot's Telegram Star transactions in chronological order. On success, returns a StarTransactions object. */
+  /**
+   * Returns the bot's Telegram Star transactions in chronological order. On success, returns a StarTransactions object.
+   * @example
+   * ```ts
+   * const transactions = await client.getStarTransactions(0, 20);
+   * ```
+   */
   getStarTransactions(
     offset?: number,
     limit?: number,
   ): Promise<MethodsLibReturnType["getStarTransactions"]>;
-  /** Refunds a successful payment in Telegram Stars. Returns True on success */
+  /**
+   * Refunds a successful payment in Telegram Stars. Returns True on success
+   * @example
+   * ```ts
+   * await client.refundStarPayment(userId, paymentId);
+   * ```
+   */
   refundStarPayment(
     userId: number | string,
     telegramPaymentChargeId: string,
   ): Promise<MethodsLibReturnType["refundStarPayment"]>;
   /** Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns True on success.
   
-	Use this if the data submitted by the user doesn't satisfy the standards your service requires for any reason. For example, if a birthday date seems invalid, a submitted document is blurry, a scan shows evidence of tampering, etc. Supply some details in the error message to make sure the user knows how to correct the issues. */
+	Use this if the data submitted by the user doesn't satisfy the standards your service requires for any reason. For example, if a birthday date seems invalid, a submitted document is blurry, a scan shows evidence of tampering, etc. Supply some details in the error message to make sure the user knows how to correct the issues.
+   * @example
+   * ```ts
+   * await client.setPassportDataErrors(userId, [
+   *   {
+   *     source: "data",
+   *     type: "passport",
+   *     field_name: "document_no",
+   *     data_hash: dataHash,
+   *     message: "The passport has expired",
+   *   },
+   * ]);
+   * ```
+   */
   setPassportDataErrors(
     userId: number | string,
     errors: MethodParameters["setPassportDataErrors"]["errors"],
   ): Promise<MethodsLibReturnType["setPassportDataErrors"]>;
-  /** Use this method to send a game. On success, the sent Message is returned. */
+  /**
+   * Use this method to send a game. On success, the sent Message is returned.
+   * @example
+   * ```ts
+   * await client.sendGame({ chatId, gameShortName: "my_game" });
+   * ```
+   */
   sendGame(
     params: MethodParameters["sendGame"],
   ): Promise<MethodsLibReturnType["sendGame"]>;
-  /** Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the Message is returned, otherwise True is returned. Returns an error, if the new score is not greater than the user's current score in the chat and force is False. */
+  /**
+   * Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the Message is returned, otherwise True is returned. Returns an error, if the new score is not greater than the user's current score in the chat and force is False.
+   * @example
+   * ```ts
+   * await client.setGameScore({ userId, score: 100, chatId, messageId });
+   * ```
+   */
   setGameScore(
     params: MethodParameters["setGameScore"],
   ): Promise<MethodsLibReturnType["setGameScore"]>;
   /** Use this method to get data for high score tables. Will return the score of the specified user and several of their neighbors in a game. Returns an Array of GameHighScore objects.
   
-	This method will currently return scores for the target user, plus two of their closest neighbors on each side. Will also return the top three users if the user and their neighbors are not among them. Please note that this behavior is subject to change. */
+	This method will currently return scores for the target user, plus two of their closest neighbors on each side. Will also return the top three users if the user and their neighbors are not among them. Please note that this behavior is subject to change.
+   * @example
+   * ```ts
+   * const scores = await client.getGameHighScores({ userId, chatId, messageId });
+   * ```
+   */
   getGameHighScores(
     params: MethodParameters["getGameHighScores"],
   ): Promise<MethodsLibReturnType["getGameHighScores"]>;
-  /** Use this method to edit an ephemeral text message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned. */
+  /**
+   * Use this method to edit an ephemeral text message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.editEphemeralMessageText({ chatId, receiverUserId: userId, ephemeralMessageId, text: "Done ✅" });
+   * ```
+   */
   editEphemeralMessageText(
     params: MethodParameters["editEphemeralMessageText"],
   ): Promise<MethodsLibReturnType["editEphemeralMessageText"]>;
-  /** Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned. */
+  /**
+   * Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.editEphemeralMessageMedia({
+   *   chatId,
+   *   receiverUserId: userId,
+   *   ephemeralMessageId,
+   *   media: { type: "photo", media: "https://example.com/new.jpg" },
+   * });
+   * ```
+   */
   editEphemeralMessageMedia(
     params: MethodParameters["editEphemeralMessageMedia"],
   ): Promise<MethodsLibReturnType["editEphemeralMessageMedia"]>;
-  /** Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned. */
+  /**
+   * Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.
+   * @example
+   * ```ts
+   * await client.editEphemeralMessageCaption({
+   *   chatId,
+   *   receiverUserId: userId,
+   *   ephemeralMessageId,
+   *   caption: "New caption",
+   * });
+   * ```
+   */
   editEphemeralMessageCaption(
     params: MethodParameters["editEphemeralMessageCaption"],
   ): Promise<MethodsLibReturnType["editEphemeralMessageCaption"]>;
-  /** Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned. */
+  /**
+   * Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, True is returned.
+   * @example
+   * ```ts
+   * const keyboard = new InlineKeyboardBuilder().text("Done", "done");
+   * await client.editEphemeralMessageReplyMarkup({
+   *   chatId,
+   *   receiverUserId: userId,
+   *   ephemeralMessageId,
+   *   replyMarkup: keyboard,
+   * });
+   * ```
+   */
   editEphemeralMessageReplyMarkup(
     params: MethodParameters["editEphemeralMessageReplyMarkup"],
   ): Promise<MethodsLibReturnType["editEphemeralMessageReplyMarkup"]>;
   /** Use this method to delete a message, including service messages, with the following limitations:
-	- A message can only be deleted if it was sent less than 48 hours ago.
-	- Service messages about a supergroup, channel, or forum topic creation can't be deleted.
-	- A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
-	- Bots can delete outgoing messages in private chats, groups, and supergroups.
-	- Bots can delete incoming messages in private chats.
-	- Bots granted can_post_messages permissions can delete outgoing messages in channels.
-	- If the bot is an administrator of a group, it can delete any message there.
-	- If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
-  - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
-	Returns True on success. */
+   * - A message can only be deleted if it was sent less than 48 hours ago.
+   * - Service messages about a supergroup, channel, or forum topic creation can't be deleted.
+   * - A dice message in a private chat can only be deleted if it was sent more than 24 hours ago.
+   * - Bots can delete outgoing messages in private chats, groups, and supergroups.
+   * - Bots can delete incoming messages in private chats.
+   * - Bots granted can_post_messages permissions can delete outgoing messages in channels.
+   * - If the bot is an administrator of a group, it can delete any message there.
+   * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
+   * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteMessage(chatId, messageId);
+   * ```
+   */
   deleteMessage(
     chatId: number | string,
     messageId: number | string,
   ): Promise<MethodsLibReturnType["deleteMessage"]>;
-  /** Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline. Returns True on success. */
+  /**
+   * Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteEphemeralMessage({ chatId, receiverUserId: userId, ephemeralMessageId });
+   * ```
+   */
   deleteEphemeralMessage(
     args: MethodParameters["deleteEphemeralMessage"],
   ): Promise<MethodsLibReturnType["deleteEphemeralMessage"]>;
-  /** Use this method to delete multiple messages simultaneously. Returns True on success. */
+  /**
+   * Use this method to delete multiple messages simultaneously. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteMessages(chatId, [10, 11, 12]);
+   * ```
+   */
   deleteMessages(
     chatId: number | string,
     messageIds: (number | string)[],
   ): Promise<MethodsLibReturnType["deleteMessages"]>;
-  /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success. */
+  /**
+   * Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteMessageReaction({ chatId, messageId, userId });
+   * ```
+   */
   deleteMessageReaction(
     params: MethodParameters["deleteMessageReaction"],
   ): Promise<MethodsLibReturnType["deleteMessageReaction"]>;
-  /** Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success. */
+  /**
+   * Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteAllMessageReactions({ chatId, userId });
+   * ```
+   */
   deleteAllMessageReactions(
     params: MethodParameters["deleteAllMessageReactions"],
   ): Promise<MethodsLibReturnType["deleteAllMessageReactions"]>;
-  /** Delete messages on behalf of a business account. Requires the can_delete_outgoing_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success. */
+  /**
+   * Delete messages on behalf of a business account. Requires the can_delete_outgoing_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success.
+   * @example
+   * ```ts
+   * await client.deleteBusinessMessages(businessConnectionId, [10, 11, 12]);
+   * ```
+   */
   deleteBusinessMessages(
     businessConnectionId: string,
     messageIds: (number | string)[],
@@ -12026,16 +15579,29 @@ export declare class PollingClient {
   /**
    * Starts the polling process to receive updates from Telegram.
    * @param options - The polling options.
+   * @example
+   * ```ts
+   * // client.login() does the same and also deletes the webhook
+   * await client.polling.startPolling({ timeout: 30, limit: 100 });
+   * ```
    */
   startPolling(options?: ILoginOptions["polling"]): Promise<void>;
   /**
    * Polls for new updates from Telegram.
    * @param options - The polling options.
+   * @example
+   * ```ts
+   * await client.polling.poll({ timeout: 30 });
+   * ```
    */
   poll(options: ILoginOptions["polling"]): Promise<void>;
   /**
    * Closes the polling client, stopping further updates.
    * @returns The closed state of the polling client.
+   * @example
+   * ```ts
+   * client.polling.close();
+   * ```
    */
   close(): boolean;
 }
@@ -12075,6 +15641,11 @@ export declare class WebhookClient {
    * @param path - The path for the webhook endpoint.
    * @param secretToken - The secret token for verifying webhook requests.
    * @param options - The options for the webhook server.
+   * @example
+   * ```ts
+   * // client.login() does the same and also calls setWebhook
+   * await client.webhook.startWebhook("/telegram", "my-secret", { port: 3000, host: "0.0.0.0" });
+   * ```
    */
   startWebhook(
     path?: string,
@@ -12091,6 +15662,15 @@ export declare class WebhookClient {
    * @param requestCallback - The callback function to handle requests.
    * @param options - The options for creating the webhook callback.
    * @returns The created callback function.
+   * @example
+   * ```ts
+   * // Use the callback with your own HTTP server
+   * const callback = await client.webhook.createWebhookCallback(undefined, {
+   *   path: "/telegram",
+   *   secretToken: "my-secret",
+   * });
+   * createServer(callback).listen(3000);
+   * ```
    */
   createWebhookCallback(
     requestCallback?: RequestListener,
@@ -12113,6 +15693,10 @@ export declare class WebhookClient {
   /**
    * Closes the webhook server.
    * @returns The closed state of the webhook client.
+   * @example
+   * ```ts
+   * await client.webhook.close();
+   * ```
    */
   close(): Promise<boolean>;
 }
@@ -12126,8 +15710,22 @@ export declare class WorkerClient {
    */
   constructor(client: TelegramClient);
   /**
+   * Processes an incoming update and stores the result in the updates cache of the client.
+   * @param data - The update data received from Telegram.
+   * @example
+   * ```ts
+   * // Pass an update received in your own way, for example in a serverless function
+   * client.worker.handleUpdate(update);
+   * ```
+   */
+  handleUpdate(data: Update): void;
+  /**
    * Processes an incoming update and emits the corresponding event.
    * @param data - The update data received from Telegram.
+   * @example
+   * ```ts
+   * const result = client.worker.processUpdate(update);
+   * ```
    */
   processUpdate(
     data: Update,
@@ -12154,6 +15752,10 @@ export declare class WorkerClient {
   /**
    * Handles new messages, channel posts, or business messages.
    * @param data - The message data.
+   * @example
+   * ```ts
+   * if (update.message) client.worker.onMessage(update.message);
+   * ```
    */
   onMessage(
     data:
@@ -12165,6 +15767,10 @@ export declare class WorkerClient {
   /**
    * Handles new business connections.
    * @param data - The business connection data.
+   * @example
+   * ```ts
+   * if (update.business_connection) client.worker.onBusinessConnection(update.business_connection);
+   * ```
    */
   onBusinessConnection(
     data: NonNullable<Update["business_connection"]>,
@@ -12172,6 +15778,10 @@ export declare class WorkerClient {
   /**
    * Handles edited messages, channel posts, or business messages.
    * @param data - The edited message data.
+   * @example
+   * ```ts
+   * if (update.edited_message) client.worker.onMessageEdit(update.edited_message);
+   * ```
    */
   onMessageEdit(
     data:
@@ -12182,6 +15792,12 @@ export declare class WorkerClient {
   /**
    * Handles deleted business messages.
    * @param data - The deleted business messages data.
+   * @example
+   * ```ts
+   * if (update.deleted_business_messages) {
+   *   client.worker.onDeletedBusinessMessages(update.deleted_business_messages);
+   * }
+   * ```
    */
   onDeletedBusinessMessages(
     data: NonNullable<Update["deleted_business_messages"]>,
@@ -12189,6 +15805,10 @@ export declare class WorkerClient {
   /**
    * Handles reactions to messages.
    * @param data - The message reaction data.
+   * @example
+   * ```ts
+   * if (update.message_reaction) client.worker.onMessageReaction(update.message_reaction);
+   * ```
    */
   onMessageReaction(
     data: NonNullable<Update["message_reaction"]>,
@@ -12196,6 +15816,12 @@ export declare class WorkerClient {
   /**
    * Handles updates to message reaction counts.
    * @param data - The message reaction count data.
+   * @example
+   * ```ts
+   * if (update.message_reaction_count) {
+   *   client.worker.onMessageReactionCount(update.message_reaction_count);
+   * }
+   * ```
    */
   onMessageReactionCount(
     data: NonNullable<Update["message_reaction_count"]>,
@@ -12203,11 +15829,19 @@ export declare class WorkerClient {
   /**
    * Handles incoming inline queries.
    * @param data - The inline query data.
+   * @example
+   * ```ts
+   * if (update.inline_query) client.worker.onInlineQuery(update.inline_query);
+   * ```
    */
   onInlineQuery(data: NonNullable<Update["inline_query"]>): InlineQuery;
   /**
    * Handles chosen inline results.
    * @param data - The chosen inline result data.
+   * @example
+   * ```ts
+   * if (update.chosen_inline_result) client.worker.onChosenInlineResult(update.chosen_inline_result);
+   * ```
    */
   onChosenInlineResult(
     data: NonNullable<Update["chosen_inline_result"]>,
@@ -12215,16 +15849,28 @@ export declare class WorkerClient {
   /**
    * Handles incoming callback queries.
    * @param data - The callback query data.
+   * @example
+   * ```ts
+   * if (update.callback_query) client.worker.onCallbackQuery(update.callback_query);
+   * ```
    */
   onCallbackQuery(data: NonNullable<Update["callback_query"]>): CallbackQuery;
   /**
    * Handles incoming queries from a widget in a message sent by the bot or via the bot.
    * @param data - The widget query data.
+   * @example
+   * ```ts
+   * if (update.widget_query) client.worker.onWidgetQuery(update.widget_query);
+   * ```
    */
   onWidgetQuery(data: NonNullable<Update["widget_query"]>): WidgetQuery;
   /**
    * Handles incoming queries from a forwarded message with a shared widget.
    * @param data - The shared widget query data.
+   * @example
+   * ```ts
+   * if (update.shared_widget_query) client.worker.onSharedWidgetQuery(update.shared_widget_query);
+   * ```
    */
   onSharedWidgetQuery(
     data: NonNullable<Update["shared_widget_query"]>,
@@ -12232,11 +15878,19 @@ export declare class WorkerClient {
   /**
    * Handles incoming shipping queries.
    * @param data - The shipping query data.
+   * @example
+   * ```ts
+   * if (update.shipping_query) client.worker.onShippingQuery(update.shipping_query);
+   * ```
    */
   onShippingQuery(data: NonNullable<Update["shipping_query"]>): ShippingQuery;
   /**
    * Handles pre-checkout queries.
    * @param data - The pre-checkout query data.
+   * @example
+   * ```ts
+   * if (update.pre_checkout_query) client.worker.onPreCheckoutQuery(update.pre_checkout_query);
+   * ```
    */
   onPreCheckoutQuery(
     data: NonNullable<Update["pre_checkout_query"]>,
@@ -12244,16 +15898,28 @@ export declare class WorkerClient {
   /**
    * Handles new polls.
    * @param data - The poll data.
+   * @example
+   * ```ts
+   * if (update.poll) client.worker.onPoll(update.poll);
+   * ```
    */
   onPoll(data: NonNullable<Update["poll"]>): Poll;
   /**
    * Handles new poll answers.
    * @param data - The poll answer data.
+   * @example
+   * ```ts
+   * if (update.poll_answer) client.worker.onPollAnswer(update.poll_answer);
+   * ```
    */
   onPollAnswer(data: NonNullable<Update["poll_answer"]>): PollAnswer;
   /**
    * Handles updates to the client's chat member status.
    * @param data - The chat member update data.
+   * @example
+   * ```ts
+   * if (update.my_chat_member) client.worker.onMyChatMember(update.my_chat_member);
+   * ```
    */
   onMyChatMember(
     data: NonNullable<Update["my_chat_member"]>,
@@ -12261,21 +15927,37 @@ export declare class WorkerClient {
   /**
    * Handles updates to chat members.
    * @param data - The chat member update data.
+   * @example
+   * ```ts
+   * if (update.chat_member) client.worker.onChatMember(update.chat_member);
+   * ```
    */
   onChatMember(data: NonNullable<Update["chat_member"]>): ChatMemberUpdated;
   /**
    * Handles new chat members being added.
    * @param data - The message data containing new chat members.
+   * @example
+   * ```ts
+   * if (update.message?.new_chat_members) client.worker.onChatMemberAdd(update.message);
+   * ```
    */
   onChatMemberAdd(data: NonNullable<Update["message"]>): Message;
   /**
    * Handles chat members being removed.
    * @param data - The message data containing removed chat members.
+   * @example
+   * ```ts
+   * if (update.message?.left_chat_member) client.worker.onChatMemberRemove(update.message);
+   * ```
    */
   onChatMemberRemove(data: NonNullable<Update["message"]>): Message;
   /**
    * Handles chat join requests.
    * @param data - The chat join request data.
+   * @example
+   * ```ts
+   * if (update.chat_join_request) client.worker.onChatJoinRequest(update.chat_join_request);
+   * ```
    */
   onChatJoinRequest(
     data: NonNullable<Update["chat_join_request"]>,
@@ -12283,11 +15965,19 @@ export declare class WorkerClient {
   /**
    * Handles updates to chat boosts.
    * @param data - The chat boost update data.
+   * @example
+   * ```ts
+   * if (update.chat_boost) client.worker.onChatBoost(update.chat_boost);
+   * ```
    */
   onChatBoost(data: NonNullable<Update["chat_boost"]>): ChatBoostUpdated;
   /**
    * Handles removed chat boosts.
    * @param data - The removed chat boost data.
+   * @example
+   * ```ts
+   * if (update.removed_chat_boost) client.worker.onRemovedChatBoost(update.removed_chat_boost);
+   * ```
    */
   onRemovedChatBoost(
     data: NonNullable<Update["removed_chat_boost"]>,
@@ -12295,6 +15985,10 @@ export declare class WorkerClient {
   /**
    * Handles purchased paid media.
    * @param data - The purchased paid media.
+   * @example
+   * ```ts
+   * if (update.purchased_paid_media) client.worker.onPurchasedPaidMedia(update.purchased_paid_media);
+   * ```
    */
   onPurchasedPaidMedia(
     data: NonNullable<Update["purchased_paid_media"]>,
@@ -12302,6 +15996,10 @@ export declare class WorkerClient {
   /**
    * Handles bot subscription updates.
    * @param data - The subscription update data.
+   * @example
+   * ```ts
+   * if (update.subscription) client.worker.onBotSubscriptionUpdated(update.subscription);
+   * ```
    */
   onBotSubscriptionUpdated(
     data: NonNullable<Update["subscription"]>,
@@ -12309,6 +16007,12 @@ export declare class WorkerClient {
   /**
    * Handles bot message stopped updates.
    * @param data - The message stopped data.
+   * @example
+   * ```ts
+   * if (update.stopped_message_generation) {
+   *   client.worker.onStoppedMessageGeneration(update.stopped_message_generation);
+   * }
+   * ```
    */
   onStoppedMessageGeneration(
     data: NonNullable<Update["stopped_message_generation"]>,
@@ -12325,11 +16029,23 @@ export declare class MenuButton {
     url: string;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (menuButton.isDefaultAndCmd()) console.log("The menu shows the commands");
+   * ```
+   */
   isDefaultAndCmd(): this is this & {
     text?: undefined;
     webApp?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (menuButton.isWebApp()) console.log(menuButton.text, menuButton.webApp.url);
+   * ```
+   */
   isWebApp(): this is this & {
     text: string;
     webApp: WebAppInfo;
@@ -12373,6 +16089,12 @@ export declare class ClientUser extends User {
   /**
    * Fetch about the client/bot
    * @param options - options for fetch client/bot
+   * @example
+   * ```ts
+   * const fresh = await botUser.fetch();
+   * const full = await botUser.fetch({ fullInfo: true });
+   * console.log(full.bio);
+   * ```
    */
   override fetch(
     options?: Omit<IFetchOptions, "cache" | "fullInfo"> & { fullInfo?: false },
@@ -12395,6 +16117,11 @@ export declare class ClientUser extends User {
    * Returns the bot's Telegram Star transactions in chronological order.
    * @param options - out parameters.
    * @returns On success, returns a StarTransactions object.
+   * @example
+   * ```ts
+   * const transactions = await botUser.fetchStarTransactions({ limit: 20 });
+   * for (const transaction of transactions) console.log(transaction.amount);
+   * ```
    */
   fetchStarTransactions(options?: {
     /** The maximum number of transactions to be retrieved. Values between 1-100 are accepted. Defaults to 100. */
@@ -12405,6 +16132,11 @@ export declare class ClientUser extends User {
   /**
    * Returns the list of gifts that can be sent by the bot to users. Requires no parameters.
    * @returns Returns a Gifts object.
+   * @example
+   * ```ts
+   * const gifts = await botUser.fetchGifts();
+   * for (const gift of gifts) console.log(gift.id);
+   * ```
    */
   fetchGifts(): Promise<Gifts>;
   /**
@@ -12412,6 +16144,13 @@ export declare class ClientUser extends User {
    * @param commands - A list of bot commands to be set as the list of the bot's commands. At most 100 commands can be specified
    * @param options - Options for setting commands, including scope and language code
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setCommands([
+   *   { command: "start", description: "Start the bot" },
+   *   { command: "help", description: "Show help" },
+   * ]);
+   * ```
    */
   setCommands(
     commands: readonly BotCommand[],
@@ -12427,6 +16166,10 @@ export declare class ClientUser extends User {
    * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned.
+   * @example
+   * ```ts
+   * const commands = await botUser.fetchCommands();
+   * ```
    */
   fetchCommands(
     score?: BotCommandScope,
@@ -12437,6 +16180,10 @@ export declare class ClientUser extends User {
    * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.deleteCommands();
+   * ```
    */
   deleteCommands(
     score?: BotCommandScope,
@@ -12447,18 +16194,30 @@ export declare class ClientUser extends User {
    * @param name - New bot name; 0-64 characters. Pass an empty string to remove the dedicated name for the given language
    * @param language - A two-letter ISO 639-1 language code. If empty, the name will be shown to all users for whose language there is no dedicated name
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setName("Weather bot");
+   * ```
    */
   setName(name?: string, language?: LanguageCode): Promise<true>;
   /**
    * Use this method to change settings of the bot. Settings that aren't specified remain unchanged.
    * @param settings - New settings of the bot
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setSettings({ canJoinGroups: true, hasTopicsEnabled: false });
+   * ```
    */
   setSettings(settings: MethodParameters["setMySettings"]): Promise<true>;
   /**
    * Use this method to get the current bot name for the given user language.
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns bot name on success
+   * @example
+   * ```ts
+   * const name = await botUser.fetchName();
+   * ```
    */
   fetchName(language?: LanguageCode): Promise<string>;
   /**
@@ -12466,12 +16225,20 @@ export declare class ClientUser extends User {
    * @param description - New bot description; 0-512 characters. Pass an empty string to remove the dedicated description for the given language
    * @param language - A two-letter ISO 639-1 language code. If empty, the description will be applied to all users for whose language there is no dedicated description
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setDescription("Sends a forecast every morning.");
+   * ```
    */
   setDescription(description?: string, language?: LanguageCode): Promise<true>;
   /**
    * Use this method to get the current bot description for the given user language.
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns bot description on success.
+   * @example
+   * ```ts
+   * const description = await botUser.fetchDescription();
+   * ```
    */
   fetchDescription(language?: LanguageCode): Promise<string>;
   /**
@@ -12479,6 +16246,10 @@ export declare class ClientUser extends User {
    * @param description - New short description for the bot; 0-120 characters. Pass an empty string to remove the dedicated short description for the given language
    * @param language - A two-letter ISO 639-1 language code. If empty, the short description will be applied to all users for whose language there is no dedicated short description
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setShortDescription("Daily weather forecast");
+   * ```
    */
   setShortDescription(
     description?: string,
@@ -12488,17 +16259,29 @@ export declare class ClientUser extends User {
    * Use this method to get the current bot short description for the given user language.
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns bot short description on success
+   * @example
+   * ```ts
+   * const description = await botUser.fetchShortDescription();
+   * ```
    */
   fetchShortDescription(language?: LanguageCode): Promise<string>;
   /**
    * Changes the profile photo of the bot.
    * @param photo - The new profile photo to set.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setProfilePhoto({ type: "static", photo: createReadStream("./avatar.jpg") });
+   * ```
    */
   setProfilePhoto(photo: InputProfilePhoto): Promise<true>;
   /**
    * Removes the profile photo of the bot.
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.removeProfilePhoto();
+   * ```
    */
   removeProfilePhoto(): Promise<true>;
   /**
@@ -12506,12 +16289,23 @@ export declare class ClientUser extends User {
    * @param chatId - Unique identifier for the target private chat. If not specified, default bot's menu button will be changed
    * @param menu - An object for the bot's new menu button. Defaults to MenuButtonDefault
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setMenuButton(undefined, { type: "commands" });
+   * ```
    */
-  setMenuButton(chatId?: number, menu?: MenuButton): Promise<true>;
+  setMenuButton(
+    chatId?: number,
+    menu?: import("@telegram.ts/types").MenuButton,
+  ): Promise<true>;
   /**
    * Use this method to get the current value of the bot's menu button in a private chat, or the default menu button.
    * @param chatId - Unique identifier for the target private chat. If not specified, default bot's menu button will be returned
    * @returns Returns MenuButton on success.
+   * @example
+   * ```ts
+   * const button = await botUser.fetchMenuButton();
+   * ```
    */
   fetchMenuButton(chatId?: number): Promise<MenuButton>;
   /**
@@ -12519,6 +16313,10 @@ export declare class ClientUser extends User {
    * @param rights - An object describing new default administrator rights. If not specified, the default administrator rights will be cleared
    * @param forChannels - Pass True to change the default administrator rights of the bot in channels. Otherwise, the default administrator rights of the bot for groups and supergroups will be changed
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await botUser.setAdministratorRights({ pinMessages: true, inviteUsers: true });
+   * ```
    */
   setAdministratorRights(
     rights?: ChatPermissionFlags,
@@ -12528,6 +16326,10 @@ export declare class ClientUser extends User {
    * Use this method to get the current default administrator rights of the bot.
    * @param forChannels - Pass True to get default administrator rights of the bot in channels. Otherwise, default administrator rights of the bot for groups and supergroups will be returned.
    * @returns Returns ChatAdministratorRights on success.
+   * @example
+   * ```ts
+   * const rights = await botUser.fetchAdministratorRigths();
+   * ```
    */
   fetchAdministratorRigths(
     forChannels?: boolean,
@@ -12535,12 +16337,21 @@ export declare class ClientUser extends User {
   /**
    * A method to get the current Telegram Stars balance of the bot. Requires no parameters.
    * @returns On success, returns a StarAmount object.
+   * @example
+   * ```ts
+   * const balance = await botUser.fetchStarBalance();
+   * console.log(balance.amount);
+   * ```
    */
   fetchStarBalance(): Promise<StarAmount>;
   /**
    * Checks if this ClientUser is equal to another ClientUser.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of ClientUser and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * if (client.user && botUser.equals(client.user)) console.log("This is me");
+   * ```
    */
   override equals(other: ClientUser): boolean;
 }
@@ -12558,7 +16369,13 @@ export class BotAccessSettings extends Base {
   users?: User[];
   /** Whether the bot's access is restricted */
   isAccessRestricted: boolean;
-  /** Makes the class iterable, returning each `User` object. */
+  /**
+   * Makes the class iterable, returning each `User` object.
+   * @example
+   * ```ts
+   * for (const user of settings) console.log(user.firstName);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<User>;
 }
 
@@ -12593,10 +16410,34 @@ export interface ClientOptions {
   restOptions?: IRestOptions;
   chatCacheMaxSize?: number;
   userCacheMaxSize?: number;
+  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 1000. */
+  updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
   pollingTimeout?: number;
 }
+
+/**
+ * Shows the text in a draft while it is being generated, then sends it as a regular message.
+ * @param client - The client that sends the message.
+ * @param target - The chat, drafts are shown only in private chats.
+ * @param source - The pieces of the text.
+ * @param options - The options of the stream and of the sent message.
+ * @example
+ * ```ts
+ * async function* generate() {
+ *   yield "The answer ";
+ *   yield "appears piece by piece.";
+ * }
+ * await streamMessage(client, { chatId, isPrivate: true }, generate());
+ * ```
+ */
+export declare function streamMessage(
+  client: TelegramClient | BaseClient,
+  target: { chatId: string; isPrivate: boolean },
+  source: MessageStreamSource,
+  options?: IMessageStreamOptions,
+): Promise<IMessageStreamResult>;
 
 /** Represents a Telegram client for interacting with the Telegram API. */
 export declare class TelegramClient extends BaseClient {
@@ -12624,19 +16465,46 @@ export declare class TelegramClient extends BaseClient {
    * @returns The uptime in milliseconds, or null if the client is not ready.
    */
   get uptime(): number | null;
-  /** Fetch about the client/bot */
+  /**
+   * Fetch about the client/bot
+   * @example
+   * ```ts
+   * const bot = await client.fetchApplication();
+   * console.log(bot.username);
+   * ```
+   */
   fetchApplication(): Promise<ClientUser>;
   /**
    * Logs in to the Telegram API using the specified options.
    * @param options - The login options.
    * @throws {TelegramError} If invalid options are provided.
+   * @example
+   * ```ts
+   * // Long polling with the default settings
+   * await client.login();
+   *
+   * // Or choose the update types to receive
+   * await client.login({ polling: { allowedUpdates: ["message", "callback_query"] } });
+   * ```
    */
   login(options?: ILoginOptions): Promise<void>;
-  /** Destroys the client, closing all connections. */
+  /**
+   * Destroys the client, closing all connections.
+   * @example
+   * ```ts
+   * process.once("SIGINT", () => client.destroy());
+   * ```
+   */
   destroy(): Promise<void>;
   /**
    * Asynchronously disposes of the client, closing all connections.
    * Implements `Symbol.asyncDispose` by calling `destroy()`.
+   * @example
+   * ```ts
+   * // The client is destroyed at the end of the block
+   * await using bot = new TelegramClient(token);
+   * await bot.login();
+   * ```
    */
   [Symbol.asyncDispose](): Promise<void>;
 }
@@ -12674,12 +16542,22 @@ export declare class Base {
    * @param propsRecursive Optional. If true, calls toJSON method on nested objects.
    * @param props Optional. Specific properties to include/exclude, or rename.
    * @returns Flattened object.
+   * @example
+   * ```ts
+   * console.log(JSON.stringify(user.toJSON()));
+   * ```
    */
   toJSON(
     propsRecursive?: boolean,
     ...props: Record<string, boolean | string>[]
   ): Record<string, any>;
-  /** Returns the id instance Chat, User, ChatMember and other */
+  /**
+   * Returns the id instance Chat, User, ChatMember and other
+   * @example
+   * ```ts
+   * console.log(user.valueOf());
+   * ```
+   */
   valueOf(): string | null;
 }
 
@@ -12754,6 +16632,10 @@ export declare class WebhookInfo extends Base {
    * Use this method to remove webhook integration if you decide to switch back to getUpdates.
    * @param dropPendingUpdates - Pass True to drop all pending updates
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await webhookInfo.delete(true);
+   * ```
    */
   delete(dropPendingUpdates?: boolean): Promise<true>;
   /** Return the timestamp most recent error that happened when trying to deliver an update via webhook, in milliseconds */
@@ -12951,7 +16833,13 @@ export declare class UserChatBoosts {
   boosts: Collection<string, ChatBoost>;
   /** The boost count added to the chat by the user */
   count: number;
-  /** Makes the class iterable, returning each `ChatBoost` object. */
+  /**
+   * Makes the class iterable, returning each `ChatBoost` object.
+   * @example
+   * ```ts
+   * for (const boost of boosts) console.log(boost.id);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<ChatBoost>;
 }
 
@@ -12992,6 +16880,12 @@ export declare class RevenueWithdrawalState {
   /** Date the withdrawal was completed */
   get createdAt(): Date | null;
 
+  /**
+   * @example
+   * ```ts
+   * if (withdrawal.isSucceeded()) console.log(withdrawal.url);
+   * ```
+   */
   isSucceeded(): this is this & {
     createdTimestamp: number;
     url: string;
@@ -13056,6 +16950,12 @@ export declare class TransactionPartner extends Base {
   /** Number of months the gifted Telegram Premium subscription will be active for; for “premium_purchase” transactions only */
   premiumSubscriptionDuration?: number;
 
+  /**
+   * @example
+   * ```ts
+   * if (partner.isUser()) console.log(partner.user.firstName);
+   * ```
+   */
   isUser(): this is this & {
     withdrawal?: undefined;
     user: User;
@@ -13071,6 +16971,12 @@ export declare class TransactionPartner extends Base {
     premiumSubscriptionDuration?: number;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (partner.isChat()) console.log(partner.chat.title);
+   * ```
+   */
   isChat(): this is this & {
     withdrawal?: undefined;
     user?: undefined;
@@ -13086,6 +16992,12 @@ export declare class TransactionPartner extends Base {
     premiumSubscriptionDuration?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (partner.isFragment()) console.log(partner.withdrawal?.url);
+   * ```
+   */
   isFragment(): this is this & {
     withdrawal: RevenueWithdrawalState;
     user?: undefined;
@@ -13101,6 +17013,12 @@ export declare class TransactionPartner extends Base {
     premiumSubscriptionDuration?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (partner.isTelegramApi()) console.log(partner.requestCount);
+   * ```
+   */
   isTelegramApi(): this is this & {
     withdrawal?: undefined;
     user?: undefined;
@@ -13116,6 +17034,12 @@ export declare class TransactionPartner extends Base {
     premiumSubscriptionDuration?: undefined;
   };
 
+  /**
+   * @example
+   * ```ts
+   * if (partner.isAffiliateProgram()) console.log(partner.commissionRate);
+   * ```
+   */
   isAffiliateProgram(): this is this & {
     withdrawal?: undefined;
     user?: undefined;
@@ -13157,6 +17081,10 @@ export declare class StarTransaction extends Base {
    * Refunds a successful payment in Telegram Stars.
    * @param userId - Identifier of the user whose payment will be refunded
    * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await transaction.refundStarPayment(userId);
+   * ```
    */
   refundStarPayment(userId: string | number): Promise<true>;
   /** Return the timestamp transaction was created */
@@ -13343,12 +17271,23 @@ export declare class InlineKeyboardBuilder {
    * Adds buttons to the last row of the inline keyboard.
    * @param buttons - The buttons to add.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.add(
+   *   InlineKeyboardBuilder.text("Yes", "yes"),
+   *   InlineKeyboardBuilder.text("No", "no"),
+   * );
+   * ```
    */
   add(...buttons: InlineKeyboardButton[]): this;
   /**
    * Adds a new row of buttons to the inline keyboard.
    * @param buttons - The buttons to add.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.text("First row", "first").row().text("Second row", "second");
+   * ```
    */
   row(...buttons: InlineKeyboardButton[]): this;
   /**
@@ -13357,6 +17296,10 @@ export declare class InlineKeyboardBuilder {
    * @param url - The URL to be opened when the button is pressed.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.url("Open the site", "https://telegramsjs.dev");
+   * ```
    */
   url(text: string, url: string, options?: MarkupOptions): this;
   /**
@@ -13365,6 +17308,10 @@ export declare class InlineKeyboardBuilder {
    * @param url - The URL to be opened when the button is pressed.
    * @param options - Additional button style and icon.
    * @returns The created URL button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.url("Open the site", "https://telegramsjs.dev");
+   * ```
    */
   static url(
     text: string,
@@ -13377,6 +17324,10 @@ export declare class InlineKeyboardBuilder {
    * @param data - The callback data.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.text("Buy", "buy", { style: "success" });
+   * ```
    */
   text(text: string, data?: string, options?: MarkupOptions): this;
   /**
@@ -13385,6 +17336,10 @@ export declare class InlineKeyboardBuilder {
    * @param data - The callback data.
    * @param options - Additional button style and icon.
    * @returns The created callback button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.text("Buy", "buy");
+   * ```
    */
   static text(
     text: string,
@@ -13397,6 +17352,10 @@ export declare class InlineKeyboardBuilder {
    * @param url - The URL to the WebApp.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.webApp("Open the app", "https://example.com/app");
+   * ```
    */
   webApp(text: string, url: string, options?: MarkupOptions): this;
   /**
@@ -13405,6 +17364,10 @@ export declare class InlineKeyboardBuilder {
    * @param url - The URL to the WebApp.
    * @param options - Additional button style and icon.
    * @returns The created WebApp button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.webApp("Open the app", "https://example.com/app");
+   * ```
    */
   static webApp(
     text: string,
@@ -13417,6 +17380,10 @@ export declare class InlineKeyboardBuilder {
    * @param loginUrl - The login URL or LoginUrl object.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.login("Log in", "https://example.com/login");
+   * ```
    */
   login(
     text: string,
@@ -13429,6 +17396,10 @@ export declare class InlineKeyboardBuilder {
    * @param loginUrl - The login URL or LoginUrl object.
    * @param options - Additional button style and icon.
    * @returns The created login button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.login("Log in", "https://example.com/login");
+   * ```
    */
   static login(
     text: string,
@@ -13441,6 +17412,10 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.switchInline("Share", "cats");
+   * ```
    */
   switchInline(text: string, query?: string, options?: MarkupOptions): this;
   /**
@@ -13449,6 +17424,10 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to.
    * @param options - Additional button style and icon.
    * @returns The created switch inline button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.switchInline("Share", "cats");
+   * ```
    */
   static switchInline(
     text: string,
@@ -13461,6 +17440,10 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to in the current chat.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.switchInlineCurrent("Search here", "cats");
+   * ```
    */
   switchInlineCurrent(
     text: string,
@@ -13473,6 +17456,10 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to in the current chat.
    * @param options - Additional button style and icon.
    * @returns The created switch inline current chat button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.switchInlineCurrent("Search here", "cats");
+   * ```
    */
   static switchInlineCurrent(
     text: string,
@@ -13485,6 +17472,10 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to in the chosen chat.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.switchInlineChosen("Share in a group", { query: "cats", allow_group_chats: true });
+   * ```
    */
   switchInlineChosen(
     text: string,
@@ -13497,6 +17488,13 @@ export declare class InlineKeyboardBuilder {
    * @param query - The inline query to switch to in the chosen chat.
    * @param options - Additional button style and icon.
    * @returns The created switch inline chosen chat button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.switchInlineChosen("Share in a group", {
+   *   query: "cats",
+   *   allow_group_chats: true,
+   * });
+   * ```
    */
   static switchInlineChosen(
     text: string,
@@ -13509,6 +17507,10 @@ export declare class InlineKeyboardBuilder {
    * @param copyText - The text copy or CopyTextButton object.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.copyText("Copy the code", "SALE-2026");
+   * ```
    */
   copyText(
     text: string,
@@ -13521,6 +17523,10 @@ export declare class InlineKeyboardBuilder {
    * @param copyText - The text copy or CopyTextButton object.
    * @param options - Additional button style and icon.
    * @returns The created copy text button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.copyText("Copy the code", "SALE-2026");
+   * ```
    */
   static copyText(
     text: string,
@@ -13532,6 +17538,11 @@ export declare class InlineKeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * // Must be the first button in the first row
+   * keyboard.game("Play");
+   * ```
    */
   game(text: string, options?: MarkupOptions): this;
   /**
@@ -13539,6 +17550,10 @@ export declare class InlineKeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The created game button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.game("Play");
+   * ```
    */
   static game(
     text: string,
@@ -13549,6 +17564,11 @@ export declare class InlineKeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * // Must be the first button in the first row
+   * keyboard.pay("Pay 10 ⭐");
+   * ```
    */
   pay(text: string, options?: MarkupOptions): this;
   /**
@@ -13556,6 +17576,10 @@ export declare class InlineKeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The created pay button.
+   * @example
+   * ```ts
+   * const button = InlineKeyboardBuilder.pay("Pay 10 ⭐");
+   * ```
    */
   static pay(
     text: string,
@@ -13564,12 +17588,21 @@ export declare class InlineKeyboardBuilder {
   /**
    * Creates a deep copy of the current InlineKeyboard instance.
    * @returns A new instance of InlineKeyboard with the same buttons.
+   * @example
+   * ```ts
+   * const copy = keyboard.clone().text("Back", "back");
+   * ```
    */
   clone(): InlineKeyboardBuilder;
   /**
    * Combines the current inline keyboard with another one.
    * @param other - The other InlineKeyboard instance to combine with.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * const navigation = new InlineKeyboardBuilder().text("Back", "back");
+   * keyboard.combine(navigation);
+   * ```
    */
   combine(
     other:
@@ -13582,6 +17615,10 @@ export declare class InlineKeyboardBuilder {
    * Creates an InlineKeyboard instance from another instance or a 2D array of buttons.
    * @param source - The source InlineKeyboard instance or 2D array of buttons.
    * @returns A new instance of InlineKeyboard.
+   * @example
+   * ```ts
+   * const keyboard = InlineKeyboardBuilder.from([[{ text: "Yes", callback_data: "yes" }]]);
+   * ```
    */
   static from(
     source: InlineKeyboardBuilder | InlineKeyboardButton[][],
@@ -13590,6 +17627,10 @@ export declare class InlineKeyboardBuilder {
    * Checks if this inline keyboard is equal to another inline keyboard.
    * @param other - The other inline keyboard to compare with.
    * @returns True if both keyboards are equal based on their structure and button properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(keyboard.equals(keyboard.clone())); // true
+   * ```
    */
   equals(
     other:
@@ -13598,6 +17639,10 @@ export declare class InlineKeyboardBuilder {
   /**
    * Converts the inline keyboard to a JSON format suitable for Telegram API.
    * @returns An object representing the inline keyboard in JSON format.
+   * @example
+   * ```ts
+   * const { inline_keyboard } = keyboard.toJSON();
+   * ```
    */
   toJSON(): { inline_keyboard: InlineKeyboardButton[][] };
 }
@@ -13624,12 +17669,20 @@ export declare class KeyboardBuilder {
    * Adds buttons to the last row of the keyboard.
    * @param buttons - The buttons to add.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.add(KeyboardBuilder.text("Yes"), KeyboardBuilder.text("No"));
+   * ```
    */
   add(...buttons: KeyboardButton[]): this;
   /**
    * Adds a new row of buttons to the keyboard.
    * @param buttons - The buttons to add.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("First row").row().text("Second row");
+   * ```
    */
   row(...buttons: KeyboardButton[]): this;
   /**
@@ -13637,6 +17690,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Menu").text("Help");
+   * ```
    */
   text(text: string, options?: MarkupOptions): this;
   /**
@@ -13644,6 +17701,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The created text button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.text("Menu");
+   * ```
    */
   static text(
     text: string,
@@ -13656,6 +17717,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestUsers("Choose a friend", 1, { request_id: 1, request_name: true });
+   * ```
    */
   requestUsers(
     text: string,
@@ -13670,6 +17735,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The created request users button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestUsers("Choose a friend", 1);
+   * ```
    */
   static requestUsers(
     text: string,
@@ -13684,6 +17753,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestChat("Choose a channel", 2, { request_id: 2, chat_is_channel: true });
+   * ```
    */
   requestChat(
     text: string,
@@ -13698,6 +17771,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The created request chat button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestChat("Choose a group", 2);
+   * ```
    */
   static requestChat(
     text: string,
@@ -13710,6 +17787,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestContact("Share my phone number");
+   * ```
    */
   requestContact(text: string, options?: MarkupOptions): this;
   /**
@@ -13717,6 +17798,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The created request contact button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestContact("Share my phone number");
+   * ```
    */
   static requestContact(
     text: string,
@@ -13727,6 +17812,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestLocation("Share my location");
+   * ```
    */
   requestLocation(text: string, options?: MarkupOptions): this;
   /**
@@ -13734,6 +17823,10 @@ export declare class KeyboardBuilder {
    * @param text - The button text.
    * @param options - Additional button style and icon.
    * @returns The created request location button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestLocation("Share my location");
+   * ```
    */
   static requestLocation(
     text: string,
@@ -13745,6 +17838,10 @@ export declare class KeyboardBuilder {
    * @param type - The type of the poll button.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestPoll("Create a quiz", "quiz");
+   * ```
    */
   requestPoll(
     text: string,
@@ -13757,6 +17854,10 @@ export declare class KeyboardBuilder {
    * @param type - The type of the poll button.
    * @param options - Additional button style and icon.
    * @returns The created request poll button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestPoll("Create a quiz", "quiz");
+   * ```
    */
   static requestPoll(
     text: string,
@@ -13770,6 +17871,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The created instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.requestManagedBot("Create a bot", 3, { suggested_name: "My shop" });
+   * ```
    */
   requestManagedBot(
     text: string,
@@ -13784,6 +17889,10 @@ export declare class KeyboardBuilder {
    * @param options - Additional options for the button.
    * @param buttonOptions - Additional button style and icon.
    * @returns The created request managed bot button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.requestManagedBot("Create a bot", 3);
+   * ```
    */
   static requestManagedBot(
     text: string,
@@ -13797,6 +17906,10 @@ export declare class KeyboardBuilder {
    * @param url - The URL of the web app.
    * @param options - Additional button style and icon.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.webApp("Open the app", "https://example.com/app");
+   * ```
    */
   webApp(text: string, url: string, options?: MarkupOptions): this;
   /**
@@ -13805,6 +17918,10 @@ export declare class KeyboardBuilder {
    * @param url - The URL of the web app.
    * @param options - Additional button style and icon.
    * @returns The created web app button.
+   * @example
+   * ```ts
+   * const button = KeyboardBuilder.webApp("Open the app", "https://example.com/app");
+   * ```
    */
   static webApp(
     text: string,
@@ -13815,46 +17932,79 @@ export declare class KeyboardBuilder {
    * Sets the keyboard as persistent or not.
    * @param isEnabled - Indicates whether the keyboard should be persistent.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Menu").persistent();
+   * ```
    */
   persistent(isEnabled?: boolean): this;
   /**
    * Sets the keyboard as selective or not.
    * @param isEnabled - Indicates whether the keyboard should be selective.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * // Show the keyboard only to the mentioned users
+   * replyKeyboard.text("Menu").selected();
+   * ```
    */
   selected(isEnabled?: boolean): this;
   /**
    * Sets the keyboard as a one-time keyboard or not.
    * @param isEnabled - Indicates whether the keyboard should be a one-time keyboard.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Yes").text("No").oneTime();
+   * ```
    */
   oneTime(isEnabled?: boolean): this;
   /**
    * Sets the keyboard to be resized or not.
    * @param isEnabled - Indicates whether the keyboard should be resized.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Menu").resized();
+   * ```
    */
   resized(isEnabled?: boolean): this;
   /**
    * Sets the placeholder text for the input field.
    * @param value - The placeholder text.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Menu").placeholder("Choose an option");
+   * ```
    */
   placeholder(value: string): this;
   /**
    * Creates a deep copy of the current Keyboard instance.
    * @returns A new instance of Keyboard with the same buttons and properties.
+   * @example
+   * ```ts
+   * const copy = replyKeyboard.clone();
+   * ```
    */
   clone(keyboard?: KeyboardButton[][]): KeyboardBuilder;
   /**
    * Builds the keyboard structure.
    * @returns The built keyboard structure.
+   * @example
+   * ```ts
+   * const rows = replyKeyboard.build();
+   * ```
    */
   build(): KeyboardButton[][];
   /**
    * Combines the current keyboard with another one.
    * @param keyboard - The other Keyboard instance to combine with.
    * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.combine(new KeyboardBuilder().text("Back"));
+   * ```
    */
   combine(
     keyboard:
@@ -13870,6 +18020,10 @@ export declare class KeyboardBuilder {
    * Creates a Keyboard instance from another instance or a 2D array of buttons.
    * @param source - The source Keyboard instance or 2D array of buttons.
    * @returns A new instance of Keyboard.
+   * @example
+   * ```ts
+   * const keyboard = KeyboardBuilder.from([["Yes", "No"], ["Cancel"]]);
+   * ```
    */
   static from(
     source: (string | KeyboardButton)[][] | KeyboardBuilder,
@@ -13878,11 +18032,19 @@ export declare class KeyboardBuilder {
    * Checks if this keyboard is equal to another keyboard.
    * @param other - The other keyboard to compare with.
    * @returns True if both keyboards are equal based on their structure and properties, otherwise false.
+   * @example
+   * ```ts
+   * console.log(replyKeyboard.equals(new KeyboardBuilder().text("Menu")));
+   * ```
    */
   equals(other: KeyboardBuilder | ReplyKeyboardMarkup): boolean;
   /**
    * Converts the keyboard to a JSON format suitable for Telegram API.
    * @returns An object representing the keyboard in JSON format.
+   * @example
+   * ```ts
+   * await chat.send("Choose:", { replyMarkup: replyKeyboard.toJSON() });
+   * ```
    */
   toJSON(): ReplyKeyboardMarkup;
 }
@@ -13896,6 +18058,11 @@ export declare class InlineQueryResultBuilder {
    * @param title - Title of the result.
    * @param inputMessageContent - Content of the message to be sent.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("Hello!");
+   * const result = InlineQueryResultBuilder.article("1", "Greeting", content);
+   * ```
    */
   static article(
     id: string,
@@ -13912,6 +18079,10 @@ export declare class InlineQueryResultBuilder {
    * @param title - Title.
    * @param audioUrl - A valid URL for the audio file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.audio("1", "Song", "https://example.com/song.mp3");
+   * ```
    */
   static audio(
     id: string,
@@ -13928,6 +18099,10 @@ export declare class InlineQueryResultBuilder {
    * @param phoneNumber - Contact's phone number.
    * @param firstName - Contact's first name
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.contact("1", "+380000000000", "Ann");
+   * ```
    */
   static contact(
     id: string,
@@ -13943,6 +18118,10 @@ export declare class InlineQueryResultBuilder {
    * @param id - Unique identifier for this result, 1-64 Bytes.
    * @param gameShortName - Short name of the game.
    * @param replyMarkup - Inline keyboard attached to the message.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.game("1", "my_game");
+   * ```
    */
   static game(
     id: string,
@@ -13955,6 +18134,10 @@ export declare class InlineQueryResultBuilder {
    * @param title - Title for the result.
    * @param url - A valid URL for the file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.documentPdf("1", "Report", "https://example.com/report.pdf");
+   * ```
    */
   static documentPdf(
     id: string,
@@ -13971,6 +18154,10 @@ export declare class InlineQueryResultBuilder {
    * @param title - Title for the result.
    * @param url - A valid URL for the file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.documentZip("1", "Archive", "https://example.com/files.zip");
+   * ```
    */
   static documentZip(
     id: string,
@@ -13987,6 +18174,14 @@ export declare class InlineQueryResultBuilder {
    * @param gifUrl - A valid URL for the GIF file. File size must not exceed 1MB.
    * @param thumbnailUrl - URL of the static (JPEG or GIF) or animated (MPEG4) thumbnail for the result.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.gif(
+   *   "1",
+   *   "https://example.com/funny.gif",
+   *   "https://example.com/funny.jpg",
+   * );
+   * ```
    */
   static gif(
     id: string,
@@ -14004,6 +18199,10 @@ export declare class InlineQueryResultBuilder {
    * @param longitude - Location longitude in degrees.
    * @param title - Location title.
    * @param options - out parameters
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.location("1", 50.4501, 30.5234, "Kyiv");
+   * ```
    */
   static location(
     id: string,
@@ -14021,6 +18220,14 @@ export declare class InlineQueryResultBuilder {
    * @param mpeg4Url - A valid URL for the MPEG4 file. File size must not exceed 1MB.
    * @param thumbnailUrl - URL of the static (JPEG or GIF) or animated (MPEG4) thumbnail for the result.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.mpeg4Gif(
+   *   "1",
+   *   "https://example.com/funny.mp4",
+   *   "https://example.com/funny.jpg",
+   * );
+   * ```
    */
   static mpeg4Gif(
     id: string,
@@ -14037,6 +18244,14 @@ export declare class InlineQueryResultBuilder {
    * @param photoUrl - A valid URL of the photo. Photo must be in jpeg format. Photo size must not exceed 5MB.
    * @param thumbnailUrl - URL of the thumbnail for the photo.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.photo(
+   *   "1",
+   *   "https://example.com/cat.jpg",
+   *   "https://example.com/cat-small.jpg",
+   * );
+   * ```
    */
   static photo(
     id: string,
@@ -14051,6 +18266,15 @@ export declare class InlineQueryResultBuilder {
    * Represents a venue. By default, the venue will be sent by the user. Alternatively, you can use *input\_message\_content* to send a message with the specified content instead of the venue.
    * @param id - Unique identifier for this result, 1-64 Bytes.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.venue("1", {
+   *   latitude: 50.4501,
+   *   longitude: 30.5234,
+   *   title: "Coffee shop",
+   *   address: "Khreshchatyk St, 1",
+   * });
+   * ```
    */
   static venue(
     id: string,
@@ -14065,6 +18289,16 @@ export declare class InlineQueryResultBuilder {
    * @param videoUrl - A valid URL for the embedded video player or video file.
    * @param thumbnailUrl - URL of the thumbnail (JPEG only) for the video.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.videoHtml(
+   *   "1",
+   *   "Trailer",
+   *   "https://example.com/player.html",
+   *   "https://example.com/trailer.jpg",
+   *   { input_message_content: InputMessageContentBuilder.text("https://example.com/player.html") },
+   * );
+   * ```
    */
   static videoHtml(
     id: string,
@@ -14085,6 +18319,15 @@ export declare class InlineQueryResultBuilder {
    * @param videoUrl - A valid URL for the embedded video player or video file.
    * @param thumbnailUrl - URL of the thumbnail (JPEG only) for the video.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.videoMp4(
+   *   "1",
+   *   "Trailer",
+   *   "https://example.com/trailer.mp4",
+   *   "https://example.com/trailer.jpg",
+   * );
+   * ```
    */
   static videoMp4(
     id: string,
@@ -14102,6 +18345,10 @@ export declare class InlineQueryResultBuilder {
    * @param title - Recording title.
    * @param url - A valid URL for the voice recording.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultBuilder.voice("1", "Greeting", "https://example.com/voice.ogg");
+   * ```
    */
   static voice(
     id: string,
@@ -14120,6 +18367,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param id - Unique identifier for this result, 1-64 bytes.
    * @param fileId - A valid file identifier for the audio file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.audio("1", fileId);
+   * ```
    */
   static audio(
     id: string,
@@ -14135,6 +18386,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param title - Title for the result.
    * @param fileId - A valid file identifier for the file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.document("1", "Report", fileId);
+   * ```
    */
   static document(
     id: string,
@@ -14150,6 +18405,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param id - Unique identifier for this result, 1-64 bytes.
    * @param fileId - A valid file identifier for the GIF file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.gif("1", fileId);
+   * ```
    */
   static gif(
     id: string,
@@ -14161,6 +18420,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param id - Unique identifier for this result, 1-64 bytes.
    * @param fileId - A valid file identifier for the GIF file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.mpeg4Gif("1", fileId);
+   * ```
    */
   static mpeg4Gif(
     id: string,
@@ -14175,6 +18438,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param id - Unique identifier for this result, 1-64 bytes.
    * @param fileId - A valid file identifier of the photo.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.photo("1", fileId, { caption: "A cat" });
+   * ```
    */
   static photo(
     id: string,
@@ -14189,6 +18456,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param id - Unique identifier for this result, 1-64 bytes.
    * @param fileId - A valid file identifier of the sticker.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.sticker("1", fileId);
+   * ```
    */
   static sticker(
     id: string,
@@ -14204,6 +18475,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param title - Title for the result.
    * @param fileId - A valid file identifier for the video file.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.video("1", "Trailer", fileId);
+   * ```
    */
   static video(
     id: string,
@@ -14220,6 +18495,10 @@ export declare class InlineQueryResultCachedBuilder {
    * @param title - Voice message title.
    * @param fileId - A valid file identifier for the voice message.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const result = InlineQueryResultCachedBuilder.voice("1", "Greeting", fileId);
+   * ```
    */
   static voice(
     id: string,
@@ -14237,6 +18516,10 @@ export declare class InputMessageContentBuilder {
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a text message to be sent as the result of an inline query.
    * @param text - Text of the message to be sent, 1-4096 characters.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.text("<b>Hello!</b>", { parse_mode: "HTML" });
+   * ```
    */
   static text(
     text: InputTextMessageContent["message_text"],
@@ -14245,6 +18528,10 @@ export declare class InputMessageContentBuilder {
   /**
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a rich text message to be sent as the result of an inline query.
    * @param text - Text of the message to be sent, 1-4096 characters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.richText({ markdown: "# Report\n\nAll tests passed." });
+   * ```
    */
   static richText(
     text: InputRichMessageContent["rich_message"],
@@ -14254,6 +18541,10 @@ export declare class InputMessageContentBuilder {
    * @param latitude - Latitude of the location in degrees.
    * @param longitude - Longitude of the location in degrees.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.location(50.4501, 30.5234);
+   * ```
    */
   static location(
     latitude: number,
@@ -14265,6 +18556,13 @@ export declare class InputMessageContentBuilder {
    * @param latitude - Latitude of the venue in degrees.
    * @param longitude - Longitude of the venue in degrees.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.venue(50.4501, 30.5234, {
+   *   title: "Coffee shop",
+   *   address: "Khreshchatyk St, 1",
+   * });
+   * ```
    */
   static venue(
     latitude: number,
@@ -14276,6 +18574,10 @@ export declare class InputMessageContentBuilder {
    * @param phoneNumber - Contact's phone number.
    * @param firstName - Contact's first name.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.contact("+380000000000", "Ann");
+   * ```
    */
   static contact(
     phoneNumber: string,
@@ -14285,6 +18587,16 @@ export declare class InputMessageContentBuilder {
   /**
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of an invoice message to be sent as the result of an inline query.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.invoice({
+   *   title: "Coffee",
+   *   description: "A cup of coffee",
+   *   payload: "coffee",
+   *   currency: "XTR",
+   *   prices: [{ label: "Coffee", amount: 10 }],
+   * });
+   * ```
    */
   static invoice(
     options: InputInvoiceMessageContent,
@@ -14293,6 +18605,10 @@ export declare class InputMessageContentBuilder {
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
    * @param html - HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.widget("<h1>Hello!</h1>", { width: 320, height: 200 });
+   * ```
    */
   static widget(
     html: InputWidgetMessageContent["html"],
@@ -14302,6 +18618,10 @@ export declare class InputMessageContentBuilder {
    * Represents the [content](https://core.telegram.org/bots/api/#inputmessagecontent) of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
    * @param widgetId - Unique identifier of the shared widget created by the bot
    * @param options - out parameters.
+   * @example
+   * ```ts
+   * const content = InputMessageContentBuilder.sharedWidget(widgetId);
+   * ```
    */
   static sharedWidget(
     widgetId: InputSharedWidgetMessageContent["widget_id"],
@@ -14315,6 +18635,7 @@ export declare const DefaultPollingParameters: {
   readonly timeout: 30;
   readonly allowedUpdates: readonly [
     "message",
+    "guest_message",
     "edited_message",
     "channel_post",
     "edited_channel_post",
@@ -14323,15 +18644,17 @@ export declare const DefaultPollingParameters: {
     "my_chat_member",
     "chat_member",
     "chat_join_request",
+    "stopped_message_generation",
   ];
 };
 
 export declare const DefaultClientParameters: {
   readonly chatCacheMaxSize: -1;
   readonly userCacheMaxSize: -1;
+  readonly updateCacheMaxSize: 1000;
   readonly pollingTimeout: 300;
   readonly restOptions: {
-    readonly agent: Agent;
+    readonly agent: (parsedUrl: { protocol?: string | null }) => http.Agent;
     readonly enableRateLimit: true;
   };
 };
@@ -14435,6 +18758,10 @@ export declare const ApiPermissionsFlags: {
  * Converts the permission object to the API format.
  * @param permission - The permission object to convert.
  * @returns The API-compatible permission object.
+ * @example
+ * ```ts
+ * const permissions = toApiFormat({ sendMessages: true });
+ * ```
  */
 export declare function toApiFormat(
   permission:
@@ -14498,6 +18825,7 @@ export declare enum ErrorCodes {
   InvalidFileName = "INVALID_FILE_NAME",
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   WidgetNotShared = "WIDGET_NOT_SHARED",
+  ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
 }
 
 export declare const ErrorMessages: {
@@ -14519,6 +18847,7 @@ export declare const ErrorMessages: {
   readonly INVALID_EPHEMERAL_MESSAGE_ID: "The provided ID is invalid for retrieving ephemeral message information; it does not correspond to a valid ephemeral message ID.";
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
   readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
+  readonly COMPONENT_NOT_COLLECTED: "The component collector ended without a button press. Reason: ${reason}.";
 };
 
 /**
@@ -14527,6 +18856,10 @@ export declare const ErrorMessages: {
  * @param propsRecursive Optional. If true, calls toJSON method on nested objects.
  * @param props Optional. Specific properties to include/exclude, or rename.
  * @returns Flattened object.
+ * @example
+ * ```ts
+ * const result = flatten({ id: 1, name: "Ann" });
+ * ```
  */
 export declare function flatten(
   obj: Record<string, any>,
@@ -14550,6 +18883,14 @@ export declare class TelegramError extends Error {
   /**
    * Returns a string representation of the error.
    * @returns The error code and message.
+   * @example
+   * ```ts
+   * try {
+   *   await client.login();
+   * } catch (error) {
+   *   if (error instanceof TelegramError) console.log(error.toString()); // [code] message
+   * }
+   * ```
    */
   toString(): string;
 }
@@ -14565,10 +18906,16 @@ export declare class StarTransactions {
   );
   /** The list of transactions */
   transactions: Collection<string, StarTransaction>;
-  /** Makes the class iterable, returning each `StarTransaction` object. */
+  /**
+   * Makes the class iterable, returning each `StarTransaction` object.
+   * @example
+   * ```ts
+   * for (const transaction of transactions) console.log(transaction.id, transaction.amount);
+   * ```
+   */
   [Symbol.iterator](): IterableIterator<StarTransaction>;
 }
 
-export declare const version: "4.15.0";
+export declare const version: "4.17.0";
 
 export * from "./telegram/index";

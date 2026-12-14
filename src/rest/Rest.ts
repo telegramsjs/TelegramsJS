@@ -1,8 +1,10 @@
 import { MediaData } from "./MediaData";
+import path from "node:path";
 import { EventEmitter } from "node:events";
-import { setTimeout } from "node:timers";
+import { setTimeout, clearTimeout } from "node:timers";
 import { Collection } from "@telegram.ts/collection";
-import fetch, { type RequestInit } from "node-fetch";
+import fetch, { AbortError, FetchError, type RequestInit } from "node-fetch";
+import { MultipartStream } from "./MultipartStream";
 import type { ApiMethods } from "../client/interfaces/Methods";
 import { HTTPResponseError } from "../errors/HTTPResponseError";
 import type { IRequestFailt, IRequestSuccess, PossiblyAsync } from "../types";
@@ -25,9 +27,60 @@ interface IRestEventHandlers {
   ) => PossiblyAsync<void>;
 }
 
+/** Options that control how long a request runs and whether it is repeated. */
+interface IRequestControl {
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  timeout?: number;
+  /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
+  retries?: number;
+  /** The signal that aborts the request. */
+  signal?: AbortSignal;
+}
+
 type IRestOptions = {
   enableRateLimit?: boolean;
-} & Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
+  /** Base URL of the Bot API server, for example a local one. Defaults to `https://api.telegram.org`. */
+  apiRoot?: string;
+} & IRequestControl &
+  Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
+
+const DEFAULT_API_ROOT = "https://api.telegram.org";
+
+/**
+ * Waits for the given time, rejects as soon as the signal is aborted.
+ */
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(new AbortError("The user aborted a request."));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+
+/**
+ * Checks whether the request can be repeated after the error: the network failed or the server returned 5xx.
+ */
+function isRetryable(err: unknown): boolean {
+  if (err instanceof HTTPResponseError) return Number(err.code) >= 500;
+  return err instanceof FetchError;
+}
+
+/**
+ * Checks whether the payload contains a stream, which can be read only once.
+ */
+function hasStream(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  if (MultipartStream.isStream(value)) return true;
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return false;
+  return Object.values(value).some(hasStream);
+}
 
 /**
  * Handles API requests to the Telegram Bot API.
@@ -80,6 +133,31 @@ class Rest extends EventEmitter {
   }
 
   /**
+   * The base URL of the Bot API server without a trailing slash.
+   */
+  get apiRoot(): string {
+    return (this.options?.apiRoot ?? DEFAULT_API_ROOT).replace(/\/+$/, "");
+  }
+
+  /**
+   * Checks whether the file path points to the disk of a local Bot API server started with `--local`.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns `true` if the file should be read from the disk.
+   */
+  isLocalFile(filePath: string): boolean {
+    return this.apiRoot !== DEFAULT_API_ROOT && path.isAbsolute(filePath);
+  }
+
+  /**
+   * Builds the URL for downloading a file.
+   * @param filePath - The `file_path` received from getFile.
+   * @returns The URL of the file.
+   */
+  getFileUrl(filePath: string): string {
+    return `${this.apiRoot}/file/bot${this.#authToken}/${filePath}`;
+  }
+
+  /**
    * Prepares the configuration for the fetch request based on the provided options.
    * Checks if the request contains media data and builds the request configuration accordingly.
    * @param options - The options to include in the request.
@@ -88,24 +166,56 @@ class Rest extends EventEmitter {
   async transferDataToServer(
     options: Record<string, unknown>,
   ): Promise<RequestInit> {
+    const requestOptions = this.options as RequestInit | undefined;
+
     if (this.media.hasMedia(options)) {
-      return await this.media.buildFormDataConfig(options, this.options);
+      return await this.media.buildFormDataConfig(options, requestOptions);
     } else {
-      return this.media.buildJSONConfig(options, this.options);
+      return this.media.buildJSONConfig(options, requestOptions);
     }
   }
 
   /**
    * Makes a request to the Telegram Bot API.
-   * Handles rate limits and retries the request if necessary.
+   * Waits for the known rate limit and repeats the request on network errors if `retries` is set.
    * @param method - The API method to call.
    * @param options - The options to include in the request.
+   * @param control - The timeout, retries and signal of this request, override the ones from the Rest options.
    * @returns The result from the API response.
    * @throws {HTTPResponseError} If the API response indicates an error.
    */
   async request<T>(
     method: keyof ApiMethods,
     options: Record<string, unknown> = {},
+    control: IRequestControl = {},
+  ): Promise<T> {
+    const {
+      timeout = 0,
+      retries = 0,
+      signal,
+    } = { ...this.options, ...control };
+    const attempts = hasStream(options) ? 0 : retries;
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.execute<T>(method, options, timeout, signal);
+      } catch (err) {
+        if (attempt >= attempts || signal?.aborted || !isRetryable(err)) {
+          throw err;
+        }
+        await wait(Math.min(500 * 2 ** attempt, 10000), signal);
+      }
+    }
+  }
+
+  /**
+   * Sends a single request to the Telegram Bot API.
+   */
+  private async execute<T>(
+    method: keyof ApiMethods,
+    options: Record<string, unknown>,
+    timeout: number,
+    signal?: AbortSignal,
   ): Promise<T> {
     const currentTime = Date.now();
     if (this.options?.enableRateLimit) {
@@ -113,12 +223,19 @@ class Rest extends EventEmitter {
 
       if (currentTime < retryAfter) {
         const waitTime = retryAfter - currentTime;
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
+        await wait(waitTime, signal);
       }
     }
 
-    const apiUrl = `https://api.telegram.org/bot${this.#authToken}/${method}`;
+    const apiUrl = `${this.apiRoot}/bot${this.#authToken}/${method}`;
     const config = await this.transferDataToServer(options);
+
+    if (timeout > 0) {
+      const pollingTime =
+        method === "getUpdates" ? Number(options["timeout"] ?? 0) * 1000 : 0;
+      config.timeout = timeout + pollingTime;
+    }
+    if (signal) config.signal = signal as NonNullable<RequestInit["signal"]>;
 
     this.emit("apiRequest", method, config);
 
@@ -156,6 +273,7 @@ class Rest extends EventEmitter {
 export {
   Rest,
   type IRestOptions,
+  type IRequestControl,
   type IRestEventHandlers,
   type IRateLimitData,
 };

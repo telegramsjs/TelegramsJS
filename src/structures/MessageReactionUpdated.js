@@ -170,7 +170,10 @@ class MessageReactionUpdated extends Base {
    * @returns {InlineKeyboardCollector}
    */
   createMessageComponentCollector(options = {}) {
-    return new InlineKeyboardCollector(this.client, options);
+    return new InlineKeyboardCollector(this.client, options, {
+      chatId: this.chat.id,
+      messageId: this.id,
+    });
   }
 
   /**

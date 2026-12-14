@@ -136,6 +136,40 @@ client.on("message", async (msg) => {
 client.login();
 ```
 
+### Streaming generated text
+
+`chat.stream()` shows a text while it is being generated, for example an answer of an AI model, and then sends it as a regular message:
+
+```js
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Yield only the new piece of the text, not the whole text again
+async function* generate() {
+  const text = "This text appears piece by piece, like an answer of an AI model.";
+  for (const word of text.split(" ")) {
+    await sleep(200);
+    yield word + " ";
+  }
+}
+
+client.on("message", async (msg) => {
+  if (msg.content !== "/stream") return;
+
+  try {
+    const { text, messages, stopped } = await msg.chat.stream(generate(), {
+      interval: 700, // update the draft at most once per 700 ms
+      canStop: true, // show the button that stops the generation
+    });
+
+    console.log(text, messages.length, stopped);
+  } catch (err) {
+    console.error(err);
+  }
+});
+```
+
+The growing text is visible only in private chats and requires the forum topic mode of the bot. Otherwise, only the final message is sent.
+
 ## Documentation
 
 For more information and detailed documentation, please visit the [documentation](https://telegramsjs.dev/).

@@ -92,16 +92,6 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
     cache: boolean = true,
     { id, extras = [] }: { id?: string; extras?: unknown[] } = {},
   ): T {
-    if (this.cacheSize !== -1 && this.cacheSize < this.cache.size) {
-      if (!this.#cacheWarningEmitted) {
-        this.#cacheWarningEmitted = true;
-        process.emitWarning(
-          `Overriding the cache handling for ${this.constructor.name} is unsupported and breaks functionality`,
-        );
-      }
-      return new this.#holds(this.client, data);
-    }
-
     const existing = this.cache.get(String(id ?? data.id));
     if (existing) {
       if (cache) {
@@ -114,6 +104,17 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
     }
 
     const entry = new this.#holds(this.client, data, ...extras);
+
+    if (cache && this.cacheSize !== -1 && this.cache.size >= this.cacheSize) {
+      if (this.cacheSize > 0 && !this.#cacheWarningEmitted) {
+        this.#cacheWarningEmitted = true;
+        process.emitWarning(
+          `The cache limit of ${this.constructor.name} (${this.cacheSize}) is reached, new entries are not cached`,
+        );
+      }
+      return entry;
+    }
+
     if (cache) {
       if (this.cacheFilter) {
         if (this.cacheFilter?.(entry)) {

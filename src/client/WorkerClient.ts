@@ -59,6 +59,26 @@ class WorkerClient {
   constructor(public readonly client: TelegramClient) {}
 
   /**
+   * Processes an incoming update and stores the result in the updates cache of the client.
+   * @param data - The update data received from Telegram.
+   */
+  handleUpdate(data: Update): void {
+    const update = this.processUpdate(data);
+    const maxSize = this.client.options.updateCacheMaxSize ?? -1;
+    if (!update || maxSize === 0) return;
+
+    const { updates } = this.client;
+    updates.set(data.update_id, update);
+
+    if (maxSize > 0) {
+      for (const id of updates.keys()) {
+        if (updates.size <= maxSize) break;
+        updates.delete(id);
+      }
+    }
+  }
+
+  /**
    * Processes an incoming update and emits the corresponding event.
    * @param data - The update data received from Telegram.
    */
@@ -71,7 +91,8 @@ class WorkerClient {
     if (
       "message" in data ||
       "channel_post" in data ||
-      "business_message" in data
+      "business_message" in data ||
+      "guest_message" in data
     ) {
       if ("new_chat_members" in (data.message || {})) {
         return this.onChatMemberAdd(data.message!);
@@ -80,7 +101,10 @@ class WorkerClient {
         return this.onChatMemberRemove(data.message!);
       }
       return this.onMessage(
-        (data.message || data.channel_post || data.business_message)!,
+        (data.message ||
+          data.channel_post ||
+          data.business_message ||
+          data.guest_message)!,
       );
     }
 

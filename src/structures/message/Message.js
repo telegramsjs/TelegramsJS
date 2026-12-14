@@ -1424,7 +1424,42 @@ class Message extends Base {
    * @returns {InlineKeyboardCollector}
    */
   createMessageComponentCollector(options = {}) {
-    return new InlineKeyboardCollector(this.client, options);
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    return new InlineKeyboardCollector(this.client, options, {
+      chatId: this.chat.id,
+      messageId: this.id,
+      ...(this.ephemeralMessageId !== undefined && {
+        ephemeralMessageId: this.ephemeralMessageId,
+      }),
+    });
+  }
+
+  /**
+   * Waits for a single press of a button under this message.
+   * @param {Omit<import("../../util/collector/Collector").ICollectorOptions<string, import("../CallbackQuery").CallbackQuery>, "max" | "maxProcessed" | "dispose">} [options={}] - inline keyboard collector options
+   * @returns {Promise<import("../CallbackQuery").CallbackQuery>} - Rejects with TelegramError if the time runs out.
+   */
+  async awaitMessageComponent(options = {}) {
+    const collector = this.createMessageComponentCollector({
+      ...options,
+      max: 1,
+    });
+
+    return new Promise((resolve, reject) => {
+      collector.once(CollectorEvents.End, (collected, reason) => {
+        const [callbackQuery] = collected.values();
+        if (callbackQuery) {
+          resolve(callbackQuery);
+        } else {
+          reject(
+            new TelegramError(ErrorCodes.ComponentNotCollected, { reason }),
+          );
+        }
+      });
+    });
   }
 
   /**
@@ -1444,7 +1479,9 @@ class Message extends Base {
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       replyParameters: {
         message_id: this.id,
-        ...(this.checklistTaskId && { checklistTaskId: this.checklistTaskId }),
+        ...(this.checklistTaskId && {
+          checklist_task_id: this.checklistTaskId,
+        }),
       },
       ...options,
     });
@@ -1467,7 +1504,9 @@ class Message extends Base {
       ...(this.threadId && this.inTopic && { messageThreadId: this.threadId }),
       replyParameters: {
         message_id: this.id,
-        ...(this.checklistTaskId && { checklistTaskId: this.checklistTaskId }),
+        ...(this.checklistTaskId && {
+          checklist_task_id: this.checklistTaskId,
+        }),
       },
       ...options,
     });

@@ -277,7 +277,7 @@ class BaseClient extends EventEmitter {
   ): this;
 
   override once(event: string, listener: (...data: any[]) => void) {
-    super.on(event, listener);
+    super.once(event, listener);
     return this;
   }
 
@@ -358,7 +358,7 @@ class BaseClient extends EventEmitter {
     return this.rest.request<MethodsApiReturnType["deleteWebhook"]>(
       "deleteWebhook",
       {
-        dropPendingUpdates,
+        drop_pending_updates: dropPendingUpdates,
       },
     );
   }

@@ -1,5 +1,49 @@
 # Changelog
 
+# **4.17.0 - (2026-12-14)**
+
+## **Features**
+
+- **Chat:** new method `stream()` shows a text in a draft while it is being generated and then sends it; supports the stop button and texts longer than 4096 characters ([fd190c9](https://github.com/telegramsjs/Telegramsjs/commit/fd190c99c9acf4587620a23d3d054fdf1f52ab3b))
+- **Message:** new method `awaitMessageComponent()` waits for a single button press ([bb1d78b](https://github.com/telegramsjs/Telegramsjs/commit/bb1d78b3d4d79106eee353bc19045bb9ab728d7a))
+- **ErrorCodes:** new code `ComponentNotCollected` ([bb1d78b](https://github.com/telegramsjs/Telegramsjs/commit/bb1d78b3d4d79106eee353bc19045bb9ab728d7a))
+- **DefaultPollingParameters:** add `stopped_message_generation` to the default `allowedUpdates` ([fd190c9](https://github.com/telegramsjs/Telegramsjs/commit/fd190c99c9acf4587620a23d3d054fdf1f52ab3b))
+- **Rest:** new option `apiRoot` for a local Bot API server, files of a server started with `--local` are read from the disk ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+- **Rest:** new options `timeout`, `retries`, `signal`, also as the third argument of `rest.request()`; `retries` repeats network errors, timeouts and 5xx responses ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+- **Rest:** new methods `getFileUrl`, `isLocalFile` ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+- **ClientOptions:** new field `updateCacheMaxSize` (defaults to 1000) ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **WorkerClient:** new method `handleUpdate` ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+
+## **Bug Fixes**
+
+- **Security:** a text field such as `caption` sent together with media was read from the disk if it matched a file path; only media fields are now treated as paths ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+- **Security:** `login` sent `webhook.tlsOptions` with the private key to Telegram in the `setWebhook` request ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **MediaData:** objects were lost in requests with media: `replyParameters` in `send*` methods, `media` in `editMessageMedia`, `photo` in `setMyProfilePhoto`, `sticker` in `addStickerToSet`; files inside them, inside `stickers` and story `content` are now uploaded ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+- **Message:** replies to a checklist task sent `checklistTaskId` instead of `checklist_task_id` ([b1eca8f](https://github.com/telegramsjs/Telegramsjs/commit/b1eca8f2f28cc9da9e2cd3223fbd9a932e524305))
+- **BaseClient:** `once` called the listener on every event ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **BaseClient:** `deleteWebhook` ignored `dropPendingUpdates` ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **TelegramClient:** `destroy` did not close the webhook server; a partial `restOptions` no longer drops the default ones ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **PollingClient / WebhookClient:** an error in a listener no longer drops the rest of the updates or leaves the webhook request unanswered ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **BaseClient:** `updates` grew without limit and kept only the last update of a batch, the key is now `update_id` ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **BaseManager:** cached entries are updated when the cache is full, the limit is no longer exceeded by one ([c2cbfc6](https://github.com/telegramsjs/Telegramsjs/commit/c2cbfc67d3bd40f2aced7b2a26d962288791a425))
+- **WorkerClient:** handle `guest_message`, it is also added to the default `allowedUpdates` ([36b9bf4](https://github.com/telegramsjs/Telegramsjs/commit/36b9bf4da175209b4fd43085c76c7f89f23506a5))
+- **InputFile:** `download` throws on an HTTP error instead of returning its body ([c76088d](https://github.com/telegramsjs/Telegramsjs/commit/c76088d9b92395be29df35561559e9e62d809e0a))
+
+## **Typings**
+
+- Update declarations for the new options, methods and collector target ([78f2531](https://github.com/telegramsjs/Telegramsjs/commit/78f2531e25c2390a95e50ffe9a293d406e80bfb4))
+- Add `stream`, `streamMessage` and `awaitMessageComponent` ([3205674](https://github.com/telegramsjs/Telegramsjs/commit/320567435d2bae5de4b8a1ebb22c892d3f42e98e))
+
+## **Documentation**
+
+- **README:** add an example of `chat.stream()` ([1d19ab6](https://github.com/telegramsjs/Telegramsjs/commit/1d19ab6e046317e74bb09df59233033a1659c973))
+
+## **Breaking Changes**
+
+- **createMessageComponentCollector:** `Message`, `MessageOrigin` and `MessageReactionUpdated` collect only the buttons under that message, `Chat` only the buttons in that chat. Call it on the message with the keyboard, or use `new InlineKeyboardCollector(client, options)` to collect everything ([b1eca8f](https://github.com/telegramsjs/Telegramsjs/commit/b1eca8f2f28cc9da9e2cd3223fbd9a932e524305))
+
+---
+
 # **4.16.0 - (2026-12-10)**
 
 ## **Updates**

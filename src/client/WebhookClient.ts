@@ -178,10 +178,15 @@ class WebhookClient {
         this.offset = update.update_id + 1;
       }
 
-      const res = await this.client.worker.processUpdate(update);
-
-      if (res) {
-        this.client.updates.set(this.offset, res);
+      try {
+        this.client.worker.handleUpdate(update);
+      } catch (err) {
+        if (this.client.listenerCount(Events.Error) === 0) {
+          response.statusCode = 500;
+          response.end();
+          throw err;
+        }
+        this.client.emit(Events.Error, [this.offset, err]);
       }
 
       response.statusCode = 200;
@@ -210,6 +215,8 @@ class WebhookClient {
         this.isClosed = true;
         resolve(true);
       });
+      // Idle keep-alive connections would otherwise delay the close callback
+      this.webhookServer!.closeIdleConnections?.();
     });
   }
 }

@@ -1,4 +1,4 @@
-import { Agent } from "node:https";
+import { defaultAgent } from "../rest/Agent";
 
 const DefaultPollingParameters = {
   offset: 0,
@@ -6,6 +6,7 @@ const DefaultPollingParameters = {
   timeout: 30,
   allowedUpdates: [
     "message",
+    "guest_message",
     "edited_message",
     "channel_post",
     "edited_channel_post",
@@ -14,18 +15,17 @@ const DefaultPollingParameters = {
     "my_chat_member",
     "chat_member",
     "chat_join_request",
+    "stopped_message_generation",
   ],
 } as const;
 
 const DefaultClientParameters = {
   chatCacheMaxSize: -1,
   userCacheMaxSize: -1,
+  updateCacheMaxSize: 1000,
   pollingTimeout: 300,
   restOptions: {
-    agent: new Agent({
-      keepAlive: true,
-      keepAliveMsecs: 10000,
-    }),
+    agent: defaultAgent,
     enableRateLimit: true,
   },
 } as const;

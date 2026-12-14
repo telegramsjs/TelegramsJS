@@ -19,6 +19,7 @@ enum ErrorCodes {
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   LoginTimeout = "LOGIN_TIMEOUT",
   WidgetNotShared = "WIDGET_NOT_SHARED",
+  ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
 }
 
 const ErrorMessages = {
@@ -61,6 +62,8 @@ const ErrorMessages = {
     "Failed to connect to Telegram BotAPI: connection timeout exceeded",
   [ErrorCodes.WidgetNotShared]:
     "The widget is not shared, so its shared data can't be edited.",
+  [ErrorCodes.ComponentNotCollected]:
+    "The component collector ended without a button press. Reason: ${reason}.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };
