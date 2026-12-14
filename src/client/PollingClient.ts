@@ -66,12 +66,21 @@ class PollingClient {
         }
       }
 
+      const errors: unknown[] = [];
+
       for (const data of response) {
-        const update = await this.client.worker.processUpdate(data);
-        if (update) {
-          this.client.updates.set(this.offset, update);
+        try {
+          this.client.worker.handleUpdate(data);
+        } catch (err) {
+          if (this.client.listenerCount(Events.Error) === 0) {
+            errors.push(err);
+          } else {
+            this.client.emit(Events.Error, [this.offset, err]);
+          }
         }
       }
+
+      if (errors.length > 0) throw errors[0];
     } catch (err) {
       this.client.emit(Events.Disconnect);
       if (this.client.eventNames().indexOf(Events.Error) === -1) {

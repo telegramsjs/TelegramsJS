@@ -56,6 +56,7 @@ interface ClientOptions {
   restOptions?: IRestOptions;
   chatCacheMaxSize?: number;
   userCacheMaxSize?: number;
+  updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
   pollingTimeout?: number;
@@ -65,6 +66,11 @@ interface ClientOptions {
  * Represents a Telegram client for interacting with the Telegram API.
  */
 class TelegramClient extends BaseClient {
+  /**
+   * The client options merged with the default ones.
+   */
+  public readonly options: ClientOptions;
+
   /**
    * The polling client for handling updates via long polling.
    */
@@ -98,11 +104,20 @@ class TelegramClient extends BaseClient {
    */
   constructor(
     public readonly authToken: string,
-    public readonly options: ClientOptions = DefaultClientParameters,
+    options: ClientOptions = {},
   ) {
-    super(authToken, { ...DefaultClientParameters, ...options });
+    const clientOptions: ClientOptions = {
+      ...DefaultClientParameters,
+      ...options,
+      restOptions: {
+        ...DefaultClientParameters.restOptions,
+        ...options.restOptions,
+      },
+    };
 
-    Object.assign(this.options, { ...DefaultClientParameters, ...options });
+    super(authToken, clientOptions);
+
+    this.options = clientOptions;
 
     if (!authToken) {
       throw new TelegramError(ErrorCodes.MissingToken);
@@ -185,9 +200,19 @@ class TelegramClient extends BaseClient {
         options.webhook.host ??= parsedUrl.host;
       }
 
+      // The options of the local server, such as the private TLS key, must not be sent to Telegram
+      const {
+        tlsOptions,
+        host,
+        port,
+        path,
+        requestCallback,
+        ...webhookParams
+      } = options.webhook;
+
       await this.setWebhook({
         allowedUpdates: DefaultPollingParameters.allowedUpdates,
-        ...options.webhook,
+        ...webhookParams,
       });
 
       const readyPromise = Promise.race([
@@ -203,11 +228,7 @@ class TelegramClient extends BaseClient {
       ]);
 
       this.webhook
-        .startWebhook(
-          options.webhook.path,
-          options.webhook.secretToken,
-          options.webhook,
-        )
+        .startWebhook(path, options.webhook.secretToken, options.webhook)
         .catch((err) => {
           if (this.eventNames().indexOf(Events.Error) === -1) {
             this.emit(Events.Disconnect);
@@ -228,15 +249,9 @@ class TelegramClient extends BaseClient {
    * Destroys the client, closing all connections.
    */
   async destroy(): Promise<void> {
-    if (this.polling) {
-      this.polling.close();
-      this.emit(Events.Disconnect, this);
-      return;
-    }
-    await this.webhook.close().then(() => {
-      this.emit(Events.Disconnect, this);
-      return;
-    });
+    this.polling.close();
+    await this.webhook.close();
+    this.emit(Events.Disconnect, this);
   }
 
   /**
