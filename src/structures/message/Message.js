@@ -1438,6 +1438,31 @@ class Message extends Base {
   }
 
   /**
+   * Waits for a single press of a button under this message.
+   * @param {Omit<import("../../util/collector/Collector").ICollectorOptions<string, import("../CallbackQuery").CallbackQuery>, "max" | "maxProcessed" | "dispose">} [options={}] - inline keyboard collector options
+   * @returns {Promise<import("../CallbackQuery").CallbackQuery>} - Rejects with TelegramError if the time runs out.
+   */
+  async awaitMessageComponent(options = {}) {
+    const collector = this.createMessageComponentCollector({
+      ...options,
+      max: 1,
+    });
+
+    return new Promise((resolve, reject) => {
+      collector.once(CollectorEvents.End, (collected, reason) => {
+        const [callbackQuery] = collected.values();
+        if (callbackQuery) {
+          resolve(callbackQuery);
+        } else {
+          reject(
+            new TelegramError(ErrorCodes.ComponentNotCollected, { reason }),
+          );
+        }
+      });
+    });
+  }
+
+  /**
    * Reply to the current message
    * @param {string} text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param {Omit<MethodParameters["sendMessage"], "text" | "chatId" | "messageThreadId">} [options={}] - out parameters
