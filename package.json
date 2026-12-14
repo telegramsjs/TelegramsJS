@@ -53,10 +53,10 @@
   },
   "homepage": "https://telegramsjs.dev/",
   "devDependencies": {
-    "@types/node": "^18.19.130",
+    "@types/node": "^26.6.12",
     "@types/node-fetch": "^2.6.11",
     "@types/safe-compare": "^1.1.2",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   },
   "dependencies": {
     "@telegram.ts/collection": "^2.0.1",
