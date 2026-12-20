@@ -33,7 +33,7 @@ async function readBody(request: IncomingMessage): Promise<string | null> {
     if (size > MaxBobySize) return null;
     chunks.push(chunk);
   }
-  
+
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -187,6 +187,18 @@ class WebhookClient {
         return;
       }
 
+      if (request.method !== "POST") {
+        response.writeHead(405, { allow: "POST" }).end();
+        return;
+      }
+
+      const contentType = request.headers["content-type"]?.split(";")[0];
+      
+      if (contentType?.trim().toLowerCase() !== "application/json") {
+        response.writeHead(415).end();
+        return;
+      }
+
       let update: Update;
 
       try {
@@ -205,7 +217,7 @@ class WebhookClient {
           update = JSON.parse(body);
         }
       } catch (err) {
-        response.writeHead(415).end();
+        response.writeHead(400).end();
         return;
       }
 
