@@ -20,8 +20,8 @@ const DefaultPollingParameters = {
 } as const;
 
 const DefaultClientParameters = {
-  chatCacheMaxSize: -1,
-  userCacheMaxSize: -1,
+  chatCacheMaxSize: 10_000,
+  userCacheMaxSize: 10_000,
   updateCacheMaxSize: 1000,
   pollingTimeout: 300,
   restOptions: {

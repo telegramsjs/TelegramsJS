@@ -1107,7 +1107,7 @@ export declare class User extends Base {
 export type Constructable<Entity> = new (...args: any[]) => Entity;
 
 export interface ICachedOptions<T> {
-  /** Optional maximum cache size. If not set, the cache is unlimited. */
+  /** Optional maximum cache size, the entries that were not updated for the longest time are removed first. If not set, the cache is unlimited. */
   cacheSize?: number;
   /**
    * Optional filter function to determine if an item should be cached.
@@ -12031,7 +12031,7 @@ export declare class ChatMember extends Base {
   equals(other: ChatMember): boolean;
 }
 
-export type UserResolvable = ChatMember | Message | User | string;
+export type UserResolvable = ChatMember | Message | User | string | number;
 
 export declare class UserManager extends BaseManager<User, ApiUser> {
   /**
@@ -12135,7 +12135,7 @@ export declare class UserManager extends BaseManager<User, ApiUser> {
   ): Promise<(User | ChatFullInfo | null)[]>;
 }
 
-export type ChatResolvable = ChatMember | Message | Chat | string;
+export type ChatResolvable = ChatMember | Message | Chat | string | number;
 
 export declare class ChatManager extends BaseManager<Chat, ApiChat> {
   /**
@@ -16461,7 +16461,9 @@ export interface ILoginOptions {
 export interface ClientOptions {
   offset?: number;
   restOptions?: IRestOptions;
+  /** Maximum number of chats kept in the cache, the ones without updates for the longest time are removed first. Pass 0 to disable, -1 for no limit. Defaults to 10000. */
   chatCacheMaxSize?: number;
+  /** Maximum number of users kept in the cache, the ones without updates for the longest time are removed first. Pass 0 to disable, -1 for no limit. Defaults to 10000. */
   userCacheMaxSize?: number;
   /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 1000. */
   updateCacheMaxSize?: number;
@@ -18702,8 +18704,8 @@ export declare const DefaultPollingParameters: {
 };
 
 export declare const DefaultClientParameters: {
-  readonly chatCacheMaxSize: -1;
-  readonly userCacheMaxSize: -1;
+  readonly chatCacheMaxSize: 10000;
+  readonly userCacheMaxSize: 10000;
   readonly updateCacheMaxSize: 1000;
   readonly pollingTimeout: 300;
   readonly restOptions: {

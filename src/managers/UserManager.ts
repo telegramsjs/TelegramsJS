@@ -14,7 +14,7 @@ import { ErrorCodes } from "../errors/ErrorCodes";
 import type { TelegramClient } from "../client/TelegramClient";
 import type { BaseClient } from "../client/BaseClient";
 
-type UserResolvable = ChatMember | Message | User | string;
+type UserResolvable = ChatMember | Message | User | string | number;
 
 class UserManager extends BaseManager<User, ApiUser> {
   /**
@@ -103,7 +103,9 @@ class UserManager extends BaseManager<User, ApiUser> {
     user: UserResolvable,
     { cache = true, force = false, fullInfo }: IFetchOptions = {},
   ): Promise<User | ChatFullInfo> {
-    const id = this.resolveId(this.resolve(user));
+    const id = this.resolveId(user);
+
+    if (!id) throw new TelegramError(ErrorCodes.InvalidUserId);
 
     if (!force && !fullInfo) {
       const existing = this.cache.get(String(id));
