@@ -1,4 +1,3 @@
-import url from "node:url";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { Buffer } from "node:buffer";
@@ -225,14 +224,14 @@ class TelegramClient extends BaseClient {
         throw new TelegramError(ErrorCodes.MissingUrlParameter);
       }
 
-      const parsedUrl = url.parse(options.webhook.url);
+      const parsedUrl = new URL(options.webhook.url);
 
-      options.webhook.path ??= parsedUrl.path ?? "/";
+      options.webhook.path ??= parsedUrl.pathname;
       if (parsedUrl.port) {
         options.webhook.port ??= Number(parsedUrl.port);
       }
-      if (parsedUrl.host) {
-        options.webhook.host ??= parsedUrl.host;
+      if (parsedUrl.hostname) {
+        options.webhook.host ??= parsedUrl.hostname.replace(/^\[|\]$/g, "");
       }
       options.webhook.secretToken ||= randomBytes(32).toString("hex");
 

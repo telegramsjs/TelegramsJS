@@ -11,6 +11,13 @@ import http, {
 } from "node:http";
 
 /**
+ * Returns the path of a request URL without the query string.
+ */
+function toPathname(url: string = "/"): string {
+  return url.split("?")[0] || "/";
+}
+
+/**
  * The maximum size of a webhook request body in bytes.
  */
 const MaxBobySize = 1024 * 1024;
@@ -64,7 +71,7 @@ class WebhookClient {
     request: IncomingMessage & { body?: Update },
     options: { path: string; token: string; secretToken?: string },
   ): boolean => {
-    if (request.url !== options.path) {
+    if (toPathname(request.url) !== toPathname(options.path)) {
       return false;
     }
 
@@ -174,7 +181,7 @@ class WebhookClient {
       request: IncomingMessage & { body?: Update },
       response: ServerResponse,
     ) => {
-      if (requestCallback && request.url !== (path || "/")) {
+      if (requestCallback && toPathname(request.url) !== toPathname(path)) {
         try {
           await requestCallback(request, response);
         } catch (err) {
