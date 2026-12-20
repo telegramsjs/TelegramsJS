@@ -174,7 +174,7 @@ class TelegramClient extends BaseClient {
       Promise.reject(err);
       return;
     }
-    this.emit(Events.Error, [this.webhook.offset || this.polling.offset, err]);
+    this.emit(Events.Error, err, this.webhook.offset || this.polling.offset);
   }
 
   /**

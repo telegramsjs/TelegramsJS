@@ -74,39 +74,24 @@ function toSnakeCase<T extends Record<string, any>>(
 interface EventHandlers {
   ready: (
     telegram: import("./TelegramClient").TelegramClient & {
-      user: typeof ClientUser;
+      user: InstanceType<typeof ClientUser>;
     },
   ) => PossiblyAsync<void>;
   disconnect: (
     telegram: import("./TelegramClient").TelegramClient,
   ) => PossiblyAsync<void>;
-  error: (detalis: [number, unknown]) => PossiblyAsync<void>;
+  error: (error: unknown, offset: number) => PossiblyAsync<void>;
   rawUpdate: (
     raw: import("@telegram.ts/types").Update & { client: TelegramClient },
   ) => PossiblyAsync<void>;
   message: (
     message: import("../structures/message/Message").Message,
   ) => PossiblyAsync<void>;
-  guestMessage: (
-    message: import("../structures/message/Message").Message,
-  ) => PossiblyAsync<void>;
-  channelPost: (
-    message: import("../structures/message/Message").Message,
-  ) => PossiblyAsync<void>;
-  businessMessage: (
-    message: import("../structures/message/Message").Message,
-  ) => PossiblyAsync<void>;
   businessConnection: (
     message: import("../structures/business/BusinessConnection").BusinessConnection,
   ) => PossiblyAsync<void>;
-  editedMessage: (
-    newMessage: import("../structures/message/Message").Message,
-  ) => PossiblyAsync<void>;
-  editedChannelPost: (
-    newMessage: import("../structures/message/Message").Message,
-  ) => PossiblyAsync<void>;
-  editedBusinessMessage: (
-    newMessage: import("../structures/message/Message").Message,
+  messageUpdate: (
+    message: import("../structures/message/Message").Message,
   ) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: import("../structures/business/BusinessMessagesDeleted").BusinessMessagesDeleted,

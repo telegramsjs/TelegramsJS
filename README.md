@@ -141,7 +141,7 @@ client.login();
 An error thrown in an event listener of the client or of a collector, including an async one, is passed to the `error` event. Without an `error` listener it ends the process:
 
 ```js
-client.on("error", ([, err]) => {
+client.on("error", (err) => {
   console.error(err);
 });
 ```

@@ -134,7 +134,7 @@ class WebhookClient {
 
     server.on("error", (err) => {
       if (this.client.listenerCount(Events.Error) > 0) {
-        this.client.emit(Events.Error, [this.offset, err]);
+        this.client.emit(Events.Error, err, this.offset);
       } else {
         process.emitWarning(err);
       }
@@ -188,7 +188,7 @@ class WebhookClient {
           if (!response.headersSent) response.writeHead(500);
           response.end();
           if (this.client.listenerCount(Events.Error) === 0) throw err;
-          this.client.emit(Events.Error, [this.offset, err]);
+          this.client.emit(Events.Error, err, this.offset);
         }
         return;
       }
@@ -251,7 +251,7 @@ class WebhookClient {
           response.end();
           throw err;
         }
-        this.client.emit(Events.Error, [this.offset, err]);
+        this.client.emit(Events.Error, err, this.offset);
       }
 
       response.statusCode = 200;

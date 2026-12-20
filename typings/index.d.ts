@@ -13325,23 +13325,18 @@ export declare class ChatBoostRemoved extends Base {
 
 export interface EventHandlers {
   ready: (
-    telegram: TelegramClient & { user: typeof ClientUser },
+    telegram: TelegramClient & { user: ClientUser },
   ) => PossiblyAsync<void>;
   disconnect: (telegram: TelegramClient) => PossiblyAsync<void>;
   /**
-   * An error of the library or of a listener of the client or a collector, including async ones: `[offset, error]`.
+   * An error of the library or of a listener of the client or a collector, including async ones, and the offset of the last update.
    * Without this listener such an error ends the process.
    */
-  error: (detalis: [number, unknown]) => PossiblyAsync<void>;
+  error: (error: unknown, offset: number) => PossiblyAsync<void>;
   rawUpdate: (raw: Update & { client: TelegramClient }) => PossiblyAsync<void>;
   message: (message: Message) => PossiblyAsync<void>;
-  guestMessage: (message: Message) => PossiblyAsync<void>;
-  channelPost: (message: Message) => PossiblyAsync<void>;
-  businessMessage: (message: Message) => PossiblyAsync<void>;
   businessConnection: (message: BusinessConnection) => PossiblyAsync<void>;
-  editedMessage: (newMessage: Message) => PossiblyAsync<void>;
-  editedChannelPost: (newMessage: Message) => PossiblyAsync<void>;
-  editedBusinessMessage: (newMessage: Message) => PossiblyAsync<void>;
+  messageUpdate: (message: Message) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: BusinessMessagesDeleted,
   ) => PossiblyAsync<void>;
@@ -16705,6 +16700,25 @@ export declare class WebhookInfo extends Base {
   get synchronizatedAt(): Date | null;
 }
 
+export declare class UserRating {
+  /** @param data - Data about the rating of a user based on their Telegram Star spendings */
+  constructor(data: import("@telegram.ts/types").UserRating);
+  /** Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern */
+  level: number;
+  /** Numerical value of the user's rating; the higher the rating, the better */
+  rating: number;
+  /** The rating value required to get the current level */
+  currentLevel: number;
+  /** The rating value required to get to the next level; omitted if the maximum level was reached */
+  nextLevel?: number;
+  /**
+   * Checks if this UserRating is equal to another UserRating.
+   * @param other - The other object to compare with.
+   * @returns True if both objects are instances of UserRating and are equal based on key properties, otherwise false.
+   */
+  equals(other: UserRating): boolean;
+}
+
 export declare class ChatFullInfo extends Chat {
   /**
    * @param client - The client that instantiated this
@@ -16761,6 +16775,8 @@ export declare class ChatFullInfo extends Chat {
   };
   /** The personal chat associated with this chat. */
   personalChat?: Chat;
+  /** For private chats, the rating of the user if any */
+  userRating?: UserRating;
   /** The available reactions in the chat. */
   availableReactions?: ReactionType[];
   /** The custom emoji ID for the chat background. */
@@ -18750,6 +18766,7 @@ export declare const Events: {
   readonly ChatJoinRequest: "chatJoinRequest";
   readonly ChatBoost: "chatBoost";
   readonly RemovedChatBoost: "removedChatBoost";
+  readonly PurchasedPaidMedia: "purchasedPaidMedia";
   readonly ManagedBotUpdated: "managedBotUpdated";
   readonly Subscription: "subscription";
   readonly MessageGenerationStopped: "messageGenerationStopped";

@@ -11,7 +11,7 @@
     "build:release": "npm run prettier && npm run clear && tsc --project ./tsconfig.json"
   },
   "engines": {
-    "node": ">=14"
+    "node": ">=18"
   },
   "exports": {
     ".": {

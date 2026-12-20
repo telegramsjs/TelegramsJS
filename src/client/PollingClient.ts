@@ -107,11 +107,11 @@ class PollingClient {
         FatalErrorCodes.includes(Number(err.code))
       ) {
         this.close();
-        this.client.emit(Events.Disconnect);
+        this.client.emit(Events.Disconnect, this.client);
       }
 
       if (this.client.listenerCount(Events.Error) > 0) {
-        this.client.emit(Events.Error, [this.offset, err]);
+        this.client.emit(Events.Error, err, this.offset);
       } else {
         process.emitWarning(err instanceof Error ? err : String(err));
       }
@@ -130,7 +130,7 @@ class PollingClient {
         if (this.client.listenerCount(Events.Error) === 0) {
           errors.push(err);
         } else {
-          this.client.emit(Events.Error, [this.offset, err]);
+          this.client.emit(Events.Error, err, this.offset);
         }
       }
     }
