@@ -1,6 +1,7 @@
 import { setTimeout, clearTimeout } from "node:timers";
 import { Events } from "../util/Constants";
 import { HTTPResponseError } from "../errors/HTTPResponseError";
+import type { Update } from "@telegram.ts/types";
 import type { TelegramClient, ILoginOptions } from "./TelegramClient";
 
 const MinErrorDelay = 1000;
@@ -56,27 +57,24 @@ class PollingClient {
 
   /**
    * Starts the polling process to receive updates from Telegram.
+   * Resolves when the client is ready, rejects if the bot can't be fetched.
    * @param options - The polling options.
    */
   async startPolling(options: ILoginOptions["polling"] = {}): Promise<void> {
-    try {
-      const res = await this.client.getMe();
-      this.client.user = res;
-      this.client.readyTimestamp = Date.now();
-      this.client.emit(Events.Ready, this.client);
+    const user = await this.client.getMe();
+    if (this.isClosed) return;
 
-      await this.poll(options);
-    } catch (err) {
-      if (this.client.eventNames().indexOf(Events.Error) === -1) {
-        this.client.emit(Events.Disconnect);
-        throw err;
-      }
-      this.client.emit(Events.Error, [this.offset, err]);
-    }
+    this.client.user = user;
+    this.client.readyTimestamp = Date.now();
+    this.client.emit(Events.Ready, this.client);
+
+    this.poll(options);
   }
 
   /**
    * Polls for new updates from Telegram.
+   * Errors of the connection go to the `error` event, or to a process warning without an `error` listener.
+   * An error of an update listener without an `error` listener rejects, which ends the process.
    * @param options - The polling options.
    */
   async poll(options: ILoginOptions["polling"]): Promise<void> {
@@ -89,40 +87,21 @@ class PollingClient {
     this.#controller = controller;
 
     let delay = this.client.options?.pollingTimeout ?? 300;
+    let response: Update[] = [];
 
     try {
-      const response = await this.client
-        .getUpdates({ ...options, offset }, { signal })
-        .catch((err) => {
-          if (signal.aborted) return [];
-          delay = this.#nextErrorDelay(err);
-          throw err;
-        });
+      response = await this.client.getUpdates(
+        { ...options, offset },
+        { signal },
+      );
 
-      if (!signal.aborted) this.#confirmedOffset = offset;
-
+      this.#confirmedOffset = offset;
       this.#errorDelay = 0;
-
-      const errors: unknown[] = [];
-
-      for (const data of response) {
-        if (signal.aborted) break;
-
-        this.offset = data.update_id + 1;
-
-        try {
-          this.client.worker.handleUpdate(data);
-        } catch (err) {
-          if (this.client.listenerCount(Events.Error) === 0) {
-            errors.push(err);
-          } else {
-            this.client.emit(Events.Error, [this.offset, err]);
-          }
-        }
-      }
-
-      if (errors.length > 0) throw errors[0];
     } catch (err) {
+      if (signal.aborted) return;
+
+      delay = this.#nextErrorDelay(err);
+
       if (
         err instanceof HTTPResponseError &&
         FatalErrorCodes.includes(Number(err.code))
@@ -130,17 +109,37 @@ class PollingClient {
         this.close();
         this.client.emit(Events.Disconnect);
       }
-      if (this.client.eventNames().indexOf(Events.Error) === -1) {
-        throw err;
-      }
-      this.client.emit(Events.Error, [this.offset, err]);
-    } finally {
-      if (!signal.aborted) {
-        this.#timer = setTimeout(async () => {
-          await this.poll(options);
-        }, delay);
+
+      if (this.client.listenerCount(Events.Error) > 0) {
+        this.client.emit(Events.Error, [this.offset, err]);
+      } else {
+        process.emitWarning(err instanceof Error ? err : String(err));
       }
     }
+
+    const errors: unknown[] = [];
+
+    for (const data of response) {
+      if (signal.aborted) break;
+
+      this.offset = data.update_id + 1;
+
+      try {
+        this.client.worker.handleUpdate(data);
+      } catch (err) {
+        if (this.client.listenerCount(Events.Error) === 0) {
+          errors.push(err);
+        } else {
+          this.client.emit(Events.Error, [this.offset, err]);
+        }
+      }
+    }
+
+    if (!signal.aborted) {
+      this.#timer = setTimeout(() => this.poll(options), delay);
+    }
+
+    if (errors.length > 0) throw errors[0];
   }
 
   /**

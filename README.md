@@ -146,6 +146,15 @@ client.on("error", ([, err]) => {
 });
 ```
 
+Network errors of polling and of the webhook server don't end the process: they go to the `error` event, or are printed as a warning without an `error` listener, and polling retries with a growing pause. If the bot can't start, for example the token is invalid or the port is busy, `login()` rejects:
+
+```js
+client.login().catch((err) => {
+  console.error("Failed to start the bot", err);
+  process.exit(1);
+});
+```
+
 ### Streaming generated text
 
 `chat.stream()` shows a text while it is being generated, for example an answer of an AI model, and then sends it as a regular message:

@@ -4,8 +4,6 @@ import type { TlsOptions } from "node:tls";
 import { Events } from "../util/Constants";
 import type { Update } from "@telegram.ts/types";
 import type { TelegramClient } from "./TelegramClient";
-import { TelegramError } from "../errors/TelegramError";
-import { ErrorCodes } from "../errors/ErrorCodes";
 import http, {
   type IncomingMessage,
   type ServerResponse,
@@ -90,6 +88,7 @@ class WebhookClient {
 
   /**
    * Starts the webhook server to receive updates from Telegram.
+   * Resolves when the client is ready, rejects if the server can't listen or the bot can't be fetched.
    * @param path - The path for the webhook endpoint.
    * @param secretToken - The secret token for verifying webhook requests.
    * @param options - The options for the webhook server.
@@ -104,47 +103,47 @@ class WebhookClient {
       requestCallback?: RequestListener;
     } = {},
   ): Promise<void> {
-    try {
-      const { tlsOptions, port, host, requestCallback } = options;
-      const webhookCallback = await this.createWebhookCallback(
-        requestCallback,
-        {
-          path,
-          secretToken,
-        },
-      );
-      const serverOptions = tlsOptions != null ? tlsOptions : {};
-      this.webhookServer =
-        tlsOptions != null
-          ? https.createServer(serverOptions, webhookCallback)
-          : http.createServer(webhookCallback);
+    const { tlsOptions, port, host, requestCallback } = options;
+    const webhookCallback = await this.createWebhookCallback(requestCallback, {
+      path,
+      secretToken,
+    });
 
-      if (!this.webhookServer) {
-        throw new TelegramError(ErrorCodes.WebhookServerCreationFailed);
-      }
+    const server =
+      tlsOptions != null
+        ? https.createServer(tlsOptions, webhookCallback)
+        : http.createServer(webhookCallback);
 
-      this.webhookServer.listen(port, host, async () => {
-        await this.client.getMe().then((me) => {
-          this.client.user = me;
-          this.client.readyTimestamp = Date.now();
-          this.client.emit(Events.Ready, this.client);
-        });
+    this.webhookServer = server;
+    this.isClosed = false;
+
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(port, host, () => {
+        server.off("error", reject);
+        resolve();
       });
+    });
 
-      this.webhookServer.on("error", (err) => {
-        if (this.client.eventNames().indexOf(Events.Error) === -1) {
-          this.client.emit(Events.Disconnect);
-          throw err;
-        }
+    server.on("error", (err) => {
+      if (this.client.listenerCount(Events.Error) > 0) {
         this.client.emit(Events.Error, [this.offset, err]);
-      });
-    } catch (err) {
-      this.client.emit(Events.Disconnect);
-      if (this.client.eventNames().indexOf(Events.Error) === -1) {
-        throw err;
+      } else {
+        process.emitWarning(err);
       }
-      this.client.emit(Events.Error, [this.offset, err]);
+    });
+
+    try {
+      this.client.user = await this.client.getMe();
+    } catch (err) {
+      await this.close();
+      throw err;
     }
+
+    if (this.isClosed) return;
+
+    this.client.readyTimestamp = Date.now();
+    this.client.emit(Events.Ready, this.client);
   }
 
   /**

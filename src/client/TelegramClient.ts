@@ -66,6 +66,36 @@ interface ClientOptions {
 }
 
 /**
+ * Waits for the client to be ready, cancels the start if it takes longer than the timeout.
+ * @param start - The start of the polling or the webhook.
+ * @param timeout - The timeout in milliseconds.
+ * @param cancel - Stops the started connection.
+ */
+async function withLoginTimeout(
+  start: Promise<void>,
+  timeout = 30_000,
+  cancel: () => unknown,
+): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+
+  start.catch(() => {});
+
+  try {
+    await Promise.race([
+      start,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          cancel();
+          reject(new TelegramError(ErrorCodes.LoginTimeout));
+        }, timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Represents a Telegram client for interacting with the Telegram API.
  */
 class TelegramClient extends BaseClient {
@@ -168,7 +198,8 @@ class TelegramClient extends BaseClient {
   /**
    * Logs in to the Telegram API using the specified options.
    * @param options - The login options.
-   * @throws {TelegramError} If invalid options are provided.
+   * @throws {TelegramError} If invalid options are provided or the client is not ready in time.
+   * @throws The error of the start, for example an invalid token or a busy port.
    */
   async login(
     options: ILoginOptions = { polling: DefaultPollingParameters },
@@ -177,32 +208,14 @@ class TelegramClient extends BaseClient {
       this.polling.isClosed = false;
       await this.deleteWebhook(options.polling?.dropPendingUpdates);
 
-      const readyPromise = Promise.race([
-        new Promise<void>((resolve) => {
-          this.once(Events.Ready, () => resolve());
-        }),
-        new Promise<void>((_, reject) => {
-          setTimeout(
-            () => reject(new TelegramError(ErrorCodes.LoginTimeout)),
-            options.timeout ?? 30000,
-          );
-        }),
-      ]);
-
-      this.polling
-        .startPolling({
+      await withLoginTimeout(
+        this.polling.startPolling({
           ...DefaultPollingParameters,
           ...options.polling,
-        })
-        .catch((err) => {
-          if (this.eventNames().indexOf(Events.Error) === -1) {
-            this.emit(Events.Disconnect);
-            throw err;
-          }
-          this.emit(Events.Error, [this.polling.offset, err]);
-        });
-
-      await readyPromise;
+        }),
+        options.timeout,
+        () => this.polling.close(),
+      );
 
       return;
     }
@@ -237,29 +250,15 @@ class TelegramClient extends BaseClient {
         ...webhookParams,
       });
 
-      const readyPromise = Promise.race([
-        new Promise<void>((resolve) => {
-          this.once(Events.Ready, () => resolve());
-        }),
-        new Promise<void>((_, reject) => {
-          setTimeout(
-            () => reject(new TelegramError(ErrorCodes.LoginTimeout)),
-            options.timeout ?? 30000,
-          );
-        }),
-      ]);
-
-      this.webhook
-        .startWebhook(path, options.webhook.secretToken, options.webhook)
-        .catch((err) => {
-          if (this.eventNames().indexOf(Events.Error) === -1) {
-            this.emit(Events.Disconnect);
-            throw err;
-          }
-          this.emit(Events.Error, [this.polling.offset, err]);
-        });
-
-      await readyPromise;
+      await withLoginTimeout(
+        this.webhook.startWebhook(
+          path,
+          options.webhook.secretToken,
+          options.webhook,
+        ),
+        options.timeout,
+        () => this.webhook.close(),
+      );
 
       return;
     }
