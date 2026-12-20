@@ -140,6 +140,12 @@ class WebhookClient {
         response: ServerResponse,
       ) => void)
   > {
+    if (!secretToken) {
+      process.emitWarning(
+        "The webhook callback has no secretToken, so it accepts requests from anyone who knows the path. Pass the same secretToken to setWebhook and createWebhookCallback",
+      );
+    }
+
     const callback: RequestListener = async (
       request: IncomingMessage & { body?: Update },
       response: ServerResponse,
@@ -215,7 +221,6 @@ class WebhookClient {
         this.isClosed = true;
         resolve(true);
       });
-      // Idle keep-alive connections would otherwise delay the close callback
       this.webhookServer!.closeIdleConnections?.();
     });
   }

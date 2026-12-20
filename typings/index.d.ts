@@ -15678,6 +15678,7 @@ export declare class WebhookClient {
   ): Promise<void>;
   /**
    * Creates a callback function for handling webhook requests.
+   * Without `secretToken` the callback accepts requests from anyone who knows the path and emits a warning.
    * @param requestCallback - The callback function to handle requests.
    * @param options - The options for creating the webhook callback.
    * @returns The created callback function.
@@ -16419,6 +16420,7 @@ export interface ILoginOptions {
     requestCallback?: RequestListener;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** The secret token that Telegram sends in every webhook request. A random token is generated if it is not set */
     secretToken?: string;
   };
 }

@@ -1,4 +1,5 @@
 import url from "node:url";
+import { randomBytes } from "node:crypto";
 import type { Buffer } from "node:buffer";
 import type { ReadStream } from "node:fs";
 import type { TlsOptions } from "node:tls";
@@ -43,6 +44,7 @@ interface ILoginOptions {
     requestCallback?: RequestListener;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** The secret token that Telegram sends in every webhook request. A random token is generated if it is not set */
     secretToken?: string;
   };
   timeout?: number;
@@ -192,6 +194,7 @@ class TelegramClient extends BaseClient {
       }
 
       const parsedUrl = url.parse(options.webhook.url);
+
       options.webhook.path ??= parsedUrl.path ?? "/";
       if (parsedUrl.port) {
         options.webhook.port ??= Number(parsedUrl.port);
@@ -199,8 +202,8 @@ class TelegramClient extends BaseClient {
       if (parsedUrl.host) {
         options.webhook.host ??= parsedUrl.host;
       }
+      options.webhook.secretToken ||= randomBytes(32).toString("hex");
 
-      // The options of the local server, such as the private TLS key, must not be sent to Telegram
       const {
         tlsOptions,
         host,
