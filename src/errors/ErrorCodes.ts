@@ -21,6 +21,7 @@ enum ErrorCodes {
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
   FileNotFound = "FILE_NOT_FOUND",
+  CollectorEnded = "COLLECTOR_ENDED",
 }
 
 const ErrorMessages = {
@@ -67,6 +68,8 @@ const ErrorMessages = {
     "The component collector ended without a button press. Reason: ${reason}.",
   [ErrorCodes.FileNotFound]:
     "The local file passed in source.media does not exist: ${path}.",
+  [ErrorCodes.CollectorEnded]:
+    "The collector ended before the next item was collected. Reason: ${reason}.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

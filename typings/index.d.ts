@@ -1844,7 +1844,7 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    * ```
    */
   handleDispose(msg: V): Promise<void>;
-  /** Returns a promise that resolves with the next collected item. */
+  /** Returns a promise that resolves with the next collected item, or rejects with a `TelegramError` with the code `COLLECTOR_ENDED` if the collector ends first. */
   get next(): Promise<V>;
   /**
    * Stops the collector.
@@ -18894,6 +18894,7 @@ export declare enum ErrorCodes {
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
   FileNotFound = "FILE_NOT_FOUND",
+  CollectorEnded = "COLLECTOR_ENDED",
 }
 
 export declare const ErrorMessages: {
@@ -18916,6 +18917,7 @@ export declare const ErrorMessages: {
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
   readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
   readonly COMPONENT_NOT_COLLECTED: "The component collector ended without a button press. Reason: ${reason}.";
+  readonly COLLECTOR_ENDED: "The collector ended before the next item was collected. Reason: ${reason}.";
   readonly FILE_NOT_FOUND: "The local file passed in source.media does not exist: ${path}.";
 };
 

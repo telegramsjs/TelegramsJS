@@ -262,12 +262,16 @@ abstract class Collector<K, V> extends EventEmitter {
   }
 
   /**
-   * Returns a promise that resolves with the next collected item.
+   * Returns a promise that resolves with the next collected item, or rejects with a `TelegramError` with the code `COLLECTOR_ENDED` if the collector ends first.
    */
   get next(): Promise<V> {
     return new Promise((resolve, reject) => {
       if (this.isEnded) {
-        reject(this.collected);
+        reject(
+          new TelegramError(ErrorCodes.CollectorEnded, {
+            reason: this.endReason,
+          }),
+        );
         return;
       }
 
@@ -281,9 +285,9 @@ abstract class Collector<K, V> extends EventEmitter {
         resolve(item);
       };
 
-      const onEnd = () => {
+      const onEnd = (_collected: Collection<K, V>, reason: string) => {
         cleanup();
-        reject(this.collected);
+        reject(new TelegramError(ErrorCodes.CollectorEnded, { reason }));
       };
 
       this.on(CollectorEvents.Collect, onCollect);
