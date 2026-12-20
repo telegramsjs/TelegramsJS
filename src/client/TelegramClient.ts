@@ -174,6 +174,7 @@ class TelegramClient extends BaseClient {
     options: ILoginOptions = { polling: DefaultPollingParameters },
   ): Promise<void> {
     if ("polling" in options) {
+      this.polling.isClosed = false;
       await this.deleteWebhook(options.polling?.dropPendingUpdates);
 
       const readyPromise = Promise.race([
@@ -271,6 +272,7 @@ class TelegramClient extends BaseClient {
    */
   async destroy(): Promise<void> {
     this.polling.close();
+    await this.polling.confirmOffset();
     await this.webhook.close();
     this.emit(Events.Disconnect, this);
   }

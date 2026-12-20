@@ -13456,6 +13456,7 @@ export declare class BaseClient extends EventEmitter {
    */
   getUpdates(
     params?: MethodParameters["getUpdates"],
+    control?: IRequestControl,
   ): Promise<import("@telegram.ts/types").Update[]>;
   /** Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized Update. In case of an unsuccessful request, we will give up after a reasonable amount of attempts. Returns True on success.
   
@@ -15634,7 +15635,17 @@ export declare class PollingClient {
    */
   poll(options: ILoginOptions["polling"]): Promise<void>;
   /**
-   * Closes the polling client, stopping further updates.
+   * Tells Telegram which updates were handled, so that they are not sent again after a restart.
+   * @example
+   * ```ts
+   * // client.destroy() does the same
+   * client.polling.close();
+   * await client.polling.confirmOffset();
+   * ```
+   */
+  confirmOffset(): Promise<void>;
+  /**
+   * Closes the polling client: aborts the current request and stops further updates.
    * @returns The closed state of the polling client.
    * @example
    * ```ts

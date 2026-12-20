@@ -1,3 +1,4 @@
+import { setTimeout, clearTimeout } from "node:timers";
 import { Events } from "../util/Constants";
 import type { TelegramClient, ILoginOptions } from "./TelegramClient";
 
@@ -16,6 +17,15 @@ class PollingClient {
   public isClosed: boolean = false;
 
   /**
+   * The offset that Telegram has already received, updates before it won't be sent again.
+   */
+  #confirmedOffset: number;
+
+  #controller: AbortController | null = null;
+
+  #timer: NodeJS.Timeout | null = null;
+
+  /**
    * Creates an instance of PollingClient.
    * @param client - The Telegram client instance.
    * @param offset - The initial offset for polling.
@@ -25,6 +35,8 @@ class PollingClient {
     offset?: number,
   ) {
     this.offset = offset || 0;
+
+    this.#confirmedOffset = this.offset;
   }
 
   /**
@@ -53,22 +65,31 @@ class PollingClient {
    * @param options - The polling options.
    */
   async poll(options: ILoginOptions["polling"]): Promise<void> {
-    try {
-      const response = await this.client.getUpdates({
-        ...options,
-        offset: this.offset,
-      });
+    if (this.isClosed) return;
 
-      if (response.length > 0) {
-        const lastItem = response[response.length - 1];
-        if (lastItem) {
-          this.offset = lastItem.update_id + 1;
-        }
-      }
+    const { offset } = this;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    this.#controller = controller;
+
+    try {
+      const response = await this.client
+        .getUpdates({ ...options, offset }, { signal })
+        .catch((err) => {
+          if (signal.aborted) return [];
+          throw err;
+        });
+
+      if (!signal.aborted) this.#confirmedOffset = offset;
 
       const errors: unknown[] = [];
 
       for (const data of response) {
+        if (signal.aborted) break;
+
+        this.offset = data.update_id + 1;
+
         try {
           this.client.worker.handleUpdate(data);
         } catch (err) {
@@ -88,8 +109,8 @@ class PollingClient {
       }
       this.client.emit(Events.Error, [this.offset, err]);
     } finally {
-      if (!this.isClosed) {
-        setTimeout(async () => {
+      if (!signal.aborted) {
+        this.#timer = setTimeout(async () => {
           await this.poll(options);
         }, this.client.options?.pollingTimeout ?? 300);
       }
@@ -97,10 +118,31 @@ class PollingClient {
   }
 
   /**
-   * Closes the polling client, stopping further updates.
+   * Tells Telegram which updates were handled, so that they are not sent again after a restart.
+   */
+  async confirmOffset(): Promise<void> {
+    const { offset } = this;
+
+    if (offset === this.#confirmedOffset) return;
+
+    try {
+      await this.client.getUpdates(
+        { offset, limit: 1, timeout: 0 },
+        { timeout: 5000 },
+      );
+      this.#confirmedOffset = offset;
+    } catch {
+      // Closing must not fail without a network, Telegram will only repeat the last updates
+    }
+  }
+
+  /**
+   * Closes the polling client: aborts the current request and stops further updates.
    * @returns The closed state of the polling client.
    */
   close(): boolean {
+    this.#controller?.abort();
+    if (this.#timer) clearTimeout(this.#timer);
     return (this.isClosed = true);
   }
 }

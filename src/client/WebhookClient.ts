@@ -193,7 +193,7 @@ class WebhookClient {
       }
 
       const contentType = request.headers["content-type"]?.split(";")[0];
-      
+
       if (contentType?.trim().toLowerCase() !== "application/json") {
         response.writeHead(415).end();
         return;

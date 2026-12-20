@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { Rest } from "../rest/Rest";
+import { Rest, type IRequestControl } from "../rest/Rest";
 import { Collection } from "@telegram.ts/collection";
 import { UserManager } from "../managers/UserManager";
 import { ChatManager } from "../managers/ChatManager";
@@ -308,10 +308,14 @@ class BaseClient extends EventEmitter {
   Notes
   1. This method will not work if an outgoing webhook is set up.
   2. In order to avoid getting duplicate updates, recalculate offset after each server response. */
-  async getUpdates(params?: MethodParameters["getUpdates"]) {
+  async getUpdates(
+    params?: MethodParameters["getUpdates"],
+    control?: IRequestControl,
+  ) {
     return this.rest.request<MethodsApiReturnType["getUpdates"]>(
       "getUpdates",
       toSnakeCase(params || {}),
+      control,
     );
   }
 
