@@ -392,6 +392,14 @@ class ChatFullInfo extends Chat {
         permissions.manageTopics = data.permissions.can_manage_topics;
       }
 
+      if ("can_react_to_messages" in data.permissions) {
+        permissions.reactToMessages = data.permissions.can_react_to_messages;
+      }
+
+      if ("can_edit_tag" in data.permissions) {
+        permissions.editTag = data.permissions.can_edit_tag;
+      }
+
       /**
        * The permissions in the chat.
        * @type {ChatPermissions | undefined}

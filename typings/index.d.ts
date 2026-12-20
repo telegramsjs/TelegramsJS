@@ -18802,6 +18802,13 @@ export declare const ApiPermissionsFlags: {
   readonly promoteMembers: "can_promote_members";
   readonly sendMessages: "can_send_messages";
   readonly sendMediaMessages: "can_send_media_messages";
+  readonly sendAudios: "can_send_audios";
+  readonly sendDocuments: "can_send_documents";
+  readonly sendPhotos: "can_send_photos";
+  readonly sendVideos: "can_send_videos";
+  readonly sendVideoNotes: "can_send_video_notes";
+  readonly sendVoiceNotes: "can_send_voice_notes";
+  readonly reactToMessages: "can_react_to_messages";
   readonly sendPolls: "can_send_polls";
   readonly sendOtherMessages: "can_send_other_messages";
   readonly addWebPagePreviews: "can_add_web_page_previews";
@@ -18812,7 +18819,11 @@ export declare const ApiPermissionsFlags: {
   readonly editStories: "can_edit_stories";
   readonly deleteStories: "can_delete_stories";
   readonly manageTopics: "can_manage_topics";
+  readonly manageTags: "can_manage_tags";
+  readonly editTag: "can_edit_tag";
   readonly manageDirectMessages: "can_manage_direct_messages";
+  readonly welcomeMessages: "can_send_welcome_messages";
+  readonly isAnonymous: "is_anonymous";
 };
 
 /**

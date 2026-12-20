@@ -15,6 +15,13 @@ const ApiPermissionsFlags = {
   promoteMembers: "can_promote_members",
   sendMessages: "can_send_messages",
   sendMediaMessages: "can_send_media_messages",
+  sendAudios: "can_send_audios",
+  sendDocuments: "can_send_documents",
+  sendPhotos: "can_send_photos",
+  sendVideos: "can_send_videos",
+  sendVideoNotes: "can_send_video_notes",
+  sendVoiceNotes: "can_send_voice_notes",
+  reactToMessages: "can_react_to_messages",
   sendPolls: "can_send_polls",
   sendOtherMessages: "can_send_other_messages",
   addWebPagePreviews: "can_add_web_page_previews",
@@ -28,6 +35,8 @@ const ApiPermissionsFlags = {
   manageTags: "can_manage_tags",
   editTag: "can_edit_tag",
   manageDirectMessages: "can_manage_direct_messages",
+  welcomeMessages: "can_send_welcome_messages",
+  isAnonymous: "is_anonymous",
 } as const;
 
 /**
