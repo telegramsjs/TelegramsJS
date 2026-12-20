@@ -15711,7 +15711,7 @@ export declare class WebhookClient {
    * Without `secretToken` the callback accepts requests from anyone who knows the path and emits a warning.
    * Only `POST` requests with the `application/json` content type are accepted, others are answered with the 405 and 415 statuses.
    * A request with a body larger than 1 MB is answered with the 413 status and its connection is closed.
-   * @param requestCallback - The callback function to handle requests.
+   * @param requestCallback - Handles the requests to other paths than the webhook path, for example a health check. Without it they are answered with the 403 status.
    * @param options - The options for creating the webhook callback.
    * @returns The created callback function.
    * @example
@@ -16449,6 +16449,7 @@ export interface ILoginOptions {
     ipAddress?: string;
     maxConnections?: number;
     tlsOptions?: TlsOptions;
+    /** Handles the requests to other paths than the webhook path, for example a health check. Without it they are answered with the 403 status */
     requestCallback?: RequestListener;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;

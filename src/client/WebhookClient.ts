@@ -174,6 +174,18 @@ class WebhookClient {
       request: IncomingMessage & { body?: Update },
       response: ServerResponse,
     ) => {
+      if (requestCallback && request.url !== (path || "/")) {
+        try {
+          await requestCallback(request, response);
+        } catch (err) {
+          if (!response.headersSent) response.writeHead(500);
+          response.end();
+          if (this.client.listenerCount(Events.Error) === 0) throw err;
+          this.client.emit(Events.Error, [this.offset, err]);
+        }
+        return;
+      }
+
       if (
         !this.webhookFilter(request, {
           path: path || "/",
@@ -239,12 +251,7 @@ class WebhookClient {
       response.end("OK");
     };
 
-    return requestCallback
-      ? (
-          request: IncomingMessage & { body?: Update },
-          response: ServerResponse,
-        ) => callback(request, response)
-      : callback;
+    return callback;
   }
 
   /**
