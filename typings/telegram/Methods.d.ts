@@ -35,6 +35,12 @@ import type {
 import type { StoryArea } from "./Story";
 import type { ParseMode, Update } from "@telegram.ts/types";
 
+/**
+ * A file to send.
+ * - `string`: a file_id of a file on the Telegram servers or an HTTP URL. A string is never read from the disk.
+ * - `Buffer`, `ReadStream`, `Blob`, `ArrayBuffer` and typed arrays: the contents of a new file.
+ * - `{ source: { media, filename? } }`: the same with a file name; a string in `media` is a path to a local file.
+ */
 export type MediaDataParam =
   | Buffer
   | ReadStream

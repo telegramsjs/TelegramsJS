@@ -205,6 +205,58 @@ class MediaData {
   }
 
   /**
+   * Turns the value of a media field into a file to upload.
+   * A string is a file_id or a URL and is never read from the disk: a local file is read only from `{ source: { media: path } }`.
+   * @param id - The name of the field.
+   * @param value - The value of the field.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The file and its name, or `null` if the value is not a file.
+   */
+  async resolveUpload(
+    id: string,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<{ media: Buffer | ReadStream; filename?: string } | null> {
+    const source =
+      typeof value === "object" && value !== null && "source" in value
+        ? value.source
+        : null;
+    let media = source ? source.media : value;
+    const filename: string | undefined = source?.filename;
+
+    if (typeof media === "string") {
+      if (id === "thumbnail" && media.startsWith("http")) {
+        const response = await fetch(media, { agent });
+        return { media: Buffer.from(await response.arrayBuffer()) };
+      }
+      if (!source) return null;
+      if (!(await fileExists(media))) {
+        throw new TelegramError(ErrorCodes.FileNotFound, { path: media });
+      }
+      return {
+        media: fs.createReadStream(media),
+        filename: filename ?? path.basename(media),
+      };
+    }
+
+    if (media instanceof Blob) {
+      media = Buffer.from(await media.arrayBuffer());
+    } else if (media instanceof ArrayBuffer) {
+      media = Buffer.from(media);
+    } else if (ArrayBuffer.isView(media) && !Buffer.isBuffer(media)) {
+      media = Buffer.from(media.buffer, media.byteOffset, media.byteLength);
+    }
+
+    if (Buffer.isBuffer(media) || MultipartStream.isStream(media)) {
+      return {
+        media: media as Buffer | ReadStream,
+        ...(filename && { filename }),
+      };
+    }
+    return null;
+  }
+
+  /**
    * Attaches a value to the form data.
    * @param form - The form to which the value should be attached.
    * @param id - The name of the form field.
@@ -217,221 +269,42 @@ class MediaData {
     value: any,
     agent: RequestInit["agent"],
   ): Promise<void> {
-    if (!value) return;
+    if (value === undefined || value === null || value === "") return;
 
-    if (typeof value === "string") {
-      if (this.isMediaField(id) && (await fileExists(value))) {
-        await this.attachFormMedia(form, value, { id });
-        return;
+    if (value instanceof FormData) {
+      for (const [formKey, formValue] of value.entries()) {
+        await this.attachFormValue(form, formKey, formValue, agent);
       }
+      return;
+    }
 
-      if (id === "thumbnail" && value.startsWith("http")) {
+    const upload = await this.resolveUpload(id, value, agent);
+    
+    if (upload) {
+      if (id === "thumbnail" || id === "cover") {
         const attachmentId = randomBytes(16).toString("hex");
-        const response = await fetch(value, { agent });
-        const buffer = Buffer.from(await response.arrayBuffer());
-        await this.attachFormMedia(form, buffer, { id: attachmentId });
+        await this.attachFormMedia(form, upload.media, {
+          id: attachmentId,
+          ...(upload.filename && { filename: upload.filename }),
+        });
         form.addPart({
           headers: { "content-disposition": `form-data; name="${id}"` },
           body: `attach://${attachmentId}`,
         });
         return;
       }
-
-      form.addPart({
-        headers: { "content-disposition": `form-data; name="${id}"` },
-        body: String(value),
-      });
-      return;
-    }
-
-    if (typeof value === "object" && value !== null && "source" in value) {
-      await this.attachFormMedia(form, value.source.media, {
+      await this.attachFormMedia(form, upload.media, {
         id,
-        ...("filename" in (value.source || {}) && {
-          filename: value.source.filename,
-        }),
+        ...(upload.filename && { filename: upload.filename }),
       });
       return;
     }
 
-    if (typeof value === "boolean" || typeof value === "number") {
+    if (typeof value !== "object") {
       form.addPart({
         headers: { "content-disposition": `form-data; name="${id}"` },
         body: String(value),
       });
-      return;
-    }
-
-    if (id === "thumbnail") {
-      const attachmentId = randomBytes(16).toString("hex");
-
-      await this.attachFormMedia(form, value, { id: attachmentId });
-      form.addPart({
-        headers: { "content-disposition": `form-data; name="${id}"` },
-        body: `attach://${attachmentId}`,
-      });
-      return;
-    }
-
-    if (id === "cover") {
-      const attachmentId = randomBytes(16).toString("hex");
-
-      await this.attachFormMedia(form, value, { id: attachmentId });
-      form.addPart({
-        headers: { "content-disposition": `form-data; name="${id}"` },
-        body: `attach://${attachmentId}`,
-      });
-      return;
-    }
-
-    if (Array.isArray(value)) {
-      const attachments = await Promise.all(
-        value.map(async (item) => {
-          if (typeof item !== "object" || item === null || !("media" in item)) {
-            return this.attachNestedMedia(form, item, agent);
-          }
-
-          if (id === "media" && item.type === "live_photo") {
-            const photoSource = item.photo?.source ?? item;
-
-            if (
-              !this.isMediaType(photoSource.media) &&
-              !(await fileExists(photoSource.media))
-            ) {
-              return photoSource;
-            }
-
-            const photoAttachmentId = randomBytes(16).toString("hex");
-
-            await this.attachFormMedia(form, photoSource.media, {
-              id: photoAttachmentId,
-              ...(typeof photoSource.media === "object" &&
-                "filename" in photoSource.media && {
-                  filename: photoSource.media.filename,
-                }),
-            });
-
-            const videoSource = item.media?.source ?? item;
-
-            if (
-              !this.isMediaType(videoSource.media) &&
-              !(await fileExists(videoSource.media))
-            ) {
-              return videoSource;
-            }
-
-            const videoAttachmentId = randomBytes(16).toString("hex");
-            await this.attachFormMedia(form, videoSource.media, {
-              id: videoAttachmentId,
-              ...(typeof videoSource.media === "object" &&
-                "filename" in videoSource.media && {
-                  filename: videoSource.media.filename,
-                }),
-            });
-
-            const attachmentResult = {
-              ...(item.photo.source ? item : photoSource),
-              media: `attach://${videoAttachmentId}`,
-              photo: `attach://${photoAttachmentId}`,
-            };
-
-            if (item.photo.source) {
-              attachmentResult.type = item.type;
-            }
-
-            return attachmentResult;
-          }
-
-          const media = item.media?.source ?? item;
-
-          if (
-            !this.isMediaType(media.media) &&
-            !(await fileExists(media.media))
-          ) {
-            return media;
-          }
-
-          const attachmentId = randomBytes(16).toString("hex");
-          await this.attachFormMedia(form, media.media, {
-            id: attachmentId,
-            ...(typeof media.media === "object" &&
-              "filename" in media.media && {
-                filename: media.media.filename,
-              }),
-          });
-
-          let coverId = null;
-          if ("cover" in item && !item.cover?.startsWith?.("http")) {
-            coverId = randomBytes(16).toString("hex");
-            await this.attachFormMedia(form, item.cover, { id: coverId });
-          }
-
-          let thumbnailId = null;
-          if ("thumbnail" in item) {
-            thumbnailId = randomBytes(16).toString("hex");
-
-            if (item.thumbnail?.startsWith?.("http")) {
-              const response = await fetch(item.thumbnail, { agent });
-              const buffer = Buffer.from(await response.arrayBuffer());
-              await this.attachFormMedia(form, buffer, { id: thumbnailId });
-            } else {
-              await this.attachFormMedia(form, item.thumbnail, {
-                id: thumbnailId,
-              });
-            }
-          }
-
-          const result = {
-            ...(item.media.source ? item : media),
-            media: `attach://${attachmentId}`,
-            ...(coverId && { cover: `attach://${coverId}` }),
-            ...(thumbnailId && { thumbnail: `attach://${thumbnailId}` }),
-          };
-
-          if (item.media.source) {
-            result.type = item.type;
-          }
-
-          return result;
-        }),
-      );
-
-      form.addPart({
-        headers: { "content-disposition": `form-data; name="${id}"` },
-        body: JSON.stringify(attachments),
-      });
-      return;
-    }
-
-    if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
-      const buffer = ArrayBuffer.isView(value)
-        ? Buffer.from(value.buffer, value.byteOffset, value.byteLength)
-        : Buffer.from(value);
-      await this.attachFormMedia(form, buffer, { id });
-      return;
-    }
-
-    if (value instanceof Blob) {
-      const buffer = Buffer.from(await value.arrayBuffer());
-      await this.attachFormMedia(form, buffer, { id });
-      return;
-    }
-
-    if (value instanceof FormData) {
-      const formThis = form;
-      for (const [formKey, formValue] of value.entries()) {
-        await this.attachFormValue(formThis, formKey, formValue, agent);
-      }
-      return;
-    }
-
-    if (value instanceof Uint8Array || value instanceof DataView) {
-      await this.attachFormMedia(form, Buffer.from(value.buffer), { id });
-      return;
-    }
-
-    if (MultipartStream.isStream(value)) {
-      await this.attachFormMedia(form, value as ReadStream, { id });
       return;
     }
 
@@ -463,40 +336,18 @@ class MediaData {
 
     const entries = await Promise.all(
       Object.entries<any>(value).map(async ([key, field]) => {
-        if (!this.isMediaField(key)) {
+        const upload = this.isMediaField(key)
+          ? await this.resolveUpload(key, field, agent)
+          : null;
+
+        if (!upload) {
           return [key, await this.attachNestedMedia(form, field, agent)];
         }
 
-        let media = field?.source?.media ?? field;
-        if (
-          key === "thumbnail" &&
-          typeof media === "string" &&
-          media.startsWith("http")
-        ) {
-          const response = await fetch(media, { agent });
-          media = Buffer.from(await response.arrayBuffer());
-        } else if (media instanceof Blob) {
-          media = Buffer.from(await media.arrayBuffer());
-        } else if (media instanceof ArrayBuffer) {
-          media = Buffer.from(media);
-        } else if (ArrayBuffer.isView(media) && !Buffer.isBuffer(media)) {
-          media = Buffer.from(media.buffer, media.byteOffset, media.byteLength);
-        }
-
-        const isPath = typeof media === "string" && (await fileExists(media));
-        if (
-          !isPath &&
-          !Buffer.isBuffer(media) &&
-          !MultipartStream.isStream(media)
-        ) {
-          return [key, await this.attachNestedMedia(form, media, agent)];
-        }
-
         const id = randomBytes(16).toString("hex");
-        const filename = field?.source?.filename;
-        await this.attachFormMedia(form, media as string | Buffer, {
+        await this.attachFormMedia(form, upload.media, {
           id,
-          ...(filename && { filename }),
+          ...(upload.filename && { filename: upload.filename }),
         });
         return [key, `attach://${id}`];
       }),
@@ -508,44 +359,34 @@ class MediaData {
   /**
    * Attaches media to the form data.
    * @param form - The form to which the media should be attached.
-   * @param media - The media to attach, can be a string path, buffer, or read stream.
-   * @param id - The name of the form field.
+   * @param media - The media to attach: a buffer, a read stream or a path to a local file.
+   * @param options - The name of the form field and the file name.
    */
   async attachFormMedia(
     form: MultipartStream,
     media: string | Buffer | ReadStream,
     options: { id: string; filename?: string },
   ): Promise<void> {
-    let filename = null;
-
-    if (options.filename) {
-      filename = options.filename;
-    } else if (options.id) {
-      if (typeof media === "string") {
-        filename = media;
-      } else {
-        filename = `${options.id}.${this.extensions[options.id] || path.parse(`${media}`).ext || "txt"}`;
-      }
-    }
-
-    if (!filename) {
-      throw new TelegramError(ErrorCodes.InvalidFileName);
-    }
-
     if (typeof media === "string") {
-      if (await fileExists(media)) {
-        media = fs.createReadStream(media);
+      if (!(await fileExists(media))) {
+        throw new TelegramError(ErrorCodes.FileNotFound, { path: media });
       }
+      options = { filename: path.basename(media), ...options };
+      media = fs.createReadStream(media);
     }
 
-    if (MultipartStream.isStream(media) || Buffer.isBuffer(media)) {
-      await form.addPart({
-        headers: {
-          "content-disposition": `form-data; name="${options.id}"; filename="${filename}"`,
-        },
-        body: media,
-      });
-    }
+    const streamPath = (media as ReadStream).path;
+    const filename =
+      options.filename ||
+      (typeof streamPath === "string" && path.basename(streamPath)) ||
+      `${options.id}.${this.extensions[options.id] || "txt"}`;
+
+    await form.addPart({
+      headers: {
+        "content-disposition": `form-data; name="${options.id}"; filename="${filename}"`,
+      },
+      body: media,
+    });
   }
 }
 

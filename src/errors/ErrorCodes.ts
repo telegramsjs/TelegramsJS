@@ -20,6 +20,7 @@ enum ErrorCodes {
   LoginTimeout = "LOGIN_TIMEOUT",
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
+  FileNotFound = "FILE_NOT_FOUND",
 }
 
 const ErrorMessages = {
@@ -64,6 +65,8 @@ const ErrorMessages = {
     "The widget is not shared, so its shared data can't be edited.",
   [ErrorCodes.ComponentNotCollected]:
     "The component collector ended without a button press. Reason: ${reason}.",
+  [ErrorCodes.FileNotFound]:
+    "The local file passed in source.media does not exist: ${path}.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

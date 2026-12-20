@@ -170,6 +170,30 @@ client.on("message", async (msg) => {
 
 The growing text is visible only in private chats and requires the forum topic mode of the bot. Otherwise, only the final message is sent.
 
+### Sending files
+
+A string is always sent to Telegram as is: a `file_id` of a file on the Telegram servers or an HTTP URL. The library never reads a string from the disk, so a text from a user can't make the bot upload a file of your server.
+
+To upload a local file, pass it explicitly:
+
+```js
+const fs = require("node:fs");
+
+// file_id or URL
+await chat.sendPhoto("AgACAgIAAxkBAAIB...");
+await chat.sendPhoto("https://example.com/cat.jpg");
+
+// local file: the path is read only inside source.media
+await chat.sendPhoto({ source: { media: "./cat.jpg" } });
+await chat.sendDocument({ source: { media: "./report.pdf", filename: "June.pdf" } });
+
+// stream, Buffer, Blob or ArrayBuffer
+await chat.sendDocument(fs.createReadStream("./report.pdf"));
+await chat.sendVoice(fs.readFileSync("./voice.ogg"));
+```
+
+The same works in media groups, `thumbnail`, `cover` and other media fields. If the file in `source.media` does not exist, the request fails with the `FILE_NOT_FOUND` error instead of sending the path as a `file_id`. Only the name of the file, not its full path, is sent to Telegram.
+
 ## Documentation
 
 For more information and detailed documentation, please visit the [documentation](https://telegramsjs.dev/).

@@ -239,7 +239,7 @@ export declare class MediaData {
    */
   isMediaType(value: any): boolean;
   /**
-   * Checks if a string in the given field may be a path to a local file.
+   * Checks if the given field may contain a file to upload.
    * @param id - The name of the form field.
    * @returns `true` if the field contains media; otherwise, `false`.
    * @example
@@ -254,7 +254,7 @@ export declare class MediaData {
    * @returns `true` if media is found, otherwise `false`.
    * @example
    * ```ts
-   * media.hasMedia({ chat_id: 123456789, photo: "./cat.jpg" }); // true
+   * media.hasMedia({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } }); // true
    * ```
    */
   hasMedia(payload: Record<string, any>): boolean;
@@ -279,13 +279,32 @@ export declare class MediaData {
    * @returns The configuration for the request.
    * @example
    * ```ts
-   * const config = await media.buildFormDataConfig({ chat_id: 123456789, photo: "./cat.jpg" });
+   * const config = await media.buildFormDataConfig({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } });
    * ```
    */
   buildFormDataConfig(
     apiPayload: Record<string, any>,
     requestOptions?: RequestInit,
   ): Promise<IApiConfig>;
+  /**
+   * Turns the value of a media field into a file to upload.
+   * A string is a file_id or a URL and is never read from the disk: a local file is read only from `{ source: { media: path } }`.
+   * @param id - The name of the field.
+   * @param value - The value of the field.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The file and its name, or `null` if the value is not a file.
+   * @throws {TelegramError} With the `FILE_NOT_FOUND` code if the local file does not exist.
+   * @example
+   * ```ts
+   * await media.resolveUpload("photo", "AgACAgIAAxk", undefined); // null, sent as file_id
+   * await media.resolveUpload("photo", { source: { media: "./cat.jpg" } }, undefined); // read stream, filename "cat.jpg"
+   * ```
+   */
+  resolveUpload(
+    id: string,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<{ media: Buffer | ReadStream; filename?: string } | null>;
   /**
    * Attaches a value to the form data.
    * @param form - The form to which the value should be attached.
@@ -325,8 +344,8 @@ export declare class MediaData {
   /**
    * Attaches media to the form data.
    * @param form - The form to which the media should be attached.
-   * @param media - The media to attach, can be a string path, buffer, or read stream.
-   * @param options - The options of the form field.
+   * @param media - The media to attach: a buffer, a read stream or a path to a local file.
+   * @param options - The name of the form field and the file name.
    * @example
    * ```ts
    * const form = new MultipartStream("boundary");
@@ -6419,7 +6438,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * await sharedChat.sendLivePhoto({ source: { media: "./cat.jpg" } }, { source: { media: "./cat.mp4" } });
    * ```
    */
   sendLivePhoto(
@@ -6482,7 +6501,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * await sharedChat.sendAudio({ source: { media: "./song.mp3" } }, { performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -6574,7 +6593,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * await sharedChat.sendDocument({ source: { media: "./report.pdf" } }, { caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -6624,7 +6643,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * await sharedChat.sendVideo({ source: { media: "./video.mp4" } }, { supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -6743,7 +6762,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendVoice("./voice.ogg");
+   * await sharedChat.sendVoice({ source: { media: "./voice.ogg" } });
    * ```
    */
   sendVoice(
@@ -6784,7 +6803,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendVideoNote("./circle.mp4", { length: 360 });
+   * await sharedChat.sendVideoNote({ source: { media: "./circle.mp4" } }, { length: 360 });
    * ```
    */
   sendVideoNote(
@@ -10788,7 +10807,7 @@ export declare class Chat extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await chat.setPhoto("./logo.jpg");
+   * await chat.setPhoto({ source: { media: "./logo.jpg" } });
    * ```
    */
   setPhoto(photo: MediaDataParam): Promise<true>;
@@ -10915,7 +10934,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * await chat.sendLivePhoto({ source: { media: "./cat.jpg" } }, { source: { media: "./cat.mp4" } });
    * ```
    */
   sendLivePhoto(
@@ -10978,7 +10997,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * await chat.sendAudio({ source: { media: "./song.mp3" } }, { performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -11070,7 +11089,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * await chat.sendDocument({ source: { media: "./report.pdf" } }, { caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -11120,7 +11139,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * await chat.sendVideo({ source: { media: "./video.mp4" } }, { supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -11239,7 +11258,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendVoice("./voice.ogg");
+   * await chat.sendVoice({ source: { media: "./voice.ogg" } });
    * ```
    */
   sendVoice(
@@ -11280,7 +11299,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendVideoNote("./circle.mp4", { length: 360 });
+   * await chat.sendVideoNote({ source: { media: "./circle.mp4" } }, { length: 360 });
    * ```
    */
   sendVideoNote(
@@ -13530,7 +13549,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send live photos. On success, the sent Message is returned.
    * @example
    * ```ts
-   * await client.sendLivePhoto({ chatId, photo: "./cat.jpg", livePhoto: "./cat.mp4" });
+   * await client.sendLivePhoto({ chatId, photo: { source: { media: "./cat.jpg" } }, livePhoto: { source: { media: "./cat.mp4" } } });
    * ```
    */
   sendLivePhoto(
@@ -13541,7 +13560,7 @@ export declare class BaseClient extends EventEmitter {
 	For sending voice messages, use the sendVoice method instead.
    * @example
    * ```ts
-   * await client.sendAudio({ chatId, audio: "./song.mp3", performer: "Artist", title: "Song" });
+   * await client.sendAudio({ chatId, audio: { source: { media: "./song.mp3" } }, performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -13565,7 +13584,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendDocument({ chatId, document: "./report.pdf", caption: "Monthly report" });
+   * await client.sendDocument({ chatId, document: { source: { media: "./report.pdf" } }, caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -13575,7 +13594,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendVideo({ chatId, video: "./video.mp4", supportsStreaming: true });
+   * await client.sendVideo({ chatId, video: { source: { media: "./video.mp4" } }, supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -13595,7 +13614,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendVoice({ chatId, voice: "./voice.ogg" });
+   * await client.sendVoice({ chatId, voice: { source: { media: "./voice.ogg" } } });
    * ```
    */
   sendVoice(
@@ -13605,7 +13624,7 @@ export declare class BaseClient extends EventEmitter {
 	As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long.
    * @example
    * ```ts
-   * await client.sendVideoNote({ chatId, videoNote: "./circle.mp4", length: 360 });
+   * await client.sendVideoNote({ chatId, videoNote: { source: { media: "./circle.mp4" } }, length: 360 });
    * ```
    */
   sendVideoNote(
@@ -14126,7 +14145,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
    * @example
    * ```ts
-   * await client.setChatPhoto(chatId, "./logo.jpg");
+   * await client.setChatPhoto(chatId, { source: { media: "./logo.jpg" } });
    * ```
    */
   setChatPhoto(
@@ -18826,6 +18845,7 @@ export declare enum ErrorCodes {
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
+  FileNotFound = "FILE_NOT_FOUND",
 }
 
 export declare const ErrorMessages: {
@@ -18848,6 +18868,7 @@ export declare const ErrorMessages: {
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
   readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
   readonly COMPONENT_NOT_COLLECTED: "The component collector ended without a button press. Reason: ${reason}.";
+  readonly FILE_NOT_FOUND: "The local file passed in source.media does not exist: ${path}.";
 };
 
 /**
