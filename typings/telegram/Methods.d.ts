@@ -1425,8 +1425,8 @@ export type ApiMethods = {
     userId: string | number;
     /** Pass True if the administrator's presence in the chat is hidden */
     isAnonymous?: boolean;
-    /** An object for new user permissions */
-    permissions: import("../index").ChatPermissionFlags;
+    /** The administrator rights, pass `false` for all of them to demote the user */
+    permissions: import("../index").UserPermissionFlags;
   }): true;
 
   /** Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success. */

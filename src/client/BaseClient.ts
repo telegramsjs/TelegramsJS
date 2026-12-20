@@ -39,6 +39,7 @@ import {
   ChatPermissions,
   type ChatPermissionFlags,
 } from "../util/permission/ChatPermissions";
+import { UserPermissions } from "../util/permission/UserPermissions";
 import { toApiFormat } from "../util/permission/ApiPermissions";
 import type {
   MethodsApiReturnType,
@@ -871,15 +872,15 @@ class BaseClient extends EventEmitter {
 
   /** Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user. Returns True on success. */
   async promoteChatMember(
-    params: Omit<
-      MethodParameters["promoteChatMember"],
-      keyof ChatPermissionFlags
-    > & { permissions: ChatPermissionFlags },
+    params: MethodParameters["promoteChatMember"],
   ): Promise<MethodsLibReturnType["promoteChatMember"]> {
-    const permissions = new ChatPermissions(params.permissions);
+    const { permissions, ...rest } = params;
     return this.rest.request<MethodsApiReturnType["promoteChatMember"]>(
       "promoteChatMember",
-      { ...toSnakeCase(params), ...toApiFormat(permissions.toObject()) },
+      {
+        ...toSnakeCase(rest),
+        ...toApiFormat(new UserPermissions(permissions).toObject()),
+      },
     );
   }
 

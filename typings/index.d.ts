@@ -11995,7 +11995,7 @@ export declare class ChatMember extends Base {
   ): Promise<true>;
   /**
    * Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user.
-   * @param persm - An object for new user permissions
+   * @param persm - The administrator rights, pass `false` for all of them to demote the user
    * @param isAnonymous - Pass True if the administrator's presence in the chat is hidden
    * @returns Returns True on success.
    * @example
@@ -12003,7 +12003,7 @@ export declare class ChatMember extends Base {
    * await member.promote({ pinMessages: true, inviteUsers: true });
    * ```
    */
-  promote(persm: ChatPermissionFlags, isAnonymous?: boolean): Promise<true>;
+  promote(persm: UserPermissionFlags, isAnonymous?: boolean): Promise<true>;
   /**
    * Use this method to set a custom title for an administrator in a supergroup promoted by the bot.
    * @param name - New custom title for the administrator; 0-16 characters, emoji are not allowed
@@ -13934,12 +13934,7 @@ export declare class BaseClient extends EventEmitter {
    * ```
    */
   promoteChatMember(
-    params: Omit<
-      MethodParameters["promoteChatMember"],
-      keyof ChatPermissionFlags
-    > & {
-      permissions: ChatPermissionFlags;
-    },
+    params: MethodParameters["promoteChatMember"],
   ): Promise<MethodsLibReturnType["promoteChatMember"]>;
   /**
    * Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success.
@@ -18812,8 +18807,7 @@ export declare const ApiPermissionsFlags: {
   readonly sendPolls: "can_send_polls";
   readonly sendOtherMessages: "can_send_other_messages";
   readonly addWebPagePreviews: "can_add_web_page_previews";
-  readonly manageVoiceChats: "can_manage_voice_chats";
-  readonly beEdited: "can_be_edited";
+  readonly manageVideoChats: "can_manage_video_chats";
   readonly manageChat: "can_manage_chat";
   readonly postStories: "can_post_stories";
   readonly editStories: "can_edit_stories";
