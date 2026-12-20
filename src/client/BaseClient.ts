@@ -39,7 +39,10 @@ import {
   ChatPermissions,
   type ChatPermissionFlags,
 } from "../util/permission/ChatPermissions";
-import { UserPermissions } from "../util/permission/UserPermissions";
+import {
+  UserPermissions,
+  type UserPermissionFlags,
+} from "../util/permission/UserPermissions";
 import { toApiFormat } from "../util/permission/ApiPermissions";
 import type {
   MethodsApiReturnType,
@@ -1741,16 +1744,19 @@ class BaseClient extends EventEmitter {
 
   /** Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns True on success. */
   async setMyDefaultAdministratorRights(
-    rights?: ChatPermissionFlags,
+    rights?: UserPermissionFlags & { isAnonymous?: boolean },
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["setMyDefaultAdministratorRights"]> {
-    const permissions = new ChatPermissions(
-      (rights || {}) as ChatPermissionFlags,
-    );
+    const { isAnonymous, ...flags } = rights ?? {};
     return this.rest.request<
       MethodsApiReturnType["setMyDefaultAdministratorRights"]
     >("setMyDefaultAdministratorRights", {
-      ...(rights && { rights: toApiFormat(permissions.toObject()) }),
+      ...(rights && {
+        rights: toApiFormat({
+          ...new UserPermissions(flags).toObject(),
+          ...(isAnonymous !== undefined && { isAnonymous }),
+        }),
+      }),
       ...(typeof forChannels === "boolean" && { for_channels: forChannels }),
     });
   }

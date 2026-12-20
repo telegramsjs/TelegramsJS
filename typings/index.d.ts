@@ -9792,7 +9792,7 @@ export declare class ChatAdministratorRights {
   /** True, if the user's presence in the chat is hidden */
   anonymous: boolean;
   /** Represents the rights of an administrator in a chat */
-  permissions: ChatPermissions;
+  permissions: UserPermissions;
 }
 
 export declare class ChatInviteLink extends Base {
@@ -14679,7 +14679,7 @@ export declare class BaseClient extends EventEmitter {
    * ```
    */
   setMyDefaultAdministratorRights(
-    rights?: ChatPermissionFlags,
+    rights?: UserPermissionFlags & { isAnonymous?: boolean },
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["setMyDefaultAdministratorRights"]>;
   /**
