@@ -5,6 +5,7 @@ import { ErrorCodes } from "../../errors/ErrorCodes";
 import { Collection } from "@telegram.ts/collection";
 import { setTimeout, clearTimeout } from "node:timers";
 import type { Awaitable, PossiblyAsync } from "../../types";
+import type { TelegramClient } from "../../client/TelegramClient";
 
 /**
  * Interface representing the options for the collector.
@@ -99,7 +100,7 @@ abstract class Collector<K, V> extends EventEmitter {
    * @param options - The options for the collector.
    */
   constructor(public readonly options: ICollectorOptions<K, V>) {
-    super();
+    super({ captureRejections: true });
     this.handleCollect = this.handleCollect.bind(this);
     this.handleDispose = this.handleDispose.bind(this);
 
@@ -121,6 +122,20 @@ abstract class Collector<K, V> extends EventEmitter {
         options.idle,
       ).unref();
     }
+  }
+
+  /**
+   * Passes an error of an async event listener to the `error` event of the client.
+   * @param err - The error thrown by the listener.
+   * @param event - The name of the event.
+   */
+  override [EventEmitter.captureRejectionSymbol](
+    err: unknown,
+    event: string | symbol,
+  ): void {
+    const { client } = this as { client?: TelegramClient };
+    if (client) client[EventEmitter.captureRejectionSymbol](err, event);
+    else Promise.reject(err);
   }
 
   override on(event: string, listener: (...data: any[]) => void): this;

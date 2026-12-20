@@ -13323,6 +13323,10 @@ export interface EventHandlers {
     telegram: TelegramClient & { user: typeof ClientUser },
   ) => PossiblyAsync<void>;
   disconnect: (telegram: TelegramClient) => PossiblyAsync<void>;
+  /**
+   * An error of the library or of a listener of the client or a collector, including async ones: `[offset, error]`.
+   * Without this listener such an error ends the process.
+   */
   error: (detalis: [number, unknown]) => PossiblyAsync<void>;
   rawUpdate: (raw: Update & { client: TelegramClient }) => PossiblyAsync<void>;
   message: (message: Message) => PossiblyAsync<void>;

@@ -1,5 +1,6 @@
 import url from "node:url";
 import { randomBytes } from "node:crypto";
+import { EventEmitter } from "node:events";
 import type { Buffer } from "node:buffer";
 import type { ReadStream } from "node:fs";
 import type { TlsOptions } from "node:tls";
@@ -128,6 +129,23 @@ class TelegramClient extends BaseClient {
     this.polling = new PollingClient(this, options?.offset);
     this.webhook = new WebhookClient(this);
     this.worker = new WorkerClient(this);
+  }
+
+  /**
+   * Passes an error of an async event listener to the `error` event.
+   * Without an `error` listener, or if it failed itself, the rejection stays unhandled.
+   * @param err - The error thrown by the listener.
+   * @param event - The name of the event.
+   */
+  override [EventEmitter.captureRejectionSymbol](
+    err: unknown,
+    event: string | symbol,
+  ): void {
+    if (event === Events.Error || this.listenerCount(Events.Error) === 0) {
+      Promise.reject(err);
+      return;
+    }
+    this.emit(Events.Error, [this.webhook.offset || this.polling.offset, err]);
   }
 
   /**

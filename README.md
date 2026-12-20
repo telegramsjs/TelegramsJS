@@ -136,6 +136,16 @@ client.on("message", async (msg) => {
 client.login();
 ```
 
+### Handling errors
+
+An error thrown in an event listener of the client or of a collector, including an async one, is passed to the `error` event. Without an `error` listener it ends the process:
+
+```js
+client.on("error", ([, err]) => {
+  console.error(err);
+});
+```
+
 ### Streaming generated text
 
 `chat.stream()` shows a text while it is being generated, for example an answer of an AI model, and then sends it as a regular message:
