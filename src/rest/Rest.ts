@@ -3,10 +3,16 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { setTimeout, clearTimeout } from "node:timers";
 import { Collection } from "@telegram.ts/collection";
-import fetch, { AbortError, FetchError, type RequestInit } from "node-fetch";
+import fetch, {
+  AbortError,
+  FetchError,
+  type RequestInit,
+  type Response,
+} from "node-fetch";
 import { MultipartStream } from "./MultipartStream";
 import type { ApiMethods } from "../client/interfaces/Methods";
 import { HTTPResponseError } from "../errors/HTTPResponseError";
+import { redactError } from "../util/Utils";
 import type { IRequestFailt, IRequestSuccess, PossiblyAsync } from "../types";
 
 interface IRateLimitData {
@@ -239,8 +245,15 @@ class Rest extends EventEmitter {
 
     this.emit("apiRequest", method, config);
 
-    const request = await fetch(apiUrl, config);
-    const response: IRequestSuccess<T> | IRequestFailt = await request.json();
+    let request: Response;
+    let response: IRequestSuccess<T> | IRequestFailt;
+    
+    try {
+      request = await fetch(apiUrl, config);
+      response = await request.json();
+    } catch (err) {
+      throw redactError(err);
+    }
 
     this.emit("apiResponse", method, response);
 

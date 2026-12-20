@@ -85,4 +85,26 @@ function isDeepStrictEqual(current: unknown, expect: unknown): boolean {
   }
 }
 
-export { flatten, isDeepStrictEqual };
+/**
+ * Replaces bot tokens in API and file URLs with `bot***`.
+ * @param text - The text that may contain a URL with the token.
+ * @returns The text without the token.
+ */
+function redactToken(text: string): string {
+  return text.replace(/bot\d+:[\w-]+/g, "bot***");
+}
+
+/**
+ * Removes the bot token from the message and the stack of an error in place.
+ * @param err - The error to clean.
+ * @returns The same error.
+ */
+function redactError<T>(err: T): T {
+  if (err instanceof Error) {
+    err.message = redactToken(err.message);
+    if (err.stack) err.stack = redactToken(err.stack);
+  }
+  return err;
+}
+
+export { flatten, isDeepStrictEqual, redactToken, redactError };

@@ -1,5 +1,6 @@
 import type { IRequestFailt } from "../types";
 import type { Response, Headers } from "node-fetch";
+import { redactToken } from "../util/Utils";
 
 /**
  * Represents an HTTP response error received from Telegram API.
@@ -26,11 +27,11 @@ class HTTPResponseError extends Error {
   }
 
   /**
-   * The URL of the request that caused the error.
+   * The URL of the request that caused the error, with the bot token replaced by `bot***`.
    * @returns The URL of the request, or null if not available.
    */
   get url(): string | null {
-    return this.#request?.url || null;
+    return this.#request?.url ? redactToken(this.#request.url) : null;
   }
 
   /**

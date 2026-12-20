@@ -4,6 +4,7 @@ const fetch = require("node-fetch");
 const { Base } = require("../Base");
 const { TelegramError } = require("../../errors/TelegramError");
 const { ErrorCodes } = require("../../errors/ErrorCodes");
+const { redactToken } = require("../../util/Utils");
 
 class InputFile extends Base {
   /**
@@ -80,7 +81,7 @@ class InputFile extends Base {
       return Buffer.from(arrayBuffer);
     } catch (err) {
       throw new TelegramError(ErrorCodes.FileDownloadFailed, {
-        err: String(err),
+        err: redactToken(String(err)),
       });
     }
   }

@@ -18785,7 +18785,7 @@ export declare class HTTPResponseError extends Error {
    */
   constructor(response: IRequestFailt, request?: Response);
   /**
-   * The URL of the request that caused the error.
+   * The URL of the request that caused the error, with the bot token replaced by `bot***`.
    * @returns The URL of the request, or null if not available.
    */
   get url(): string | null;
