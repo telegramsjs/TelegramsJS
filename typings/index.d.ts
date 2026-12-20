@@ -487,6 +487,15 @@ export declare class Rest extends EventEmitter {
   ): Promise<T>;
 }
 
+export interface IDownloadOptions {
+  /** Time in milliseconds to wait for the next piece of the file, 0 disables the limit. Defaults to 30000. */
+  timeout?: number;
+  /** The maximum size of the file in bytes. Not limited by default. */
+  maxSize?: number;
+  /** The signal that aborts the download. */
+  signal?: AbortSignal;
+}
+
 export declare class InputFile extends Base {
   /**
    * @param client - The client that instantiated this
@@ -516,21 +525,23 @@ export declare class InputFile extends Base {
    */
   fetch(): Promise<InputFile>;
   /**
-   * Downloads the file from the Telegram server.
+   * Downloads the file from the Telegram server, uses the agent from `restOptions`.
+   * @param options - The limits of the download.
    * @returns A promise that resolves with the file data as a Buffer.
    * @example
    * ```ts
-   * const data = await file.download();
+   * const data = await file.download({ maxSize: 5 * 1024 * 1024 });
    * console.log(data.length);
    * ```
    */
-  download(): Promise<Buffer>;
+  download(options?: IDownloadOptions): Promise<Buffer>;
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    * @example
    * ```ts
@@ -540,7 +551,7 @@ export declare class InputFile extends Base {
   write(
     path: string,
     writeType?: "promise",
-    options?: {
+    options?: IDownloadOptions & {
       encoding?: BufferEncoding;
       flag?: string;
       signal?: AbortSignal;
@@ -549,15 +560,16 @@ export declare class InputFile extends Base {
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    */
   write(
     path: string,
     writeType: "stream",
-    options?: {
+    options?: IDownloadOptions & {
       encoding?: BufferEncoding;
       autoClose?: boolean;
       emitClose?: boolean;
@@ -569,9 +581,10 @@ export declare class InputFile extends Base {
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    */
   write(
