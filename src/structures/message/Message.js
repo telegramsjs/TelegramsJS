@@ -111,14 +111,6 @@ class Message extends Base {
     }
 
     if ("is_topic_message" in data) {
-      if ("chat" in this && this.chat && "threadId" in this && this.threadId) {
-        /**
-         * If the message is sent to a forum topic
-         * @type {Forum | undefined}
-         */
-        this.forum = new Forum(this.client, this.threadId, this.chat.id);
-      }
-
       /**
        * True, if the message is sent to a topic in a forum supergroup or a private chat with the bot
        * @type {boolean | undefined}
@@ -155,6 +147,14 @@ class Message extends Base {
           inTopic: this.inTopic,
         }),
       });
+
+      if (this.inTopic && this.threadId) {
+        /**
+         * If the message is sent to a forum topic
+         * @type {Forum | undefined}
+         */
+        this.forum = new Forum(this.client, this.threadId, this.chat.id);
+      }
 
       if (!this.chat.isPrivate() && data.from) {
         /**
