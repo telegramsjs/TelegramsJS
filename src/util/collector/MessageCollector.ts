@@ -19,7 +19,7 @@ class MessageCollector extends Collector<string, Message> {
   constructor(
     public readonly client: TelegramClient,
     public readonly chat: Chat,
-    public override readonly options: ICollectorOptions<string, Message> = {},
+    options: ICollectorOptions<string, Message> = {},
   ) {
     super(options);
 

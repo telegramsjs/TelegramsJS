@@ -106,16 +106,24 @@ abstract class Collector<K, V> extends EventEmitter {
   private _endReason: string | null = null;
 
   /**
+   * The options of the collector, a copy of the passed options with the defaults.
+   */
+  readonly options: ICollectorOptions<K, V>;
+
+  /**
    * Creates an instance of Collector.
    * @param options - The options for the collector.
    */
-  constructor(public readonly options: ICollectorOptions<K, V>) {
+  constructor(options: ICollectorOptions<K, V> = {}) {
     super({ captureRejections: true });
     this.handleCollect = this.handleCollect.bind(this);
     this.handleDispose = this.handleDispose.bind(this);
 
-    options.max = options.max || 10;
-    options.time = options.time || 60000;
+    this.options = options = {
+      ...options,
+      max: options.max || 10,
+      time: options.time || 60000,
+    };
 
     if (typeof options.filter !== "function" && options.filter !== undefined) {
       throw new TelegramError(ErrorCodes.InvalidFilterFunction);

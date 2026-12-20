@@ -52,10 +52,7 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
   constructor(
     public readonly client: TelegramClient,
     public readonly chat: Chat,
-    public override readonly options: ICollectorOptions<
-      string,
-      MessageReactionUpdated
-    > = {},
+    options: ICollectorOptions<string, MessageReactionUpdated> = {},
   ) {
     super(options);
 

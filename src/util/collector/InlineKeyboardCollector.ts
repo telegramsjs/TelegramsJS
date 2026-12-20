@@ -24,10 +24,7 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    */
   constructor(
     public readonly client: TelegramClient,
-    public override readonly options: ICollectorOptions<
-      string,
-      CallbackQuery
-    > = {},
+    options: ICollectorOptions<string, CallbackQuery> = {},
     public readonly target: IInlineKeyboardCollectorTarget = {},
   ) {
     super(options);
