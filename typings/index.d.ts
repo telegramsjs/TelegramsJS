@@ -381,7 +381,7 @@ export interface IRestEventHandlers {
 
 /** Options that control how long a request runs and whether it is repeated. */
 export interface IRequestControl {
-  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 30000, uploads of files are not limited by default. */
   timeout?: number;
   /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
   retries?: number;
