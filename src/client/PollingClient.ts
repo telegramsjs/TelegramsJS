@@ -1,6 +1,16 @@
 import { setTimeout, clearTimeout } from "node:timers";
 import { Events } from "../util/Constants";
+import { HTTPResponseError } from "../errors/HTTPResponseError";
 import type { TelegramClient, ILoginOptions } from "./TelegramClient";
+
+const MinErrorDelay = 1000;
+
+const MaxErrorDelay = 60_000;
+
+/**
+ * Error codes after which repeating getUpdates makes no sense: the token is invalid or another instance of the bot receives updates.
+ */
+const FatalErrorCodes = [401, 404, 409];
 
 /**
  * Represents a client for handling Telegram updates using long polling.
@@ -24,6 +34,11 @@ class PollingClient {
   #controller: AbortController | null = null;
 
   #timer: NodeJS.Timeout | null = null;
+
+  /**
+   * The pause before the next request after an error, doubles after each error in a row.
+   */
+  #errorDelay: number = 0;
 
   /**
    * Creates an instance of PollingClient.
@@ -73,15 +88,20 @@ class PollingClient {
 
     this.#controller = controller;
 
+    let delay = this.client.options?.pollingTimeout ?? 300;
+
     try {
       const response = await this.client
         .getUpdates({ ...options, offset }, { signal })
         .catch((err) => {
           if (signal.aborted) return [];
+          delay = this.#nextErrorDelay(err);
           throw err;
         });
 
       if (!signal.aborted) this.#confirmedOffset = offset;
+
+      this.#errorDelay = 0;
 
       const errors: unknown[] = [];
 
@@ -103,7 +123,13 @@ class PollingClient {
 
       if (errors.length > 0) throw errors[0];
     } catch (err) {
-      this.client.emit(Events.Disconnect);
+      if (
+        err instanceof HTTPResponseError &&
+        FatalErrorCodes.includes(Number(err.code))
+      ) {
+        this.close();
+        this.client.emit(Events.Disconnect);
+      }
       if (this.client.eventNames().indexOf(Events.Error) === -1) {
         throw err;
       }
@@ -112,9 +138,26 @@ class PollingClient {
       if (!signal.aborted) {
         this.#timer = setTimeout(async () => {
           await this.poll(options);
-        }, this.client.options?.pollingTimeout ?? 300);
+        }, delay);
       }
     }
+  }
+
+  /**
+   * Calculates the pause after a failed request: it doubles from 1 second up to 1 minute, but is not shorter than `retry_after`.
+   * @param err - The error of the request.
+   * @returns The pause in milliseconds.
+   */
+  #nextErrorDelay(err: unknown): number {
+    this.#errorDelay = Math.min(
+      Math.max(this.#errorDelay * 2, MinErrorDelay),
+      MaxErrorDelay,
+    );
+
+    const retryAfter =
+      err instanceof HTTPResponseError ? err.parameters?.retry_after : 0;
+
+    return Math.max(this.#errorDelay, (retryAfter ?? 0) * 1000);
   }
 
   /**
@@ -142,6 +185,7 @@ class PollingClient {
    */
   close(): boolean {
     this.#controller?.abort();
+    this.#errorDelay = 0;
     if (this.#timer) clearTimeout(this.#timer);
     return (this.isClosed = true);
   }
