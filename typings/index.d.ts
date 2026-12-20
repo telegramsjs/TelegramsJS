@@ -15679,6 +15679,7 @@ export declare class WebhookClient {
   /**
    * Creates a callback function for handling webhook requests.
    * Without `secretToken` the callback accepts requests from anyone who knows the path and emits a warning.
+   * A request with a body larger than 1 MB is answered with the 413 status and its connection is closed.
    * @param requestCallback - The callback function to handle requests.
    * @param options - The options for creating the webhook callback.
    * @returns The created callback function.

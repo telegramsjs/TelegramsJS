@@ -13,6 +13,31 @@ import http, {
 } from "node:http";
 
 /**
+ * The maximum size of a webhook request body in bytes.
+ */
+const MaxBobySize = 1024 * 1024;
+
+/**
+ * Reads the body of a webhook request.
+ * @param request - The incoming request.
+ * @returns The body, or `null` if it is larger than `MaxBobySize`.
+ */
+async function readBody(request: IncomingMessage): Promise<string | null> {
+  if (Number(request.headers["content-length"]) > MaxBobySize) return null;
+
+  let size = 0;
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > MaxBobySize) return null;
+    chunks.push(chunk);
+  }
+  
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
  * Represents a client for handling Telegram updates using webhooks.
  */
 class WebhookClient {
@@ -171,8 +196,12 @@ class WebhookClient {
           if (typeof body === "string") body = JSON.parse(body);
           update = body;
         } else {
-          let body = "";
-          for await (const chunk of request) body += String(chunk);
+          const body = await readBody(request);
+          if (body === null) {
+            response.writeHead(413, { connection: "close" });
+            response.end();
+            return;
+          }
           update = JSON.parse(body);
         }
       } catch (err) {
