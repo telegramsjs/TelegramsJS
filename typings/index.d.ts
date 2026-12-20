@@ -8635,12 +8635,12 @@ export declare class Message extends Base {
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
     notification?: boolean;
-    /** Unique identifier of the business connection on behalf of which the message will be pinned */
+    /** Unique identifier of the business connection on behalf of which the message will be pinned; defaults to the connection of this message */
     businessConnectionId?: string;
   }): Promise<true>;
   /**
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
-   * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned; defaults to the connection of this message
    * @returns Returns True on success.
    * @example
    * ```ts

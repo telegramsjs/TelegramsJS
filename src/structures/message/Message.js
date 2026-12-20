@@ -1483,6 +1483,7 @@ class Message extends Base {
           checklist_task_id: this.checklistTaskId,
         }),
       },
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1508,6 +1509,7 @@ class Message extends Base {
           checklist_task_id: this.checklistTaskId,
         }),
       },
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1613,6 +1615,7 @@ class Message extends Base {
       text,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1632,6 +1635,7 @@ class Message extends Base {
       richMessage,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1651,6 +1655,7 @@ class Message extends Base {
       ...(caption && { caption }),
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1670,6 +1675,7 @@ class Message extends Base {
       media,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1707,6 +1713,7 @@ class Message extends Base {
       replyMarkup,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1753,7 +1760,7 @@ class Message extends Base {
   /**
    * @typedef {Object} PinMessage
    * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
+   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned; defaults to the connection of this message
    */
 
   /**
@@ -1761,7 +1768,7 @@ class Message extends Base {
    * @param {PinMessage} [options] - options for pinned message
    * @returns {Promise<true>} - Returns True on success.
    */
-  pin({ notification = false, businessConnectionId } = {}) {
+  pin({ notification = false, businessConnectionId = this.businessId } = {}) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
@@ -1776,10 +1783,10 @@ class Message extends Base {
 
   /**
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
-   * @param {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @param {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned; defaults to the connection of this message
    * @returns {Promise<true>} - Returns True on success.
    */
-  unpin(businessConnectionId) {
+  unpin(businessConnectionId = this.businessId) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
@@ -2069,6 +2076,7 @@ class Message extends Base {
       messageId: this.id,
       latitude,
       longitude,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -2086,6 +2094,7 @@ class Message extends Base {
     return this.client.stopMessageLiveLocation({
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
