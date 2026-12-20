@@ -1790,6 +1790,8 @@ export declare abstract class Collector<K, V> extends EventEmitter {
   collected: Collection<K, V>;
   /** Timestamp of the last collected item. */
   lastCollectedTimestamp: Date | null;
+  /** The number of received items that passed `collect`, whether the filter accepted them or not. Limited by `maxProcessed`. */
+  received: number;
   /**
    * Creates an instance of Collector.
    * @param options - The options for the collector.

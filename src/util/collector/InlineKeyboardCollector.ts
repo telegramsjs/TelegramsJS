@@ -17,11 +17,6 @@ interface IInlineKeyboardCollectorTarget {
  */
 class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
   /**
-   * The number of received callback queries.
-   */
-  public received: number = 0;
-
-  /**
    * Creates an instance of InlineKeyboardCollector.
    * @param client - The TelegramClient instance.
    * @param options - The options for the collector.
@@ -52,7 +47,6 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    */
   collect(callbackQuery: CallbackQuery): string | null {
     if (!this.isTarget(callbackQuery)) return null;
-    this.received++;
     return callbackQuery.id || null;
   }
 
@@ -78,24 +72,6 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
       return message?.ephemeralMessageId === ephemeralMessageId;
     }
     return messageId === undefined || message?.id === messageId;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 

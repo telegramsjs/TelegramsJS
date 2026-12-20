@@ -91,6 +91,16 @@ abstract class Collector<K, V> extends EventEmitter {
    */
   lastCollectedTimestamp: Date | null = null;
 
+  /**
+   * The number of received items that passed `collect`, whether the filter accepted them or not.
+   */
+  received: number = 0;
+
+  /**
+   * The number of items whose filter is still running.
+   */
+  #pending: number = 0;
+
   private _timeout: NodeJS.Timeout | null = null;
   private _idleTimeout: NodeJS.Timeout | null = null;
   private _endReason: string | null = null;
@@ -174,9 +184,34 @@ abstract class Collector<K, V> extends EventEmitter {
    * @param msg - The item to collect.
    */
   async handleCollect(msg: V): Promise<void> {
+    if (this.isEnded) return;
+
     const collectedId = await this.collect(msg);
-    if (collectedId) {
-      const filterResult = await this.filter(msg, this.collected);
+    const { maxProcessed } = this.options;
+
+    if (
+      !collectedId ||
+      this.isEnded ||
+      (maxProcessed && this.received >= maxProcessed)
+    ) {
+      return;
+    }
+
+    this.received++;
+    this.#pending++;
+
+    let filterResult: boolean;
+
+    try {
+      filterResult = await this.filter(msg, this.collected);
+    } catch (err) {
+      this.#pending--;
+      this.checkEnd();
+      throw err;
+    }
+    this.#pending--;
+
+    if (!this.isEnded) {
       if (filterResult) {
         this.collected.set(collectedId, msg);
 
@@ -202,12 +237,13 @@ abstract class Collector<K, V> extends EventEmitter {
    * @param msg - The item to dispose.
    */
   async handleDispose(msg: V): Promise<void> {
-    if (!this.options.dispose) return;
+    if (!this.options.dispose || this.isEnded) return;
 
     const dispose = this.dispose(msg);
     if (
       !dispose ||
       !(await this.filter(msg, this.collected)) ||
+      this.isEnded ||
       !this.collected.has(dispose)
     )
       return;
@@ -333,6 +369,16 @@ abstract class Collector<K, V> extends EventEmitter {
    * Gets the reason for ending the collector.
    */
   get endReason(): string | null {
+    const { max, maxProcessed } = this.options;
+
+    if (max && this.collected.size >= max) {
+      return "limit";
+    }
+
+    if (maxProcessed && this.received >= maxProcessed && this.#pending === 0) {
+      return "processedLimit";
+    }
+
     return this._endReason;
   }
 

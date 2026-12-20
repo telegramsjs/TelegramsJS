@@ -39,11 +39,6 @@ interface IReactionEventCollector extends ICollectorEvent<
  */
 class ReactionCollector extends Collector<string, MessageReactionUpdated> {
   /**
-   * The number of received reactions.
-   */
-  public received: number = 0;
-
-  /**
    * Collection of users and their reactions.
    */
   public users: Collection<string, MessageReactionUpdated[]> = new Collection();
@@ -128,7 +123,6 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
       return null;
     }
 
-    this.received++;
     this.handleUsers(reaction);
 
     return addedEmoji[0] || removedEmoji[0] || null;
@@ -181,24 +175,6 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
     );
     this.users.set(reaction.user.id, [...getUser, reaction]);
     return;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 

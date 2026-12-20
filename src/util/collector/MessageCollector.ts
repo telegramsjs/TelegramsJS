@@ -11,11 +11,6 @@ import { Collector, type ICollectorOptions } from "./Collector";
  */
 class MessageCollector extends Collector<string, Message> {
   /**
-   * The number of received messages.
-   */
-  public received: number = 0;
-
-  /**
    * Creates an instance of MessageCollector.
    * @param client - The TelegramClient instance.
    * @param chat - The chat in which messages are being collected.
@@ -47,7 +42,6 @@ class MessageCollector extends Collector<string, Message> {
    */
   collect(message: Message): string | null {
     if (message.chat?.id !== this.chat.id) return null;
-    this.received++;
     return message.id;
   }
 
@@ -58,24 +52,6 @@ class MessageCollector extends Collector<string, Message> {
    */
   dispose(message: Message): string | null {
     return message.chat?.id === this.chat.id ? message.id : null;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 
