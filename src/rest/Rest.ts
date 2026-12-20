@@ -18,6 +18,8 @@ import type { IRequestFailt, IRequestSuccess, PossiblyAsync } from "../types";
 interface IRateLimitData {
   /** The API method of this request */
   method: keyof ApiMethods;
+  /** The chat of this request, the flood control applies to all requests to this chat */
+  chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
   retryAfter?: number;
   /** The group has been migrated to a supergroup with the specified identifier */
@@ -221,13 +223,18 @@ class Rest extends EventEmitter {
     timeout?: number,
     signal?: AbortSignal,
   ): Promise<T> {
-    const currentTime = Date.now();
-    if (this.options?.enableRateLimit) {
-      const retryAfter = this.rateLimitState.get(method) || 0;
+    const chatId =
+      options["chat_id"] != null ? String(options["chat_id"]) : undefined;
+    const rateLimitKey = chatId !== undefined ? `chat:${chatId}` : method;
 
-      if (currentTime < retryAfter) {
-        const waitTime = retryAfter - currentTime;
+    if (this.options?.enableRateLimit) {
+      const waitTime =
+        (this.rateLimitState.get(rateLimitKey) ?? 0) - Date.now();
+
+      if (waitTime > 0) {
         await wait(waitTime, signal);
+      } else {
+        this.rateLimitState.delete(rateLimitKey);
       }
     }
 
@@ -262,13 +269,14 @@ class Rest extends EventEmitter {
         if (response.parameters.retry_after) {
           if (this.options?.enableRateLimit) {
             this.rateLimitState.set(
-              method,
-              currentTime + response.parameters.retry_after * 1000,
+              rateLimitKey,
+              Date.now() + response.parameters.retry_after * 1000,
             );
           }
 
           this.emit("rateLimit", {
             method,
+            ...(chatId !== undefined && { chatId }),
             retryAfter: response.parameters.retry_after,
             ...(response.parameters.migrate_to_chat_id && {
               migrateToChatId: String(response.parameters.migrate_to_chat_id),

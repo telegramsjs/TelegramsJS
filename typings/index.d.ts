@@ -364,6 +364,8 @@ export declare class MediaData {
 export interface IRateLimitData {
   /** The API method of this request */
   method: keyof ApiMethods;
+  /** The chat of this request, the flood control applies to all requests to this chat */
+  chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
   retryAfter?: number;
   /** The group has been migrated to a supergroup with the specified identifier */
@@ -390,6 +392,7 @@ export interface IRequestControl {
 }
 
 export type IRestOptions = {
+  /** Wait for the `retry_after` of a previous 429 response before the next request to the same chat, or of the same method for requests without a chat. Defaults to true. */
   enableRateLimit?: boolean;
   /** Base URL of the Bot API server, for example a local one. Defaults to `https://api.telegram.org`. */
   apiRoot?: string;
