@@ -28,7 +28,7 @@ class MultipartStream extends SandwichStream {
 
     if (part.headers) {
       for (const key in part.headers) {
-        const header = part.headers[key];
+        const header = part.headers[key]?.replace(/[\r\n]+/g, " ");
         partStream.write(`${key}:${header}\r\n`);
       }
     }

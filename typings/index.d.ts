@@ -343,6 +343,7 @@ export declare class MediaData {
   ): Promise<any>;
   /**
    * Attaches media to the form data.
+   * Quotes, backslashes and control characters in the file name are replaced with `_`.
    * @param form - The form to which the media should be attached.
    * @param media - The media to attach: a buffer, a read stream or a path to a local file.
    * @param options - The name of the form field and the file name.

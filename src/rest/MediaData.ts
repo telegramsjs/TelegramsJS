@@ -279,7 +279,7 @@ class MediaData {
     }
 
     const upload = await this.resolveUpload(id, value, agent);
-    
+
     if (upload) {
       if (id === "thumbnail" || id === "cover") {
         const attachmentId = randomBytes(16).toString("hex");
@@ -381,9 +381,11 @@ class MediaData {
       (typeof streamPath === "string" && path.basename(streamPath)) ||
       `${options.id}.${this.extensions[options.id] || "txt"}`;
 
+    const safeFilename = filename.replace(/[\p{Cc}"\\]/gu, "_");
+
     await form.addPart({
       headers: {
-        "content-disposition": `form-data; name="${options.id}"; filename="${filename}"`,
+        "content-disposition": `form-data; name="${options.id}"; filename="${safeFilename}"`,
       },
       body: media,
     });
