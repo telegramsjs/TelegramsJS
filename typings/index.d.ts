@@ -289,6 +289,7 @@ export declare class MediaData {
   /**
    * Turns the value of a media field into a file to upload.
    * A string is a file_id or a URL and is never read from the disk: a local file is read only from `{ source: { media: path } }`.
+   * A thumbnail passed as a URL is downloaded by the library: up to 1 MB, with a timeout of 10 seconds.
    * @param id - The name of the field.
    * @param value - The value of the field.
    * @param agent - The agent to use for fetching external resources.

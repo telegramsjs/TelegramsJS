@@ -23,6 +23,16 @@ interface IApiConfig {
   agent?: RequestInit["agent"];
 }
 
+/**
+ * The time to download a thumbnail from a URL, in milliseconds.
+ */
+const ThumbnailTimeout = 10_000;
+
+/**
+ * The maximum size of a thumbnail downloaded from a URL in bytes, Telegram accepts up to 200 kB.
+ */
+const MaxThumbnailSize = 1024 * 1024;
+
 async function fileExists(filePath: string): Promise<boolean> {
   try {
     await fs.promises.access(filePath, fs.constants.F_OK);
@@ -226,8 +236,20 @@ class MediaData {
 
     if (typeof media === "string") {
       if (id === "thumbnail" && media.startsWith("http")) {
-        const response = await fetch(media, { agent });
-        return { media: Buffer.from(await response.arrayBuffer()) };
+        const response = await fetch(media, {
+          agent,
+          timeout: ThumbnailTimeout,
+          size: MaxThumbnailSize,
+        });
+        const buffer = Buffer.from(await response.arrayBuffer());
+
+        if (!response.ok) {
+          throw new TelegramError(ErrorCodes.FileDownloadFailed, {
+            err: `${response.status} ${response.statusText}`,
+          });
+        }
+
+        return { media: buffer };
       }
       if (!source) return null;
       if (!(await fileExists(media))) {
