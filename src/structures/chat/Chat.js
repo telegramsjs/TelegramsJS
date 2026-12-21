@@ -810,8 +810,9 @@ class Chat extends Base {
 
   /**
    * @typedef {Object} PinMessage
-   * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
+   * @property {boolean} [disableNotification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [notification] - Deprecated, the same as `disableNotification`
+   * @property {string | undefined} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
    */
 
   /**
@@ -820,11 +821,15 @@ class Chat extends Base {
    * @param {PinMessage} [options] - Options for pinned message
    * @returns {Promise<true>} - Returns True on success.
    */
-  pinMessage(messageId, { notification, businessConnectionId } = {}) {
+  pinMessage(
+    messageId,
+    { disableNotification, notification, businessConnectionId } = {},
+  ) {
+    disableNotification ??= notification;
     return this.client.pinChatMessage({
       chatId: this.id,
       messageId,
-      ...(notification && { disableNotification: notification }),
+      ...(disableNotification && { disableNotification }),
       ...(businessConnectionId && { businessConnectionId }),
     });
   }
@@ -832,7 +837,7 @@ class Chat extends Base {
   /**
    * @typedef {Object} UnpinMessage
    * @property {string | number} [messageId] - Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @property {string | undefined} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
    */
 
   /**

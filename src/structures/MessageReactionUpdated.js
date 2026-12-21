@@ -376,7 +376,8 @@ class MessageReactionUpdated extends Base {
 
   /**
    * @typedef {Object} PinMessage
-   * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [disableNotification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [notification] - Deprecated, the same as `disableNotification`
    * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
    */
 
@@ -385,13 +386,8 @@ class MessageReactionUpdated extends Base {
    * @param {PinMessage} [options] - Options for pinned message
    * @returns {Promise<true>} - Returns True on success.
    */
-  pin({ notification = false, businessConnectionId } = {}) {
-    return this.client.pinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      disableNotification: notification,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+  pin(options = {}) {
+    return this.chat.pinMessage(this.id, options);
   }
 
   /**
@@ -400,11 +396,7 @@ class MessageReactionUpdated extends Base {
    * @returns {Promise<true>} - Returns True on success.
    */
   unpin(businessConnectionId) {
-    return this.client.unpinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+    return this.chat.unpinMessage({ messageId: this.id, businessConnectionId });
   }
 
   /**

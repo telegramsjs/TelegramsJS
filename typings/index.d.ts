@@ -3105,11 +3105,13 @@ export declare class MessageReactionUpdated extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await reaction.pin({ notification: false });
+   * await reaction.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
@@ -3756,11 +3758,13 @@ export declare class MessageOrigin extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await origin.pin({ notification: false });
+   * await origin.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
@@ -6370,13 +6374,15 @@ export declare class ChatShared extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await sharedChat.pinMessage(messageId, { notification: false });
+   * await sharedChat.pinMessage(messageId, { disableNotification: true });
    * ```
    */
   pinMessage(
     messageId: string | number,
     options?: {
       /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+      disableNotification?: boolean;
+      /** @deprecated Use `disableNotification`, it has the same meaning */
       notification?: boolean;
       /** Unique identifier of the business connection on behalf of which the message will be pinned */
       businessConnectionId?: string;
@@ -6393,8 +6399,8 @@ export declare class ChatShared extends Base {
    * ```
    */
   unpinMessage(options?: {
-    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
-    messageId?: boolean;
+    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be unpinned */
+    messageId?: string | number;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
   }): Promise<true>;
@@ -8630,11 +8636,13 @@ export declare class Message extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await msg.pin({ notification: false });
+   * await msg.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
     /** Unique identifier of the business connection on behalf of which the message will be pinned; defaults to the connection of this message */
     businessConnectionId?: string;
@@ -10868,13 +10876,15 @@ export declare class Chat extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await chat.pinMessage(messageId, { notification: false });
+   * await chat.pinMessage(messageId, { disableNotification: true });
    * ```
    */
   pinMessage(
     messageId: string | number,
     options?: {
       /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+      disableNotification?: boolean;
+      /** @deprecated Use `disableNotification`, it has the same meaning */
       notification?: boolean;
       /** Unique identifier of the business connection on behalf of which the message will be pinned */
       businessConnectionId?: string;
@@ -10891,8 +10901,8 @@ export declare class Chat extends Base {
    * ```
    */
   unpinMessage(options?: {
-    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
-    messageId?: boolean;
+    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be unpinned */
+    messageId?: string | number;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
   }): Promise<true>;
