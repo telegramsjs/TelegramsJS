@@ -24,6 +24,13 @@ interface IApiConfig {
 }
 
 /**
+ * A part of a multipart form: a text field or a file.
+ */
+type IFormPart =
+  | { id: string; value: string }
+  | { id: string; media: Buffer | ReadStream; filename?: string };
+
+/**
  * The time to download a thumbnail from a URL, in milliseconds.
  */
 const ThumbnailTimeout = 10_000;
@@ -60,18 +67,6 @@ class MediaData {
   };
 
   /**
-   * Fields in the form data that should be JSON-encoded.
-   */
-  readonly formDataJsonFields: string[] = [
-    "results",
-    "reply_markup",
-    "mask_position",
-    "shipping_options",
-    "errors",
-    "commands",
-  ];
-
-  /**
    * Parameters that can contain media data.
    */
   readonly sourceParametersMedia: string[] = [
@@ -89,30 +84,6 @@ class MediaData {
   ];
 
   /**
-   * Checks if the given value is a media-related object.
-   * This function determines if the provided value is an object associated with media data types such as Buffer, ArrayBuffer, Blob, FormData, Uint8Array, or DataView.
-   *
-   * @param value - The value to check.
-   * @returns `true` if the value is a media-related object; otherwise, `false`.
-   */
-  isMediaType(value: any): boolean {
-    return Boolean(
-      typeof value === "object" &&
-      value !== null &&
-      value.constructor &&
-      (value instanceof Buffer ||
-        value instanceof ReadStream ||
-        value instanceof ArrayBuffer ||
-        ArrayBuffer.isView(value) ||
-        value instanceof Blob ||
-        value instanceof FormData ||
-        value instanceof Uint8Array ||
-        value instanceof DataView ||
-        this.isMediaType(value.source)),
-    );
-  }
-
-  /**
    * Checks if a string in the given field may be a path to a local file.
    * @param id - The name of the form field.
    * @returns `true` if the field contains media; otherwise, `false`.
@@ -126,26 +97,28 @@ class MediaData {
   }
 
   /**
-   * Checks if the payload contains media data.
-   * @param payload - The data to check.
-   * @returns `true` if media is found, otherwise `false`.
+   * Builds the configuration for a request in one pass over the payload.
+   * The request is sent as multipart form data only if it has a file to upload, otherwise as JSON.
+   * The payload is not changed.
+   * @param payload - The data to be sent in the request.
+   * @param requestOptions - Additional options for the request.
+   * @returns The configuration for the request.
    */
-  hasMedia(payload: Record<string, any>): boolean {
-    return Object.keys(payload).some((key): boolean => {
-      if (this.sourceParametersMedia.includes(key)) {
-        return true;
-      }
-      if (Array.isArray(payload[key])) {
-        return payload[key].some(
-          (item: Record<string, any> | null): boolean =>
-            typeof item === "object" && item !== null && this.hasMedia(item),
-        );
-      }
-      if (typeof payload[key] === "object" && payload[key] !== null) {
-        return this.hasMedia(payload[key]);
-      }
-      return false;
-    });
+  async buildConfig(
+    payload: Record<string, any>,
+    requestOptions: RequestInit = {},
+  ): Promise<IApiConfig> {
+    const parts: IFormPart[] = [];
+
+    for (const [id, value] of Object.entries(payload)) {
+      await this.attachFormValue(parts, id, value, requestOptions.agent);
+    }
+
+    if (!parts.some((part) => "media" in part)) {
+      return this.buildJSONConfig(payload, requestOptions);
+    }
+
+    return this.buildFormDataConfig(parts, requestOptions);
   }
 
   /**
@@ -172,35 +145,27 @@ class MediaData {
 
   /**
    * Builds the configuration for a form-data request.
-   * @param apiPayload - The data to be sent in the request.
+   * @param parts - The fields and files of the form, in order.
    * @param requestOptions - Additional options for the request.
    * @returns The configuration for the request.
    */
-  async buildFormDataConfig(
-    apiPayload: Record<string, any>,
+  buildFormDataConfig(
+    parts: IFormPart[],
     requestOptions: RequestInit = {},
-  ): Promise<IApiConfig> {
-    Object.values(this.formDataJsonFields).map((fieldName) => {
-      const fieldValue = apiPayload[fieldName];
-      if (fieldValue && typeof fieldValue !== "string") {
-        apiPayload[fieldName] = JSON.stringify(fieldValue);
-      }
-    });
-
+  ): IApiConfig {
     const boundary = randomBytes(32).toString("hex");
     const formData = new MultipartStream(boundary);
 
-    await Promise.all(
-      Object.keys(apiPayload).map(
-        async (fieldName) =>
-          await this.attachFormValue(
-            formData,
-            fieldName,
-            apiPayload[fieldName],
-            requestOptions.agent,
-          ),
-      ),
-    );
+    for (const part of parts) {
+      if ("media" in part) {
+        this.attachFormMedia(formData, part.media, part);
+      } else {
+        formData.addPart({
+          headers: { "content-disposition": `form-data; name="${part.id}"` },
+          body: part.value,
+        });
+      }
+    }
 
     return {
       method: requestOptions.method ?? "POST",
@@ -209,7 +174,7 @@ class MediaData {
         "content-type": `multipart/form-data; boundary=${boundary}`,
         "connection": "keep-alive",
       },
-      body: formData as MultipartStream,
+      body: formData,
       agent: requestOptions.agent ?? defaultAgent,
     };
   }
@@ -279,14 +244,14 @@ class MediaData {
   }
 
   /**
-   * Attaches a value to the form data.
-   * @param form - The form to which the value should be attached.
+   * Adds a value of the payload to the form parts, a file as its own part.
+   * @param parts - The parts of the form.
    * @param id - The name of the form field.
-   * @param value - The value to attach to the form.
+   * @param value - The value of the field.
    * @param agent - The agent to use for fetching external resources.
    */
   async attachFormValue(
-    form: MultipartStream,
+    parts: IFormPart[],
     id: string,
     value: any,
     agent: RequestInit["agent"],
@@ -295,7 +260,7 @@ class MediaData {
 
     if (value instanceof FormData) {
       for (const [formKey, formValue] of value.entries()) {
-        await this.attachFormValue(form, formKey, formValue, agent);
+        await this.attachFormValue(parts, formKey, formValue, agent);
       }
       return;
     }
@@ -305,98 +270,75 @@ class MediaData {
     if (upload) {
       if (id === "thumbnail" || id === "cover") {
         const attachmentId = randomBytes(16).toString("hex");
-        await this.attachFormMedia(form, upload.media, {
-          id: attachmentId,
-          ...(upload.filename && { filename: upload.filename }),
-        });
-        form.addPart({
-          headers: { "content-disposition": `form-data; name="${id}"` },
-          body: `attach://${attachmentId}`,
-        });
+        parts.push({ ...upload, id: attachmentId });
+        parts.push({ id, value: `attach://${attachmentId}` });
         return;
       }
-      await this.attachFormMedia(form, upload.media, {
-        id,
-        ...(upload.filename && { filename: upload.filename }),
-      });
+      parts.push({ ...upload, id });
       return;
     }
 
-    if (typeof value !== "object") {
-      form.addPart({
-        headers: { "content-disposition": `form-data; name="${id}"` },
-        body: String(value),
-      });
-      return;
-    }
-
-    form.addPart({
-      headers: { "content-disposition": `form-data; name="${id}"` },
-      body: JSON.stringify(await this.attachNestedMedia(form, value, agent)),
+    parts.push({
+      id,
+      value:
+        typeof value === "object"
+          ? JSON.stringify(await this.attachNestedMedia(parts, value, agent))
+          : String(value),
     });
   }
 
   /**
-   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
-   * @param form - The form to which the files should be attached.
+   * Adds the files found inside a JSON value to the form parts and replaces them with `attach://` links.
+   * @param parts - The parts of the form.
    * @param value - The value to look through.
    * @param agent - The agent to use for fetching external resources.
    * @returns The copy of the value that can be JSON-encoded.
    */
   async attachNestedMedia(
-    form: MultipartStream,
+    parts: IFormPart[],
     value: any,
     agent: RequestInit["agent"],
   ): Promise<any> {
     if (typeof value !== "object" || value === null) return value;
 
     if (Array.isArray(value)) {
-      return Promise.all(
-        value.map((item) => this.attachNestedMedia(form, item, agent)),
-      );
+      const items = [];
+      for (const item of value) {
+        items.push(await this.attachNestedMedia(parts, item, agent));
+      }
+      return items;
     }
 
-    const entries = await Promise.all(
-      Object.entries<any>(value).map(async ([key, field]) => {
-        const upload = this.isMediaField(key)
-          ? await this.resolveUpload(key, field, agent)
-          : null;
+    const copy: Record<string, any> = {};
 
-        if (!upload) {
-          return [key, await this.attachNestedMedia(form, field, agent)];
-        }
+    for (const [key, field] of Object.entries<any>(value)) {
+      const upload = this.isMediaField(key)
+        ? await this.resolveUpload(key, field, agent)
+        : null;
 
+      if (upload) {
         const id = randomBytes(16).toString("hex");
-        await this.attachFormMedia(form, upload.media, {
-          id,
-          ...(upload.filename && { filename: upload.filename }),
-        });
-        return [key, `attach://${id}`];
-      }),
-    );
+        parts.push({ ...upload, id });
+        copy[key] = `attach://${id}`;
+      } else {
+        copy[key] = await this.attachNestedMedia(parts, field, agent);
+      }
+    }
 
-    return Object.fromEntries(entries);
+    return copy;
   }
 
   /**
-   * Attaches media to the form data.
-   * @param form - The form to which the media should be attached.
-   * @param media - The media to attach: a buffer, a read stream or a path to a local file.
+   * Attaches a file to the form data.
+   * @param form - The form to which the file should be attached.
+   * @param media - The file to attach: a buffer or a read stream.
    * @param options - The name of the form field and the file name.
    */
-  async attachFormMedia(
+  attachFormMedia(
     form: MultipartStream,
-    media: string | Buffer | ReadStream,
+    media: Buffer | ReadStream,
     options: { id: string; filename?: string },
-  ): Promise<void> {
-    if (typeof media === "string") {
-      if (!(await fileExists(media))) {
-        throw new TelegramError(ErrorCodes.FileNotFound, { path: media });
-      }
-      options = { filename: path.basename(media), ...options };
-      media = fs.createReadStream(media);
-    }
-
+  ): void {
     const streamPath = (media as ReadStream).path;
     const filename =
       options.filename ||
@@ -405,7 +347,7 @@ class MediaData {
 
     const safeFilename = filename.replace(/[\p{Cc}"\\]/gu, "_");
 
-    await form.addPart({
+    form.addPart({
       headers: {
         "content-disposition": `form-data; name="${options.id}"; filename="${safeFilename}"`,
       },
@@ -414,4 +356,4 @@ class MediaData {
   }
 }
 
-export { MediaData, type IApiConfig };
+export { MediaData, type IApiConfig, type IFormPart };

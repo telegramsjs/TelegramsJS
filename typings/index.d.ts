@@ -219,25 +219,16 @@ export interface IApiConfig {
 }
 
 /** A class for handling media data and preparing configuration for API requests. */
+/** A part of a multipart form: a text field or a file. */
+export type IFormPart =
+  | { id: string; value: string }
+  | { id: string; media: Buffer | ReadStream; filename?: string };
+
 export declare class MediaData {
   /** Mapping of media type extensions. */
   readonly extensions: Record<string, string>;
-  /** Fields in the form data that should be JSON-encoded. */
-  readonly formDataJsonFields: string[];
   /** Parameters that can contain media data. */
   readonly sourceParametersMedia: string[];
-  /**
-   * Checks if the given value is a media-related object.
-   * This function determines if the provided value is an object associated with media data types such as Buffer, ArrayBuffer, Blob, FormData, Uint8Array, or DataView.
-   *
-   * @param value - The value to check.
-   * @returns `true` if the value is a media-related object; otherwise, `false`.
-   * @example
-   * ```ts
-   * media.isMediaType(Buffer.from("file")); // true
-   * ```
-   */
-  isMediaType(value: any): boolean;
   /**
    * Checks if the given field may contain a file to upload.
    * @param id - The name of the form field.
@@ -249,15 +240,22 @@ export declare class MediaData {
    */
   isMediaField(id: string): boolean;
   /**
-   * Checks if the payload contains media data.
-   * @param payload - The data to check.
-   * @returns `true` if media is found, otherwise `false`.
+   * Builds the configuration for a request in one pass over the payload.
+   * The request is sent as multipart form data only if it has a file to upload, otherwise as JSON.
+   * The payload is not changed.
+   * @param payload - The data to be sent in the request.
+   * @param requestOptions - Additional options for the request.
+   * @returns The configuration for the request.
    * @example
    * ```ts
-   * media.hasMedia({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } }); // true
+   * await media.buildConfig({ chat_id: 123456789, photo: "AgACAgIAAxk" }); // JSON
+   * await media.buildConfig({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } }); // multipart
    * ```
    */
-  hasMedia(payload: Record<string, any>): boolean;
+  buildConfig(
+    payload: Record<string, any>,
+    requestOptions?: RequestInit,
+  ): Promise<IApiConfig>;
   /**
    * Builds the configuration for a JSON request.
    * @param payload - The data to be sent in the request.
@@ -274,18 +272,21 @@ export declare class MediaData {
   ): IApiConfig;
   /**
    * Builds the configuration for a form-data request.
-   * @param apiPayload - The data to be sent in the request.
+   * @param parts - The fields and files of the form, in order.
    * @param requestOptions - Additional options for the request.
    * @returns The configuration for the request.
    * @example
    * ```ts
-   * const config = await media.buildFormDataConfig({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } });
+   * const config = media.buildFormDataConfig([
+   *   { id: "chat_id", value: "123456789" },
+   *   { id: "document", media: Buffer.from("file"), filename: "file.txt" },
+   * ]);
    * ```
    */
   buildFormDataConfig(
-    apiPayload: Record<string, any>,
+    parts: IFormPart[],
     requestOptions?: RequestInit,
-  ): Promise<IApiConfig>;
+  ): IApiConfig;
   /**
    * Turns the value of a media field into a file to upload.
    * A string is a file_id or a URL and is never read from the disk: a local file is read only from `{ source: { media: path } }`.
@@ -307,58 +308,58 @@ export declare class MediaData {
     agent: RequestInit["agent"],
   ): Promise<{ media: Buffer | ReadStream; filename?: string } | null>;
   /**
-   * Attaches a value to the form data.
-   * @param form - The form to which the value should be attached.
+   * Adds a value of the payload to the form parts, a file as its own part.
+   * @param parts - The parts of the form.
    * @param id - The name of the form field.
-   * @param value - The value to attach to the form.
+   * @param value - The value of the field.
    * @param agent - The agent to use for fetching external resources.
    * @example
    * ```ts
-   * const form = new MultipartStream("boundary");
-   * await media.attachFormValue(form, "caption", "A cat", undefined);
+   * const parts: IFormPart[] = [];
+   * await media.attachFormValue(parts, "caption", "A cat", undefined);
    * ```
    */
   attachFormValue(
-    form: MultipartStream,
+    parts: IFormPart[],
     id: string,
     value: any,
     agent: RequestInit["agent"],
   ): Promise<void>;
   /**
-   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
-   * @param form - The form to which the files should be attached.
+   * Adds the files found inside a JSON value to the form parts and replaces them with `attach://` links.
+   * @param parts - The parts of the form.
    * @param value - The value to look through.
    * @param agent - The agent to use for fetching external resources.
    * @returns The copy of the value that can be JSON-encoded.
    * @example
    * ```ts
-   * const form = new MultipartStream("boundary");
+   * const parts: IFormPart[] = [];
    * const photo = { type: "photo", media: Buffer.from("file") };
-   * const value = await media.attachNestedMedia(form, photo, undefined);
+   * const value = await media.attachNestedMedia(parts, photo, undefined);
    * ```
    */
   attachNestedMedia(
-    form: MultipartStream,
+    parts: IFormPart[],
     value: any,
     agent: RequestInit["agent"],
   ): Promise<any>;
   /**
-   * Attaches media to the form data.
+   * Attaches a file to the form data.
    * Quotes, backslashes and control characters in the file name are replaced with `_`.
-   * @param form - The form to which the media should be attached.
-   * @param media - The media to attach: a buffer, a read stream or a path to a local file.
+   * @param form - The form to which the file should be attached.
+   * @param media - The file to attach: a buffer or a read stream.
    * @param options - The name of the form field and the file name.
    * @example
    * ```ts
    * const form = new MultipartStream("boundary");
-   * await media.attachFormMedia(form, Buffer.from("file"), { id: "document", filename: "file.txt" });
+   * media.attachFormMedia(form, Buffer.from("file"), { id: "document", filename: "file.txt" });
    * ```
    */
   attachFormMedia(
     form: MultipartStream,
-    media: string | Buffer | ReadStream,
+    media: Buffer | ReadStream,
     options: { id: string; filename?: string },
-  ): Promise<void>;
+  ): void;
 }
 
 export interface IRateLimitData {

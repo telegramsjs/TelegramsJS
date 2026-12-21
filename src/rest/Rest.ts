@@ -178,11 +178,7 @@ class Rest extends EventEmitter {
   ): Promise<RequestInit> {
     const requestOptions = this.options as RequestInit | undefined;
 
-    if (this.media.hasMedia(options)) {
-      return await this.media.buildFormDataConfig(options, requestOptions);
-    } else {
-      return this.media.buildJSONConfig(options, requestOptions);
-    }
+    return this.media.buildConfig(options, requestOptions);
   }
 
   /**
