@@ -16478,7 +16478,7 @@ export interface ClientOptions {
   updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
-  /** Pause in milliseconds between successful getUpdates requests. After an error the pause doubles from 1 second up to 1 minute; on 401, 404 and 409 polling stops and `disconnect` is emitted. Defaults to 300. */
+  /** Pause in milliseconds after an empty getUpdates response when long polling is off (`timeout: 0`). With updates or with long polling the next request is sent at once. After an error the pause doubles from 1 second up to 1 minute; on 401, 404 and 409 polling stops and `disconnect` is emitted. Defaults to 300. */
   pollingTimeout?: number;
 }
 

@@ -86,7 +86,7 @@ class PollingClient {
 
     this.#controller = controller;
 
-    let delay = this.client.options?.pollingTimeout ?? 300;
+    let delay = 0;
     let response: Update[] = [];
 
     try {
@@ -97,6 +97,10 @@ class PollingClient {
 
       this.#confirmedOffset = offset;
       this.#errorDelay = 0;
+
+      if (response.length === 0 && !options?.timeout) {
+        delay = this.client.options?.pollingTimeout ?? 300;
+      }
     } catch (err) {
       if (signal.aborted) return;
 
