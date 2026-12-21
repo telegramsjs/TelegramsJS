@@ -131,6 +131,11 @@ class TelegramClient extends BaseClient {
   public user: ClientUser | null = null;
 
   /**
+   * The promises of async event listeners that have not settled yet.
+   */
+  #pendingListeners = new Set<Promise<unknown>>();
+
+  /**
    * Creates an instance of TelegramClient.
    * @param authToken - The authentication token for the Telegram bot.
    * @param options - Optional client parameters.
@@ -160,6 +165,35 @@ class TelegramClient extends BaseClient {
     this.polling = new PollingClient(this, options?.offset);
     this.webhook = new WebhookClient(this);
     this.worker = new WorkerClient(this);
+  }
+
+  /**
+   * Calls the listeners of the event like `EventEmitter`, and keeps the promises of async listeners, so `destroy()` can wait for them.
+   * @param event - The name of the event.
+   * @param args - The arguments for the listeners.
+   * @returns `true` if the event had listeners, otherwise `false`.
+   */
+  override emit(event: string | symbol, ...args: any[]): boolean {
+    const listeners = this.rawListeners(event);
+
+    if (listeners.length === 0) {
+      return super.emit(event, ...args);
+    }
+
+    for (const listener of listeners) {
+      const result = Reflect.apply(listener, this, args);
+
+      if (result && typeof result.then === "function") {
+        const pending: Promise<unknown> = Promise.resolve(result).then(
+          undefined,
+          (err) => this[EventEmitter.captureRejectionSymbol](err, event),
+        );
+        this.#pendingListeners.add(pending);
+        pending.finally(() => this.#pendingListeners.delete(pending));
+      }
+    }
+
+    return true;
   }
 
   /**
@@ -264,12 +298,30 @@ class TelegramClient extends BaseClient {
   }
 
   /**
-   * Destroys the client, closing all connections.
+   * Destroys the client: stops receiving updates, waits for the async event listeners that are still running, then closes all connections.
+   * @param options - The longest time to wait for the listeners, in milliseconds; without it the client waits for all of them.
    */
-  async destroy(): Promise<void> {
+  async destroy({ timeout }: { timeout?: number } = {}): Promise<void> {
     this.polling.close();
+    const webhookClosed = this.webhook.close();
+
+    let timer: NodeJS.Timeout | undefined;
+    const waitListeners = (async () => {
+      while (this.#pendingListeners.size > 0) {
+        await Promise.allSettled(this.#pendingListeners);
+      }
+    })();
+
+    await Promise.race([
+      waitListeners,
+      ...(timeout !== undefined
+        ? [new Promise((resolve) => (timer = setTimeout(resolve, timeout)))]
+        : []),
+    ]);
+    clearTimeout(timer);
+
     await this.polling.confirmOffset();
-    await this.webhook.close();
+    await webhookClosed;
     this.emit(Events.Disconnect, this);
   }
 

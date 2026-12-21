@@ -155,6 +155,17 @@ client.login().catch((err) => {
 });
 ```
 
+### Shutting down
+
+`client.destroy()` stops receiving updates, waits for the async event listeners that are still running, saves the offset so Telegram doesn't send the handled updates again, and then closes the connections. Pass `timeout` to stop waiting after some time:
+
+```js
+process.once("SIGTERM", async () => {
+  await client.destroy({ timeout: 10_000 });
+  process.exit(0);
+});
+```
+
 ### Streaming generated text
 
 `chat.stream()` shows a text while it is being generated, for example an answer of an AI model, and then sends it as a regular message:

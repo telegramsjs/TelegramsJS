@@ -16554,13 +16554,14 @@ export declare class TelegramClient extends BaseClient {
    */
   login(options?: ILoginOptions): Promise<void>;
   /**
-   * Destroys the client, closing all connections.
+   * Destroys the client: stops receiving updates, waits for the async event listeners that are still running, then closes all connections.
+   * @param options - The longest time to wait for the listeners, in milliseconds; without it the client waits for all of them.
    * @example
    * ```ts
-   * process.once("SIGINT", () => client.destroy());
+   * process.once("SIGTERM", () => client.destroy({ timeout: 10_000 }));
    * ```
    */
-  destroy(): Promise<void>;
+  destroy(options?: { timeout?: number }): Promise<void>;
   /**
    * Asynchronously disposes of the client, closing all connections.
    * Implements `Symbol.asyncDispose` by calling `destroy()`.
