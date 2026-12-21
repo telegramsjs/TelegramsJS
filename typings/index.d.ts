@@ -16438,6 +16438,7 @@ export interface ILoginOptions {
   };
   webhook?: {
     url: string;
+    /** The port of the webhook server. By default the port of `url`: 443 for https and 80 for http. Behind a reverse proxy pass the local port */
     port?: number;
     host?: string;
     path?: string;

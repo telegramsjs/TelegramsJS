@@ -34,6 +34,7 @@ interface ILoginOptions {
   };
   webhook?: {
     url: string;
+    /** The port of the webhook server. By default the port of `url`: 443 for https and 80 for http. Behind a reverse proxy pass the local port */
     port?: number;
     host?: string;
     path?: string;
@@ -227,9 +228,8 @@ class TelegramClient extends BaseClient {
       const parsedUrl = new URL(options.webhook.url);
 
       options.webhook.path ??= parsedUrl.pathname;
-      if (parsedUrl.port) {
-        options.webhook.port ??= Number(parsedUrl.port);
-      }
+      options.webhook.port ??=
+        Number(parsedUrl.port) || (parsedUrl.protocol === "http:" ? 80 : 443);
       if (parsedUrl.hostname) {
         options.webhook.host ??= parsedUrl.hostname.replace(/^\[|\]$/g, "");
       }
