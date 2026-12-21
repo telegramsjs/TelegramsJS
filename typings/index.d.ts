@@ -16474,7 +16474,7 @@ export interface ClientOptions {
   chatCacheMaxSize?: number;
   /** Maximum number of users kept in the cache, the ones without updates for the longest time are removed first. Pass 0 to disable, -1 for no limit. Defaults to 10000. */
   userCacheMaxSize?: number;
-  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 1000. */
+  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 0: a kept update keeps its message, users and chats in memory and slows the garbage collector. */
   updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
@@ -18738,7 +18738,7 @@ export declare const DefaultPollingParameters: {
 export declare const DefaultClientParameters: {
   readonly chatCacheMaxSize: 10000;
   readonly userCacheMaxSize: 10000;
-  readonly updateCacheMaxSize: 1000;
+  readonly updateCacheMaxSize: 0;
   readonly pollingTimeout: 300;
   readonly restOptions: {
     readonly agent: (parsedUrl: { protocol?: string | null }) => http.Agent;

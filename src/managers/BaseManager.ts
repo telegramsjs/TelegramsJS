@@ -45,6 +45,7 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
    * The order of the cache itself must not change, otherwise a loop over it would never end.
    */
   #recentIds: Set<string> = new Set();
+  #oldestIds: Iterator<string> = this.#recentIds.values();
 
   /**
    * @param client - The client instance.
@@ -122,17 +123,24 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
 
   /**
    * Marks the entry as the most recently updated one and removes the oldest entries over the limit.
+   * The order is kept apart from the cache, so updating entries while iterating the cache does not move them.
    * @param id - The ID of the entry.
    */
   #touch(id: string): void {
     if (this.cacheSize === -1) return;
 
-    this.#recentIds.delete(id);
+    if (this.#recentIds.has(id)) {
+      this.#recentIds.delete(id);
+    }
     this.#recentIds.add(id);
 
-    for (const oldestId of this.#recentIds) {
-      if (this.#recentIds.size <= this.cacheSize) break;
-      this.remove(oldestId);
+    while (this.#recentIds.size > this.cacheSize) {
+      let oldest = this.#oldestIds.next();
+      if (oldest.done) {
+        this.#oldestIds = this.#recentIds.values();
+        oldest = this.#oldestIds.next();
+      }
+      this.remove(oldest.value);
     }
   }
 
