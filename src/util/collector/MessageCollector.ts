@@ -4,6 +4,7 @@ import { ErrorCodes } from "../../errors/ErrorCodes";
 import { TelegramClient } from "../../client/TelegramClient";
 import type { Chat } from "../../structures/chat/Chat";
 import type { Message } from "../../structures/message/Message";
+import { CollectorRouter } from "./CollectorRouter";
 import { Collector, type ICollectorOptions } from "./Collector";
 
 /**
@@ -27,12 +28,13 @@ class MessageCollector extends Collector<string, Message> {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    client.incrementMaxListeners();
-    client.on(Events.Message, this.handleCollect);
-    this.once(CollectorEvents.End, () => {
-      client.off(Events.Message, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    const router = CollectorRouter.of<Message>(
+      client,
+      Events.Message,
+      (message) => message.chat?.id,
+    );
+    router.add(chat.id, this);
+    this.once(CollectorEvents.End, () => router.delete(chat.id, this));
   }
 
   /**

@@ -1,6 +1,7 @@
 import { Events, CollectorEvents } from "../Constants";
 import { TelegramClient } from "../../client/TelegramClient";
 import { Collector, ICollectorOptions } from "./Collector";
+import { CollectorRouter } from "./CollectorRouter";
 import type { CallbackQuery } from "../../structures/CallbackQuery";
 
 /**
@@ -29,12 +30,13 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
   ) {
     super(options);
 
-    client.incrementMaxListeners();
-    client.on(Events.CallbackQuery, this.handleCollect);
-    this.once(CollectorEvents.End, () => {
-      client.off(Events.CallbackQuery, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    const router = CollectorRouter.of<CallbackQuery>(
+      client,
+      Events.CallbackQuery,
+      (query) => query.message?.chat?.id,
+    );
+    router.add(target.chatId, this);
+    this.once(CollectorEvents.End, () => router.delete(target.chatId, this));
   }
 
   /**

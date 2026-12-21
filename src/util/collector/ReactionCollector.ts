@@ -6,6 +6,7 @@ import type { TelegramClient } from "../../client/TelegramClient";
 import type { MessageReactionUpdated } from "../../structures/MessageReactionUpdated";
 import type { Chat } from "../../structures/chat/Chat";
 import type { PossiblyAsync } from "../../types";
+import { CollectorRouter } from "./CollectorRouter";
 import {
   Collector,
   type ICollectorEvent,
@@ -60,12 +61,13 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    client.incrementMaxListeners();
-    client.on(Events.MessageReaction, this.handleCollect);
-    this.once(ReactionCollectorEvents.End, () => {
-      client.off(Events.MessageReaction, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    const router = CollectorRouter.of<MessageReactionUpdated>(
+      client,
+      Events.MessageReaction,
+      (reaction) => reaction.chat?.id,
+    );
+    router.add(chat.id, this);
+    this.once(ReactionCollectorEvents.End, () => router.delete(chat.id, this));
   }
 
   /**
