@@ -21,9 +21,7 @@ interface IRateLimitData {
   /** The chat of this request, the flood control applies to all requests to this chat */
   chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
-  retryAfter?: number;
-  /** The group has been migrated to a supergroup with the specified identifier */
-  migrateToChatId?: string;
+  retryAfter: number;
 }
 
 interface IRestEventHandlers {
@@ -274,9 +272,6 @@ class Rest extends EventEmitter {
             method,
             ...(chatId !== undefined && { chatId }),
             retryAfter: response.parameters.retry_after,
-            ...(response.parameters.migrate_to_chat_id && {
-              migrateToChatId: String(response.parameters.migrate_to_chat_id),
-            }),
           });
         }
       }

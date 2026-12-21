@@ -368,9 +368,7 @@ export interface IRateLimitData {
   /** The chat of this request, the flood control applies to all requests to this chat */
   chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
-  retryAfter?: number;
-  /** The group has been migrated to a supergroup with the specified identifier */
-  migrateToChatId?: string;
+  retryAfter: number;
 }
 
 export interface IRestEventHandlers {
@@ -7933,6 +7931,8 @@ export declare class Message extends Base {
     /** New auto-delete time for messages in the chat; in seconds */
     autoDelTime: number;
   };
+  /** The group has been migrated to a supergroup with the specified identifier */
+  migrateToChatId?: string;
   /** The supergroup has been migrated from a group with the specified identifier */
   migrateFromChatId?: string;
   /** Message is a service message about a successful payment, information about the payment. */
@@ -18866,6 +18866,10 @@ export declare class HTTPResponseError extends Error {
   description: string;
   code: string | number;
   parameters: IRequestFailt["parameters"];
+  /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
+  retryAfter?: number;
+  /** The group has been migrated to a supergroup with the specified identifier */
+  migrateToChatId?: string;
   /**
    * @param response - The response data received from the Telegram API.
    * @param request - The original HTTP response object.

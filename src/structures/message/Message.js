@@ -605,10 +605,18 @@ class Message extends Base {
 
     if ("migrate_to_chat_id" in data) {
       /**
+       * The group has been migrated to a supergroup with the specified identifier
+       * @type {string | undefined}
+       */
+      this.migrateToChatId = String(data.migrate_to_chat_id);
+    }
+
+    if ("migrate_from_chat_id" in data) {
+      /**
        * The supergroup has been migrated from a group with the specified identifier
        * @type {string | undefined}
        */
-      this.migrateFromChatId = String(data.migrate_to_chat_id);
+      this.migrateFromChatId = String(data.migrate_from_chat_id);
     }
 
     if ("successful_payment" in data) {

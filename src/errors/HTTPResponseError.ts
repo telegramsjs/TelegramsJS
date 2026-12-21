@@ -10,6 +10,10 @@ class HTTPResponseError extends Error {
   public description: string;
   public code: string | number;
   public parameters: IRequestFailt["parameters"];
+  /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
+  public retryAfter?: number;
+  /** The group has been migrated to a supergroup with the specified identifier */
+  public migrateToChatId?: string;
   #request?: Response;
 
   /**
@@ -19,10 +23,21 @@ class HTTPResponseError extends Error {
   constructor(response: IRequestFailt, request?: Response) {
     const { error_code, description, parameters } = response;
     super(description);
+
     this.name = `ErrorResponse[${error_code}]`;
+
     this.code = error_code;
+
     this.description = description;
+
     this.parameters = parameters;
+
+    if (parameters?.retry_after) this.retryAfter = parameters.retry_after;
+
+    if (parameters?.migrate_to_chat_id) {
+      this.migrateToChatId = String(parameters.migrate_to_chat_id);
+    }
+    
     if (request) this.#request = request;
   }
 
