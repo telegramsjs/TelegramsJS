@@ -63,4 +63,27 @@ function toApiFormat(
   return flags;
 }
 
-export { ApiPermissionsFlags, toApiFormat };
+/**
+ * Reads permissions from the API format.
+ * @param data - The API object with the permission fields.
+ * @param flags - The permissions to read, all known ones by default.
+ * @returns The permission object with the permissions present in the data.
+ */
+function fromApiFormat(
+  data: object,
+  flags: readonly string[] = Object.keys(ApiPermissionsFlags),
+): Record<string, boolean> {
+  const fields = data as Record<string, unknown>;
+  const permission: Record<string, boolean> = {};
+
+  for (const flag of flags) {
+    const field = ApiPermissionsFlags[flag as keyof typeof ApiPermissionsFlags];
+    if (field && field in fields) {
+      permission[flag] = Boolean(fields[field]);
+    }
+  }
+
+  return permission;
+}
+
+export { ApiPermissionsFlags, toApiFormat, fromApiFormat };

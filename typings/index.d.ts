@@ -18870,6 +18870,21 @@ export declare function toApiFormat(
 >;
 
 /**
+ * Reads permissions from the API format.
+ * @param data - The API object with the permission fields.
+ * @param flags - The permissions to read, all known ones by default.
+ * @returns The permission object with the permissions present in the data.
+ * @example
+ * ```ts
+ * const permissions = fromApiFormat({ can_send_messages: true }); // { sendMessages: true }
+ * ```
+ */
+export declare function fromApiFormat(
+  data: object,
+  flags?: readonly (keyof typeof ApiPermissionsFlags | (string & {}))[],
+): Partial<Record<keyof typeof ApiPermissionsFlags, boolean>>;
+
+/**
  * Represents an HTTP response error received from Telegram API.
  * Extends the base `TelegramError` class to include specific details about the error response.
  */

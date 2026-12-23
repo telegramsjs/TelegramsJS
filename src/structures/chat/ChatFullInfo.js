@@ -10,6 +10,7 @@ const { Message } = require("../message/Message");
 const { TonWalletCard } = require("../misc/TonWalletCard");
 const { UniqueGift } = require("../gift/UniqueGift");
 const { ChatPermissions } = require("../../util/permission/ChatPermissions");
+const { fromApiFormat } = require("../../util/permission/ApiPermissions");
 
 class ChatFullInfo extends Chat {
   /**
@@ -331,74 +332,10 @@ class ChatFullInfo extends Chat {
     }
 
     if ("permissions" in data && data.permissions) {
-      /** @type {any} */
-      const permissions = {};
-
-      if ("can_send_messages" in data.permissions) {
-        permissions.sendMessages = data.permissions.can_send_messages;
-      }
-
-      if ("can_send_audios" in data.permissions) {
-        permissions.sendAudios = data.permissions.can_send_audios;
-      }
-
-      if ("can_send_documents" in data.permissions) {
-        permissions.sendDocuments = data.permissions.can_send_documents;
-      }
-
-      if ("can_send_photos" in data.permissions) {
-        permissions.sendPhotos = data.permissions.can_send_photos;
-      }
-
-      if ("can_send_videos" in data.permissions) {
-        permissions.sendVideos = data.permissions.can_send_videos;
-      }
-
-      if ("can_send_video_notes" in data.permissions) {
-        permissions.sendVideoNotes = data.permissions.can_send_video_notes;
-      }
-
-      if ("can_send_voice_notes" in data.permissions) {
-        permissions.sendVoiceNotes = data.permissions.can_send_voice_notes;
-      }
-
-      if ("can_send_polls" in data.permissions) {
-        permissions.sendPolls = data.permissions.can_send_polls;
-      }
-
-      if ("can_send_other_messages" in data.permissions) {
-        permissions.sendOtherMessages =
-          data.permissions.can_send_other_messages;
-      }
-
-      if ("can_add_web_page_previews" in data.permissions) {
-        permissions.addWebPagePreviews =
-          data.permissions.can_add_web_page_previews;
-      }
-
-      if ("can_change_info" in data.permissions) {
-        permissions.changeInfo = data.permissions.can_change_info;
-      }
-
-      if ("can_invite_users" in data.permissions) {
-        permissions.inviteUsers = data.permissions.can_invite_users;
-      }
-
-      if ("can_pin_messages" in data.permissions) {
-        permissions.pinMessages = data.permissions.can_pin_messages;
-      }
-
-      if ("can_manage_topics" in data.permissions) {
-        permissions.manageTopics = data.permissions.can_manage_topics;
-      }
-
-      if ("can_react_to_messages" in data.permissions) {
-        permissions.reactToMessages = data.permissions.can_react_to_messages;
-      }
-
-      if ("can_edit_tag" in data.permissions) {
-        permissions.editTag = data.permissions.can_edit_tag;
-      }
+      const permissions = fromApiFormat(
+        data.permissions,
+        Object.keys(ChatPermissions.Flags),
+      );
 
       /**
        * The permissions in the chat.
