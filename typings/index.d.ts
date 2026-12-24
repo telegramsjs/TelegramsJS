@@ -4165,6 +4165,47 @@ export declare class Story extends Base {
   id: number;
   /** Chat that posted the story */
   chat: Chat;
+  /**
+   * Edits a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right.
+   * @param content - Content of the story.
+   * @param businessConnectionId - Unique identifier of the business connection.
+   * @param options - out parameters.
+   * @returns Returns Story on success.
+   */
+  edit(
+    content: import("@telegram.ts/types").InputStoryContent,
+    businessConnectionId: string,
+    options?: Omit<
+      MethodParameters["editStory"],
+      "businessConnectionId" | "storyId" | "content"
+    >,
+  ): Promise<Story>;
+  /**
+   * Deletes a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right.
+   * @param businessConnectionId - Unique identifier of the business connection.
+   * @returns Returns True on success.
+   */
+  delete(businessConnectionId: string): Promise<true>;
+  /**
+   * Reposts the story on behalf of a business account. The story must have been posted (or reposted) by the bot on another business account managed by the same bot. Requires the can_manage_stories business bot right for both business accounts.
+   * @param businessConnectionId - Unique identifier of the business connection that will repost the story.
+   * @param activePeriod - Period after which the story is moved to the archive, in seconds; must be one of 6 * 3600, 12 * 3600, 86400, or 2 * 86400.
+   * @param options - out parameters.
+   * @returns Returns the reposted Story on success.
+   * @example
+   * ```ts
+   * const story = await connectionA.postStory(content, 86400);
+   * await story.repost(connectionB.id, 86400, { postToChatPage: true });
+   * ```
+   */
+  repost(
+    businessConnectionId: string,
+    activePeriod: number,
+    options?: Omit<
+      MethodParameters["repostStory"],
+      "businessConnectionId" | "fromChatId" | "fromStoryId" | "activePeriod"
+    >,
+  ): Promise<Story>;
 }
 
 export declare class Video extends InputFile {
