@@ -10,10 +10,10 @@ name: njsscan sarif
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "v4"]
   pull_request:
     # The branches below must be a subset of the branches above
-    branches: ["main"]
+    branches: ["main", "v4"]
   schedule:
     - cron: "33 13 * * 2"
 
@@ -35,8 +35,9 @@ jobs:
         id: njsscan
         uses: ajinabraham/njsscan-action@7237412fdd36af517e2745077cedbf9d6900d711
         with:
-          args: ". --sarif --output results.sarif || true"
+          args: ". --sarif --output results.sarif"
       - name: Upload njsscan report
+        if: always()
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
