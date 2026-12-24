@@ -12506,6 +12506,16 @@ export declare class BusinessConnection extends Base {
   /** Date the connection was established */
   get createdAt(): Date;
   /**
+   * Fetches the current state of the business connection, for example whether it is still enabled and which rights the bot has.
+   * @returns Returns the fetched BusinessConnection.
+   * @example
+   * ```ts
+   * const fresh = await connection.fetch();
+   * if (!fresh.enabled) console.log("The business account disconnected the bot");
+   * ```
+   */
+  fetch(): Promise<BusinessConnection>;
+  /**
    * Use this method to send text messages.
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
    * @param options - out parameters

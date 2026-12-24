@@ -130,6 +130,14 @@ class BusinessConnection extends Base {
   }
 
   /**
+   * Fetches the current state of the business connection, for example whether it is still enabled and which rights the bot has.
+   * @returns {Promise<BusinessConnection>} - Returns the fetched BusinessConnection.
+   */
+  fetch() {
+    return this.client.getBusinessConnection(this.id);
+  }
+
+  /**
    * Use this method to send text messages.
    * @param {string | Omit<MethodParameters["sendMediaGroup"], "chatId">} text - Text of the message to be sent, 1-4096 characters after entities parsing
    * @param {Omit<MethodParameters["sendMessage"], "text" | "chatId">} [options={}] - out parameters
