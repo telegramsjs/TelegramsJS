@@ -4111,6 +4111,45 @@ export declare class Sticker extends InputFile {
   mask?: import("@telegram.ts/types").MaskPosition;
   /** For custom emoji stickers, unique identifier of the custom emoji */
   emojiId?: string;
+  /**
+   * Moves the sticker to a specific position in its set. The set must be created by the bot.
+   * @param position - New sticker position in the set, zero-based
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sticker.setPosition(0);
+   * ```
+   */
+  setPosition(position: number): Promise<true>;
+  /**
+   * Changes the list of emoji assigned to a regular or custom emoji sticker and updates `emoji`.
+   * @param emojiList - A list of 1-20 emoji associated with the sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sticker.setEmojiList(["😺", "🐱"]);
+   * ```
+   */
+  setEmojiList(emojiList: string[]): Promise<true>;
+  /**
+   * Changes search keywords assigned to a regular or custom emoji sticker. Without keywords they are removed.
+   * @param keywords - A list of 0-20 search keywords for the sticker
+   * @returns Returns True on success.
+   */
+  setKeywords(keywords?: string[]): Promise<true>;
+  /**
+   * Changes the mask position of a mask sticker. Without a position it is removed.
+   * @param maskPosition - The position where the mask should be placed on faces
+   * @returns Returns True on success.
+   */
+  setMaskPosition(
+    maskPosition?: import("@telegram.ts/types").MaskPosition,
+  ): Promise<true>;
+  /**
+   * Deletes the sticker from its set. The set must be created by the bot.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export declare class Story extends Base {
