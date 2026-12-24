@@ -1851,7 +1851,7 @@ class BaseClient extends EventEmitter {
         "getBusinessAccountGifts",
         toSnakeCase(params),
       )
-      .then((res) => new OwnedGifts(this, res));
+      .then((res) => new OwnedGifts(this, res, params.businessConnectionId));
   }
 
   /** Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right. Returns True on success. */

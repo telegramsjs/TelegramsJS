@@ -4501,11 +4501,15 @@ export class OwnedGiftRegular extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the regular gift owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gift was fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGiftRegular,
+    businessConnectionId?: string,
   );
+  /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+  businessConnectionId?: string;
   /** Type of the gift, always “regular” */
   type: "regular";
   /** Information about the regular gift */
@@ -4540,16 +4544,53 @@ export class OwnedGiftRegular extends Base {
   get senderTimestamp(): number;
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
+  /**
+   * Converts the gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * const { gifts } = await client.getBusinessAccountGifts({ businessConnectionId });
+   * for (const gift of gifts ?? []) {
+   *   if (gift.type === "regular" && gift.convertStarCount) await gift.convertToStars();
+   * }
+   * ```
+   */
+  convertToStars(): Promise<true>;
+  /**
+   * Upgrades the gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the upgrade is paid.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @param options - out parameters.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await gift.upgrade({ keepOriginalDetails: true, starCount: 0 });
+   * ```
+   */
+  upgrade(
+    options?: Omit<
+      MethodParameters["upgradeGift"],
+      "businessConnectionId" | "ownedGiftId"
+    >,
+  ): Promise<true>;
+  /**
+   * Deletes the gift without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. Only gifts that aren't limited and weren't refunded can be deleted.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export class OwnedGifts extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the list of gifts received and owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gifts were fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGifts,
+    businessConnectionId?: string,
   );
   /** The total number of gifts owned by the user or the chat */
   totalCount: number;
@@ -4563,11 +4604,15 @@ export class OwnedGiftUnique extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the unique gift received and owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gift was fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGiftUnique,
+    businessConnectionId?: string,
   );
+  /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+  businessConnectionId?: string;
   /** Type of the gift, always “unique” */
   type: "unique";
   /** Information about the unique gift */
@@ -4594,6 +4639,18 @@ export class OwnedGiftUnique extends Base {
   get senderTimestamp(): number;
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
+  /**
+   * Transfers the gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the transfer is paid.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @param newOwnerChatId - Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.
+   * @param starCount - The amount of Telegram Stars that will be paid for the transfer from the business account balance, see `transferStarCount`
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await gift.transfer(chatId, gift.transferStarCount ?? 0);
+   * ```
+   */
+  transfer(newOwnerChatId: number, starCount: number): Promise<true>;
 }
 
 export class UniqueGift extends Base {
@@ -19047,6 +19104,7 @@ export declare enum ErrorCodes {
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
   FileNotFound = "FILE_NOT_FOUND",
   CollectorEnded = "COLLECTOR_ENDED",
+  GiftNotManageable = "GIFT_NOT_MANAGEABLE",
 }
 
 export declare const ErrorMessages: {

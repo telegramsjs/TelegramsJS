@@ -22,6 +22,7 @@ enum ErrorCodes {
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
   FileNotFound = "FILE_NOT_FOUND",
   CollectorEnded = "COLLECTOR_ENDED",
+  GiftNotManageable = "GIFT_NOT_MANAGEABLE",
 }
 
 const ErrorMessages = {
@@ -70,6 +71,8 @@ const ErrorMessages = {
     "The local file passed in source.media does not exist: ${path}.",
   [ErrorCodes.CollectorEnded]:
     "The collector ended before the next item was collected. Reason: ${reason}.",
+  [ErrorCodes.GiftNotManageable]:
+    "The gift can only be managed when it was fetched with getBusinessAccountGifts.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

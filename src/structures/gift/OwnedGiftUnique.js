@@ -1,14 +1,22 @@
 // @ts-check
 const { Base } = require("../Base");
 const { UniqueGift } = require("./UniqueGift");
+const { TelegramError } = require("../../errors/TelegramError");
+const { ErrorCodes } = require("../../errors/ErrorCodes");
 
 class OwnedGiftUnique extends Base {
   /**
    * @param {import("../../client/TelegramClient").TelegramClient | import("../../client/BaseClient").BaseClient} client - The client that instantiated this
    * @param {import("@telegram.ts/types").OwnedGiftUnique} data - Data about the unique gift received and owned by a user or a chat.
+   * @param {string} [businessConnectionId] - Identifier of the business connection the gift was fetched with
    */
-  constructor(client, data) {
+  constructor(client, data, businessConnectionId) {
     super(client);
+
+    if (businessConnectionId) {
+      /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+      this.businessConnectionId = businessConnectionId;
+    }
 
     /** Type of the gift, always “unique” */
     this.type = data.type;
@@ -86,6 +94,25 @@ class OwnedGiftUnique extends Base {
    */
   get senderAt() {
     return new Date(this.senderUnixTime);
+  }
+
+  /**
+   * Transfers the gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the transfer is paid.
+   * @param {number} newOwnerChatId - Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.
+   * @param {number} starCount - The amount of Telegram Stars that will be paid for the transfer from the business account balance, see `transferStarCount`
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async transfer(newOwnerChatId, starCount) {
+    if (!this.businessConnectionId || !this.ownedGiftId) {
+      throw new TelegramError(ErrorCodes.GiftNotManageable);
+    }
+    
+    return this.client.transferGift({
+      businessConnectionId: this.businessConnectionId,
+      ownedGiftId: this.ownedGiftId,
+      newOwnerChatId,
+      starCount,
+    });
   }
 }
 

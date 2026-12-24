@@ -2183,7 +2183,7 @@ export type ApiMethods = {
     /** Pass True to keep the original gift text, sender and receiver in the upgraded gift */
     keepOriginalDetails?: boolean;
     /** The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If gift.prepaid_upgrade_star_count > 0, then pass 0, otherwise, the can_transfer_stars business bot right is required and gift.upgrade_star_count must be passed. */
-    sttrCount?: number;
+    starCount?: number;
   }): true;
 
   /** Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid. Returns True on success. */
