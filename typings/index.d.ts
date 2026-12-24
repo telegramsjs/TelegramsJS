@@ -16930,7 +16930,7 @@ export declare class UserChatBoosts {
   [Symbol.iterator](): IterableIterator<ChatBoost>;
 }
 
-export declare class StickerSet {
+export declare class StickerSet extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the represents a sticker
@@ -16949,6 +16949,69 @@ export declare class StickerSet {
   stickers: Sticker[];
   /** Sticker set thumbnail in the .WEBP, .TGS, or .WEBM format */
   thumbnail?: Photo;
+  /**
+   * Adds a new sticker to the set. The set must be created by the bot.
+   * @param userId - User identifier of the sticker set owner
+   * @param sticker - Information about the added sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.add(ownerId, { sticker: fileId, format: "static", emoji_list: ["😺"] });
+   * ```
+   */
+  add(
+    userId: string | number,
+    sticker: MethodParameters["addStickerToSet"]["sticker"],
+  ): Promise<true>;
+  /**
+   * Replaces an existing sticker in the set with a new one.
+   * @param userId - User identifier of the sticker set owner
+   * @param oldSticker - The replaced sticker or its file identifier
+   * @param sticker - Information about the added sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.replace(ownerId, set.stickers[0], { sticker: fileId, format: "static", emoji_list: ["😺"] });
+   * ```
+   */
+  replace(
+    userId: string | number,
+    oldSticker: string | Sticker,
+    sticker: MethodParameters["replaceStickerInSet"]["sticker"],
+  ): Promise<true>;
+  /**
+   * Sets the title of the set and updates `title`.
+   * @param title - Sticker set title, 1-64 characters
+   * @returns Returns True on success.
+   */
+  setTitle(title: string): Promise<true>;
+  /**
+   * Sets the thumbnail of a regular or mask sticker set. Without a thumbnail the first sticker is used.
+   * @param userId - User identifier of the sticker set owner
+   * @param format - Format of the thumbnail: “static”, “animated” or “video”
+   * @param thumbnail - The thumbnail file
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.setThumbnail(ownerId, "static", createReadStream("./thumbnail.webp"));
+   * ```
+   */
+  setThumbnail(
+    userId: string | number,
+    format: MethodParameters["setStickerSetThumbnail"]["format"],
+    thumbnail?: MethodParameters["setStickerSetThumbnail"]["thumbnail"],
+  ): Promise<true>;
+  /**
+   * Sets the thumbnail of a custom emoji sticker set. Without an identifier the first sticker is used.
+   * @param customEmojiId - Custom emoji identifier of a sticker from the set
+   * @returns Returns True on success.
+   */
+  setCustomEmojiThumbnail(customEmojiId?: string): Promise<true>;
+  /**
+   * Deletes the set. The set must be created by the bot.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export declare class RevenueWithdrawalState {
