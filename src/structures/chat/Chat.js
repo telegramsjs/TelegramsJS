@@ -632,6 +632,14 @@ class Chat extends Base {
   }
 
   /**
+   * Use this method to get the current value of the bot's menu button in the private chat.
+   * @returns {Promise<import("../misc/MenuButton").MenuButton>} - Returns MenuButton on success.
+   */
+  fetchMenuButton() {
+    return this.client.getChatMenuButton(this.id);
+  }
+
+  /**
    * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
    * @param {string} name - Topic name, 1-128 characters
    * @param {Omit<MethodParameters["createForumTopic"], "name" | "chatId">} [options={}] - out parameters
@@ -736,6 +744,14 @@ class Chat extends Base {
       inviteLink,
       ...(name && { name }),
     });
+  }
+
+  /**
+   * Use this method to generate a new primary invite link for the chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
+   * @returns {Promise<string>} - Returns the new invite link as String on success.
+   */
+  exportInvite() {
+    return this.client.exportChatInviteLink(this.id);
   }
 
   /**

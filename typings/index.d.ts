@@ -10801,6 +10801,15 @@ export declare class Chat extends Base {
     menuButton?: import("@telegram.ts/types").MenuButton,
   ): Promise<true>;
   /**
+   * Use this method to get the current value of the bot's menu button in the private chat.
+   * @returns Returns MenuButton on success.
+   * @example
+   * ```ts
+   * const button = await chat.fetchMenuButton();
+   * ```
+   */
+  fetchMenuButton(): Promise<MenuButton>;
+  /**
    * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
    * @param name - Topic name, 1-128 characters
    * @param options - out parameters
@@ -10923,6 +10932,15 @@ export declare class Chat extends Base {
     inviteLink: string,
     name?: string,
   ): Promise<ChatInviteLink>;
+  /**
+   * Use this method to generate a new primary invite link for the chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
+   * @returns Returns the new invite link as String on success.
+   * @example
+   * ```ts
+   * const link = await chat.exportInvite();
+   * ```
+   */
+  exportInvite(): Promise<string>;
   /**
    * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink.
    * @param options - out parameters
