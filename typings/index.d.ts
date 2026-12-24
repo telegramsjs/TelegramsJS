@@ -12170,6 +12170,34 @@ export declare class ChatMember extends Base {
    */
   setTag(tag?: string): Promise<true>;
   /**
+   * Fetches the list of boosts the member added to the chat. Requires administrator rights in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const { count } = await member.fetchBoosts();
+   * console.log(`${member.user?.firstName} boosted the chat ${count} times`);
+   * ```
+   */
+  fetchBoosts(): Promise<UserChatBoosts>;
+  /**
+   * Removes the member's reaction from a message. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @param messageId - Identifier of the target message
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.deleteReaction(message.id);
+   * ```
+   */
+  deleteReaction(messageId: string | number): Promise<true>;
+  /**
+   * Removes up to 10000 recent reactions of the member in the chat. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @returns Returns True on success.
+   */
+  deleteAllReactions(): Promise<true>;
+  /**
    * Checks if this member is equal to another member.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of ChatMember and are equal based on key properties, otherwise false.

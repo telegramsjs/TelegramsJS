@@ -273,6 +273,50 @@ class ChatMember extends Base {
   }
 
   /**
+   * Fetches the list of boosts the member added to the chat. Requires administrator rights in the chat.
+   * @returns {Promise<import("../boost/UserChatBoosts").UserChatBoosts>} - Returns a UserChatBoosts object.
+   */
+  async fetchBoosts() {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.getUserChatBoosts(this.chatId, this.id);
+  }
+
+  /**
+   * Removes the member's reaction from a message. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * @param {string | number} messageId - Identifier of the target message
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async deleteReaction(messageId) {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.deleteMessageReaction({
+      chatId: this.chatId,
+      messageId,
+      userId: this.id,
+    });
+  }
+
+  /**
+   * Removes up to 10000 recent reactions of the member in the chat. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async deleteAllReactions() {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.deleteAllMessageReactions({
+      chatId: this.chatId,
+      userId: this.id,
+    });
+  }
+
+  /**
    * Checks if this member is equal to another member.
    * @param {ChatMember} other - The other object to compare with.
    * @returns {boolean} True if both objects are instances of ChatMember and are equal based on key properties, otherwise false.
