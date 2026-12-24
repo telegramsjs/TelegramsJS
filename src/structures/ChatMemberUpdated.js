@@ -34,7 +34,11 @@ class ChatMemberUpdated extends Base {
 
     if ("invite_link" in data) {
       /** Chat invite link, which was used by the user to join the chat; for joining by invite link events only */
-      this.inviteLink = new ChatInviteLink(client, data.invite_link);
+      this.inviteLink = new ChatInviteLink(
+        client,
+        data.invite_link,
+        this.chat.id,
+      );
     }
 
     if ("via_join_request" in data) {

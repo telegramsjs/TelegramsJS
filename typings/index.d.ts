@@ -9904,11 +9904,15 @@ export declare class ChatInviteLink extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the represents an invite link for a chat
+   * @param chatId - Identifier of the chat the link belongs to
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ChatInviteLink,
+    chatId?: string | number,
   );
+  /** Identifier of the chat the link belongs to; needed to edit or revoke the link */
+  chatId?: string;
   /** The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with "...". */
   link: string;
   /** Creator of the link */
@@ -9935,6 +9939,40 @@ export declare class ChatInviteLink extends Base {
   get expiredTimestamp(): number | null;
   /** Point in time when the link will expire or has been expired */
   get expiredAt(): Date | null;
+  /**
+   * Edits the link. It must be a non-primary link created by the bot.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @param options - out parameters.
+   * @returns Returns the edited invite link.
+   * @example
+   * ```ts
+   * const link = await client.createChatInviteLink({ chatId });
+   * const edited = await link.edit({ name: "Spring", memberLimit: 100 });
+   * ```
+   */
+  edit(
+    options: Omit<
+      MethodParameters["editChatInviteLink"],
+      "chatId" | "inviteLink"
+    >,
+  ): Promise<ChatInviteLink>;
+  /**
+   * Edits the subscription link. It must be created by the bot.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @param name - Invite link name; 0-32 characters
+   * @returns Returns the edited invite link.
+   */
+  editSubscription(name?: string): Promise<ChatInviteLink>;
+  /**
+   * Revokes the link. If the primary link is revoked, a new link is generated.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @returns Returns the revoked invite link.
+   * @example
+   * ```ts
+   * client.on("chatJoinRequest", (request) => request.inviteLink?.revoke());
+   * ```
+   */
+  revoke(): Promise<ChatInviteLink>;
 }
 
 export type MessageStreamSource = AsyncIterable<string> | Iterable<string>;

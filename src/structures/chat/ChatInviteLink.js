@@ -1,13 +1,25 @@
 // @ts-check
 const { Base } = require("../Base");
+const { TelegramError } = require("../../errors/TelegramError");
+const { ErrorCodes } = require("../../errors/ErrorCodes");
+
+/**
+ * @typedef {import("../../types").MethodParameters} MethodParameters
+ */
 
 class ChatInviteLink extends Base {
   /**
    * @param {import("../../client/TelegramClient").TelegramClient | import("../../client/BaseClient").BaseClient} client - The client that instantiated this
    * @param {import("@telegram.ts/types").ChatInviteLink} data - Data about the represents an invite link for a chat
+   * @param {string | number} [chatId] - Identifier of the chat the link belongs to
    */
-  constructor(client, data) {
+  constructor(client, data, chatId) {
     super(client);
+
+    if (chatId !== undefined) {
+      /** Identifier of the chat the link belongs to; needed to edit or revoke the link */
+      this.chatId = String(chatId);
+    }
 
     /**
      * The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with "...".
@@ -101,6 +113,51 @@ class ChatInviteLink extends Base {
    */
   get expiredAt() {
     return this.expiredTimestamp ? new Date(this.expiredTimestamp) : null;
+  }
+
+  /**
+   * Edits the link. It must be a non-primary link created by the bot.
+   * @param {Omit<MethodParameters["editChatInviteLink"], "chatId" | "inviteLink">} options - out parameters.
+   * @returns {Promise<ChatInviteLink>} - Returns the edited invite link.
+   */
+  async edit(options) {
+    return this.client.editChatInviteLink({
+      ...options,
+      chatId: this.#chatId(),
+      inviteLink: this.link,
+    });
+  }
+
+  /**
+   * Edits the subscription link. It must be created by the bot.
+   * @param {string} [name] - Invite link name; 0-32 characters
+   * @returns {Promise<ChatInviteLink>} - Returns the edited invite link.
+   */
+  async editSubscription(name) {
+    return this.client.editChatSubscriptionInviteLink({
+      chatId: this.#chatId(),
+      inviteLink: this.link,
+      ...(name !== undefined && { name }),
+    });
+  }
+
+  /**
+   * Revokes the link. If the primary link is revoked, a new link is generated.
+   * @returns {Promise<ChatInviteLink>} - Returns the revoked invite link.
+   */
+  async revoke() {
+    return this.client.revokeChatInviteLink(this.link, this.#chatId());
+  }
+
+  /**
+   * @returns {string}
+   */
+  #chatId() {
+    if (!this.chatId) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+    
+    return this.chatId;
   }
 }
 
