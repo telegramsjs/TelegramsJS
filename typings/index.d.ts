@@ -16458,15 +16458,15 @@ export declare class ClientUser extends User {
   setCommands(
     commands: readonly BotCommand[],
     options?: {
-      /** A list of bot commands to be set as the list of the bot's commands. At most 100 commands can be specified */
-      cope?: BotCommandScope;
+      /** An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault */
+      scope?: BotCommandScope;
       /** A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands */
       languageCode?: LanguageCode;
     },
   ): Promise<true>;
   /**
    * Use this method to get the current list of the bot's commands for the given scope and user language.
-   * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param scope - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned.
    * @example
@@ -16475,12 +16475,12 @@ export declare class ClientUser extends User {
    * ```
    */
   fetchCommands(
-    score?: BotCommandScope,
+    scope?: BotCommandScope,
     language?: LanguageCode,
   ): Promise<BotCommand[]>;
   /**
    * Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, higher level commands will be shown to affected users.
-   * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param scope - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands
    * @returns Returns True on success.
    * @example
@@ -16489,7 +16489,7 @@ export declare class ClientUser extends User {
    * ```
    */
   deleteCommands(
-    score?: BotCommandScope,
+    scope?: BotCommandScope,
     language?: LanguageCode,
   ): Promise<true>;
   /**

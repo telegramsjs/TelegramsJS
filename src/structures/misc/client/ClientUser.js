@@ -120,22 +120,22 @@ class ClientUser extends User {
 
   /**
    * Use this method to get the current list of the bot's commands for the given scope and user language.
-   * @param {import("../../../client/interfaces/Bot").BotCommandScope} [score] - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param {import("../../../client/interfaces/Bot").BotCommandScope} [scope] - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param {LanguageCode} [language] - A two-letter ISO 639-1 language code or an empty string
    * @returns {Promise<import("../../../client/interfaces/Bot").BotCommand[]>} - Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned.
    */
-  fetchCommands(score, language) {
-    return this.client.getMyCommands(score, language);
+  fetchCommands(scope, language) {
+    return this.client.getMyCommands(scope, language);
   }
 
   /**
    * Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, higher level commands will be shown to affected users.
-   * @param {import("../../../client/interfaces/Bot").BotCommandScope} [score] - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param {import("../../../client/interfaces/Bot").BotCommandScope} [scope] - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param {LanguageCode} [language] - A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands
    * @returns {Promise<true>} - Returns True on success.
    */
-  deleteCommands(score, language) {
-    return this.client.deleteMyCommands(score, language);
+  deleteCommands(scope, language) {
+    return this.client.deleteMyCommands(scope, language);
   }
 
   /**
