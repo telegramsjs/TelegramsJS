@@ -23,6 +23,7 @@ enum ErrorCodes {
   FileNotFound = "FILE_NOT_FOUND",
   CollectorEnded = "COLLECTOR_ENDED",
   GiftNotManageable = "GIFT_NOT_MANAGEABLE",
+  NotBusinessMessage = "NOT_BUSINESS_MESSAGE",
 }
 
 const ErrorMessages = {
@@ -73,6 +74,8 @@ const ErrorMessages = {
     "The collector ended before the next item was collected. Reason: ${reason}.",
   [ErrorCodes.GiftNotManageable]:
     "The gift can only be managed when it was fetched with getBusinessAccountGifts.",
+  [ErrorCodes.NotBusinessMessage]:
+    "Only messages received through a business connection can be marked as read.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

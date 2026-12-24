@@ -1809,14 +1809,39 @@ class Message extends Base {
   - If the bot is an administrator of a group, it can delete any message there.
   - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
   - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * A business message is deleted on behalf of the business account. It requires the can_delete_outgoing_messages business bot right for messages sent by the bot, or can_delete_all_messages for any message.
    * @returns {Promise<true>} - Returns True on success.
    */
-  delete() {
+  async delete() {
+    if (this.businessId) {
+      return this.client.deleteBusinessMessages(this.businessId, [this.id]);
+    }
+
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
     return this.client.deleteMessage(this.chat.id, this.id);
+  }
+
+  /**
+   * Marks a business message as read on behalf of the business account. Requires the can_read_messages business bot right. The chat must have been active in the last 24 hours.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async read() {
+    if (!this.businessId) {
+      throw new TelegramError(ErrorCodes.NotBusinessMessage);
+    }
+
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    return this.client.readBusinessMessage({
+      businessConnectionId: this.businessId,
+      chatId: this.chat.id,
+      messageId: this.id,
+    });
   }
 
   /**

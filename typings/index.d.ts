@@ -8764,6 +8764,8 @@ export declare class Message extends Base {
    * - If the bot is an administrator of a group, it can delete any message there.
    * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
    * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   *
+   * A business message (with `businessId`) is deleted on behalf of the business account. It requires the can_delete_outgoing_messages business bot right for messages sent by the bot, or can_delete_all_messages for any message.
    * @returns Returns True on success.
    * @example
    * ```ts
@@ -8771,6 +8773,18 @@ export declare class Message extends Base {
    * ```
    */
   delete(): Promise<true>;
+  /**
+   * Marks a business message as read on behalf of the business account. Requires the can_read_messages business bot right. The chat must have been active in the last 24 hours.
+   * Rejects with `NOT_BUSINESS_MESSAGE` if the message has no `businessId`.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * client.on("message", async (msg) => {
+   *   if (msg.businessId) await msg.read();
+   * });
+   * ```
+   */
+  read(): Promise<true>;
   /**
    * Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline.
    * @returns Returns True on success.
@@ -19171,6 +19185,7 @@ export declare enum ErrorCodes {
   FileNotFound = "FILE_NOT_FOUND",
   CollectorEnded = "COLLECTOR_ENDED",
   GiftNotManageable = "GIFT_NOT_MANAGEABLE",
+  NotBusinessMessage = "NOT_BUSINESS_MESSAGE",
 }
 
 export declare const ErrorMessages: {
