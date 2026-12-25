@@ -1547,14 +1547,16 @@ class Message extends Base {
    * Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendRichMessage with the complete message to persist it in the user's chat.
    * @param {import("../../client/interfaces/RichMessage").InputRichMessage} richMessage - The partial message to be streamed
    * @param {number} draftId - Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
+   * @param {Omit<MethodParameters["sendRichMessageDraft"], "richMessage" | "chatId" | "draftId">} [options={}] - out parameters
    * @returns {Promise<true>} - Returns True on success.
    */
-  sendRichDraft(richMessage, draftId) {
+  sendRichDraft(richMessage, draftId, options = {}) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
     return this.client.sendRichMessageDraft({
+      ...options,
       richMessage,
       draftId,
       chatId: this.chat.id,

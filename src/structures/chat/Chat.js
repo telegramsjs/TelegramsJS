@@ -99,13 +99,13 @@ class Chat extends Base {
          */
         this.inTopic = data.inTopic;
       }
-
-      /**
-       * True, if the chat is the direct messages chat of a channel
-       * @type {boolean}
-       */
-      this.isDirectMessage = Boolean(data.is_direct_messages);
     }
+
+    /**
+     * True, if the chat is the direct messages chat of a channel
+     * @type {boolean}
+     */
+    this.isDirectMessage = Boolean(data.is_direct_messages);
 
     return data;
   }
