@@ -5152,8 +5152,6 @@ export declare class Poll extends Base {
   correctOptionIds?: number[];
   /** Description of the poll; for polls inside the Message object only */
   description?: string;
-  /** Mode for parsing entities in the poll description. See formatting options for more details. */
-  descriptionParseMode?: ParseMode;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the description */
   descriptionEntities?: MessageEntity[];
   /** A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll. */
@@ -5164,6 +5162,8 @@ export declare class Poll extends Base {
   explanation?: string;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the explanation */
   explanationEntities?: MessageEntities;
+  /** Media added to the quiz explanation */
+  explanationMedia?: PollMedia;
   /** Amount of time in seconds the poll will be active after creation */
   openPeriod?: number;
   /** Point in time (Unix timestamp) when the poll will be automatically closed */
@@ -5287,6 +5287,8 @@ export declare class ExternalReplyInfo extends Base {
   paidMedia?: PaidMediaInfo;
   /** Message is a native poll, information about the poll */
   poll?: Poll;
+  /** Message is a checklist */
+  checklist?: Checklist;
   /** Message is a venue, information about the venue */
   venue?: Venue;
 }
@@ -5437,8 +5439,8 @@ export declare class SuccessfulPayment extends Base {
   providedPaymentId: string;
   /** Return the timestamp subscription, in milliseconds */
   get subscriptionExpirationTimestamp(): null | number;
-  /** Date the subscription */
-  get editedAt(): null | Date;
+  /** Expiration date of the subscription */
+  get subscriptionExpirationAt(): null | Date;
   /**
    * Refunds a successful payment in Telegram Stars.
    * @param userId - Identifier of the user whose payment will be refunded
@@ -6368,7 +6370,8 @@ export declare class ChatShared extends Base {
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
-   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
+   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
+   * @param returnBots - Pass True to additionally receive all bots that are administrators of the chat. By default, bots other than the current bot are omitted.
    * @returns Returns an Array of ChatAdministratorRights objects.
    * @example
    * ```ts
@@ -6376,7 +6379,7 @@ export declare class ChatShared extends Base {
    * console.log(admins.length);
    * ```
    */
-  fetchAdmins(): Promise<ChatAdministratorRights[]>;
+  fetchAdmins(returnBots?: boolean): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
@@ -8234,6 +8237,8 @@ export declare class Message extends Base {
   document?: Document;
   /** Message is a photo, available sizes of the photo */
   photo?: Photo[];
+  /** Message is a live photo, information about the live photo. For backward compatibility, when this field is set, the photo field will also be set */
+  livePhoto?: LivePhoto;
   /** Message is a video, information about the video */
   video?: Video;
   /** Message is a video note, information about the video message */
@@ -8498,15 +8503,15 @@ export declare class Message extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await msg.sendRichDraft({ markdown: "**Thinking…**" }, 1);
+   * await msg.sendRichDraft({ markdown: "**Thinking…**" }, 1, { canStop: true });
    * ```
    */
   sendRichDraft(
     richMessage: InputRichMessage,
     draftId: number,
     options?: Omit<
-      MethodParameters["sendMessage"],
-      "text" | "chatId" | "draftId"
+      MethodParameters["sendRichMessageDraft"],
+      "richMessage" | "chatId" | "draftId"
     >,
   ): Promise<true>;
   /**
@@ -10093,7 +10098,7 @@ export declare class Chat extends Base {
   /** True, if the message is sent to a topic in a forum supergroup or a private chat with the bot */
   inTopic?: boolean;
   /** True, if the chat is the direct messages chat of a channel */
-  isDirectMessages: boolean;
+  isDirectMessage: boolean;
 
   /**
    * @example
@@ -10109,7 +10114,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -10126,7 +10131,7 @@ export declare class Chat extends Base {
     forum?: true;
     threadId?: string;
     inTopic?: boolean;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -10143,7 +10148,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: boolean;
+    isDirectMessage: boolean;
   };
 
   /**
@@ -10160,7 +10165,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -10575,7 +10580,8 @@ export declare class Chat extends Base {
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
-   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
+   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
+   * @param returnBots - Pass True to additionally receive all bots that are administrators of the chat. By default, bots other than the current bot are omitted.
    * @returns Returns an Array of ChatAdministratorRights objects.
    * @example
    * ```ts
@@ -10583,7 +10589,7 @@ export declare class Chat extends Base {
    * console.log(admins.length);
    * ```
    */
-  fetchAdmins(): Promise<ChatAdministratorRights[]>;
+  fetchAdmins(returnBots?: boolean): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
@@ -12068,6 +12074,16 @@ export declare class Chat extends Base {
       game: Game;
     }
   >;
+  /**
+   * Checks if this chat is equal to another chat.
+   * @param other - The other object to compare with.
+   * @returns True if both objects are instances of Chat and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * if (chat.equals(message.chat)) console.log("The same chat");
+   * ```
+   */
+  equals(other: Chat): boolean;
 }
 
 export declare class ChatMember extends Base {
@@ -13363,8 +13379,8 @@ export declare class PollAnswer extends Base {
   voterChat: Chat;
   /** The user that changed the answer to the poll, if the voter isn't anonymous */
   user: User;
-  /** 0-based identifiers of chosen answer options. May be empty if the vote was retracted */
-  ids: number[];
+  /** Persistent identifiers of the chosen answer options. May be empty if the vote was retracted. */
+  persistentIds: string[];
 }
 
 export declare class ChatMemberUpdated extends Base {
@@ -14124,6 +14140,16 @@ export declare class BaseClient extends EventEmitter {
   getUserProfilePhotos(
     params: MethodParameters["getUserProfilePhotos"],
   ): Promise<MethodsLibReturnType["getUserProfilePhotos"]>;
+  /**
+   * Use this method to get a list of profile audios for a user. Returns a UserProfileAudios object.
+   * @example
+   * ```ts
+   * const audios = await client.getUserProfileAudios({ userId, limit: 5 });
+   * ```
+   */
+  getUserProfileAudios(
+    params: MethodParameters["getUserProfileAudios"],
+  ): Promise<MethodsLibReturnType["getUserProfileAudios"]>;
   /**
    * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess. Returns True on success.
    * @example
@@ -14901,6 +14927,24 @@ export declare class BaseClient extends EventEmitter {
   setMySettings(
     params: MethodParameters["setMySettings"],
   ): Promise<MethodsLibReturnType["setMySettings"]>;
+  /**
+   * Changes the profile photo of the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyProfilePhoto({ type: "static", photo: "./avatar.jpg" });
+   * ```
+   */
+  setMyProfilePhoto(
+    photo: InputProfilePhoto,
+  ): Promise<MethodsLibReturnType["setMyProfilePhoto"]>;
+  /**
+   * Removes the profile photo of the bot. Requires no parameters. Returns True on success.
+   * @example
+   * ```ts
+   * await client.removeMyProfilePhoto();
+   * ```
+   */
+  removeMyProfilePhoto(): Promise<MethodsLibReturnType["removeMyProfilePhoto"]>;
   /**
    * Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True on success.
    * @example
@@ -16297,6 +16341,17 @@ export declare class WorkerClient {
     data: NonNullable<Update["purchased_paid_media"]>,
   ): PaidMediaPurchased;
   /**
+   * Handles managed bot events.
+   * @param data - The managed bot data.
+   * @example
+   * ```ts
+   * if (update.managed_bot) client.worker.onManagedUpdatedBot(update.managed_bot);
+   * ```
+   */
+  onManagedUpdatedBot(
+    data: NonNullable<Update["managed_bot"]>,
+  ): ManagedBotUpdated;
+  /**
    * Handles bot subscription updates.
    * @param data - The subscription update data.
    * @example
@@ -16709,6 +16764,8 @@ export interface ILoginOptions {
     /** The secret token that Telegram sends in every webhook request. A random token is generated if it is not set */
     secretToken?: string;
   };
+  /** How long to wait, in milliseconds, for polling or the webhook server to start before login fails */
+  timeout?: number;
 }
 
 /** Interface representing client options. */
@@ -17042,6 +17099,27 @@ export declare class ChatFullInfo extends Chat {
   backgroundCustomEmojiId?: string;
   /** The profile accent color ID of the chat. */
   profileAccentColorId?: number;
+  /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
+  uniqueGiftColors?: {
+    /** Custom emoji identifier of the unique gift's model */
+    modelCustomEmojiId: string;
+    /** Custom emoji identifier of the unique gift's symbol */
+    symbolCustomEmojiId: string;
+    /** Light theme colors */
+    lightTheme: {
+      /** Main color used in light theme; RGB format */
+      mainColor: number;
+      /** List of 1-3 additional colors used in light theme; RGB format */
+      otherColors: number[];
+    };
+    /** Dark theme colors */
+    darkTheme: {
+      /** Main color used in dark theme; RGB format */
+      mainColor: number;
+      /** List of 1-3 additional colors used in dark theme; RGB format */
+      otherColors: number[];
+    };
+  };
   /** The custom emoji ID for the profile background. */
   profileBackgroundCustomEmojiId?: string;
   /** The custom emoji ID for the emoji status. */
@@ -17657,11 +17735,16 @@ export type MarkupOptions = {
 /** Represents an inline keyboard for Telegram bots. */
 export declare class InlineKeyboardBuilder {
   readonly inline_keyboard: InlineKeyboardButton[][];
+  readonly force_reply?: boolean;
   /**
    * Creates an instance of InlineKeyboard.
    * @param inline_keyboard - A 2D array of inline keyboard buttons.
+   * @param force_reply - Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'. The value of the field can't be changed when the inline keyboard is edited.
    */
-  constructor(inline_keyboard?: InlineKeyboardButton[][]);
+  constructor(
+    inline_keyboard?: InlineKeyboardButton[][],
+    force_reply?: boolean,
+  );
   /**
    * Adds buttons to the last row of the inline keyboard.
    * @param buttons - The buttons to add.
@@ -17988,6 +18071,26 @@ export declare class InlineKeyboardBuilder {
    * const copy = keyboard.clone().text("Back", "back");
    * ```
    */
+  /**
+   * Adds a disabled button that does nothing.
+   * @param text - The button text.
+   * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.disabled("Sold out");
+   * ```
+   */
+  disabled(text: string): this;
+  /**
+   * Creates a disabled button that does nothing.
+   * @param text - The button text.
+   * @returns The disabled button.
+   * @example
+   * ```ts
+   * keyboard.add(InlineKeyboardBuilder.disabled("Sold out"));
+   * ```
+   */
+  static disabled(text: string): InlineKeyboardButton;
   clone(): InlineKeyboardBuilder;
   /**
    * Combines the current inline keyboard with another one.
@@ -18049,6 +18152,8 @@ export declare class KeyboardBuilder {
   is_persistent?: boolean;
   /** Indicates whether the keyboard is selective. */
   selective?: boolean;
+  /** Indicates whether the reply interface must be shown to the user. */
+  force_reply?: boolean;
   /** Indicates whether the keyboard is a one-time keyboard. */
   one_time_keyboard?: boolean;
   /** Indicates whether the keyboard should be resized. */
@@ -18354,6 +18459,20 @@ export declare class KeyboardBuilder {
    * ```
    */
   oneTime(isEnabled?: boolean): this;
+  /**
+   * Sets the keyboard as force reply or not.
+   * @param force - Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'.
+   * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Cancel").forceReply();
+   * ```
+   */
+  forceReply(force?: boolean): this;
+  /**
+   * @deprecated Use {@link KeyboardBuilder.forceReply} instead. Unlike `forceReply()`, calling it without an argument turns force reply off.
+   */
+  forceReplay(force?: boolean): this;
   /**
    * Sets the keyboard to be resized or not.
    * @param isEnabled - Indicates whether the keyboard should be resized.
