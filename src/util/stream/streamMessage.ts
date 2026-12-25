@@ -8,7 +8,7 @@ import type { BaseClient } from "../../client/BaseClient";
 import type { TelegramClient } from "../../client/TelegramClient";
 import type { MessageGenerationStopped } from "../../structures/MessageGenerationStopped";
 
-const MAX_TEXT_LENGTH = 4096;
+const MaxTextLength = 4096;
 
 type MessageStreamSource = AsyncIterable<string> | Iterable<string>;
 
@@ -36,13 +36,13 @@ interface IMessageStreamResult {
  */
 function findCut(text: string): number {
   for (const separator of ["\n", " "]) {
-    const index = text.lastIndexOf(separator, MAX_TEXT_LENGTH - 1);
-    if (index >= MAX_TEXT_LENGTH / 2) return index + 1;
+    const index = text.lastIndexOf(separator, MaxTextLength - 1);
+    if (index >= MaxTextLength / 2) return index + 1;
   }
-  const code = text.charCodeAt(MAX_TEXT_LENGTH - 1);
+  const code = text.charCodeAt(MaxTextLength - 1);
   return code >= 0xd800 && code <= 0xdbff
-    ? MAX_TEXT_LENGTH - 1
-    : MAX_TEXT_LENGTH;
+    ? MaxTextLength - 1
+    : MaxTextLength;
 }
 
 /**
@@ -82,7 +82,7 @@ async function streamMessage(
   let pendingDraft: Promise<void> | null = null;
 
   const sendDraft = async (): Promise<void> => {
-    const text = buffer.slice(0, MAX_TEXT_LENGTH);
+    const text = buffer.slice(0, MaxTextLength);
     nextDraftAt = Date.now() + interval;
     shownText = text;
     try {
@@ -106,7 +106,7 @@ async function streamMessage(
 
   const scheduleDraft = (): void => {
     if (!draftsEnabled || paused || timer || pendingDraft) return;
-    if (!buffer.trim() || buffer.slice(0, MAX_TEXT_LENGTH) === shownText) {
+    if (!buffer.trim() || buffer.slice(0, MaxTextLength) === shownText) {
       return;
     }
     timer = setTimeout(
@@ -188,7 +188,7 @@ async function streamMessage(
       result.text += piece.value;
       buffer += piece.value;
 
-      while (buffer.length > MAX_TEXT_LENGTH) {
+      while (buffer.length > MaxTextLength) {
         await settleDrafts();
         const cut = findCut(buffer);
         await sendPart(buffer.slice(0, cut), false);
