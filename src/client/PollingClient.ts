@@ -14,6 +14,11 @@ const MaxErrorDelay = 60_000;
 const FatalErrorCodes = [401, 404, 409];
 
 /**
+ * The most updates that one getUpdates request returns.
+ */
+const MaxUpdatesLimit = 100;
+
+/**
  * Represents a client for handling Telegram updates using long polling.
  */
 class PollingClient {
@@ -40,6 +45,18 @@ class PollingClient {
    * The pause before the next request after an error, doubles after each error in a row.
    */
   #errorDelay: number = 0;
+
+  /**
+   * The identifiers of the updates whose listeners are still running, the oldest first. Filled only with `atLeastOnce`.
+   */
+  #unfinished = new Set<number>();
+
+  /**
+   * Sends the next request without waiting for the pause, set while the pause lasts because of unfinished updates.
+   */
+  #resume: (() => void) | null = null;
+
+  #isStalled: boolean = false;
 
   /**
    * Creates an instance of PollingClient.
@@ -80,7 +97,10 @@ class PollingClient {
   async poll(options: ILoginOptions["polling"]): Promise<void> {
     if (this.isClosed) return;
 
-    const { offset } = this;
+    const { atLeastOnce, ...params } = options ?? {};
+    const offset = this.#handledOffset;
+    const hasUnfinished = offset !== this.offset;
+    const pause = this.client.options?.pollingTimeout ?? 300;
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -91,15 +111,21 @@ class PollingClient {
 
     try {
       response = await this.client.getUpdates(
-        { ...options, offset },
+        { ...params, offset, ...(hasUnfinished && { limit: MaxUpdatesLimit }) },
         { signal },
       );
 
       this.#confirmedOffset = offset;
       this.#errorDelay = 0;
 
-      if (response.length === 0 && !options?.timeout) {
-        delay = this.client.options?.pollingTimeout ?? 300;
+      if (response.length === 0 && !params.timeout) {
+        delay = pause;
+      }
+
+      if (hasUnfinished) {
+        const isFull = response.length === MaxUpdatesLimit;
+        response = response.filter((data) => data.update_id >= this.offset);
+        this.#warnIfStalled(isFull && response.length === 0);
       }
     } catch (err) {
       if (signal.aborted) return;
@@ -128,6 +154,8 @@ class PollingClient {
 
       this.offset = data.update_id + 1;
 
+      const pendingBefore = this.client.pendingListeners.size;
+
       try {
         this.client.worker.handleUpdate(data);
       } catch (err) {
@@ -137,13 +165,68 @@ class PollingClient {
           this.client.emit(Events.Error, err, this.offset);
         }
       }
+
+      if (atLeastOnce) this.#trackListeners(data.update_id, pendingBefore);
     }
 
     if (!signal.aborted) {
-      this.#timer = setTimeout(() => this.poll(options), delay);
+      if (this.#unfinished.size > 0) {
+        delay = Math.max(delay, pause || 300);
+        if (this.#errorDelay === 0) {
+          this.#resume = () => this.#schedule(options, 0);
+        }
+      }
+      this.#schedule(options, delay);
     }
 
     if (errors.length > 0) throw errors[0];
+  }
+
+  /**
+   * The offset before which all updates are handled: Telegram may forget them.
+   */
+  get #handledOffset(): number {
+    const [oldest = this.offset] = this.#unfinished;
+    return oldest;
+  }
+
+  #schedule(options: ILoginOptions["polling"], delay: number): void {
+    if (this.#timer) clearTimeout(this.#timer);
+
+    this.#timer = setTimeout(() => {
+      this.#resume = null;
+      this.poll(options);
+    }, delay);
+  }
+
+  /**
+   * Keeps the update unfinished until the async listeners that it started have settled.
+   * @param updateId - The identifier of the update.
+   * @param pendingBefore - The number of running listeners before the update.
+   */
+  #trackListeners(updateId: number, pendingBefore: number): void {
+    const { pendingListeners } = this.client;
+    if (pendingListeners.size === pendingBefore) return;
+
+    this.#unfinished.add(updateId);
+
+    Promise.allSettled([...pendingListeners].slice(pendingBefore)).then(() => {
+      this.#unfinished.delete(updateId);
+      if (this.#unfinished.size === 0) this.#resume?.();
+    });
+  }
+
+  /**
+   * Warns once when Telegram can't send new updates, because it returns only the first 100 not confirmed ones.
+   * @param isStalled - Whether the last response had only updates that are already being handled.
+   */
+  #warnIfStalled(isStalled: boolean): void {
+    if (isStalled && !this.#isStalled) {
+      process.emitWarning(
+        `Polling with "atLeastOnce" gets no new updates: the listeners of the update ${this.#handledOffset} are still running and ${MaxUpdatesLimit} updates wait for confirmation.`,
+      );
+    }
+    this.#isStalled = isStalled;
   }
 
   /**
@@ -167,7 +250,7 @@ class PollingClient {
    * Tells Telegram which updates were handled, so that they are not sent again after a restart.
    */
   async confirmOffset(): Promise<void> {
-    const { offset } = this;
+    const offset = this.#handledOffset;
 
     if (offset === this.#confirmedOffset) return;
 
@@ -189,6 +272,7 @@ class PollingClient {
   close(): boolean {
     this.#controller?.abort();
     this.#errorDelay = 0;
+    this.#resume = null;
     if (this.#timer) clearTimeout(this.#timer);
     return (this.isClosed = true);
   }

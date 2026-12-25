@@ -31,6 +31,8 @@ interface ILoginOptions {
     timeout?: number;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** Confirm an update to Telegram only after its async listeners have finished, so that updates interrupted by a crash are sent again after a restart. An update can then arrive twice. Defaults to false */
+    atLeastOnce?: boolean;
   };
   webhook?: {
     url: string;
@@ -132,8 +134,9 @@ class TelegramClient extends BaseClient {
 
   /**
    * The promises of async event listeners that have not settled yet.
+   * @internal
    */
-  #pendingListeners = new Set<Promise<unknown>>();
+  public readonly pendingListeners = new Set<Promise<unknown>>();
 
   /**
    * Creates an instance of TelegramClient.
@@ -188,8 +191,8 @@ class TelegramClient extends BaseClient {
           undefined,
           (err) => this[EventEmitter.captureRejectionSymbol](err, event),
         );
-        this.#pendingListeners.add(pending);
-        pending.finally(() => this.#pendingListeners.delete(pending));
+        this.pendingListeners.add(pending);
+        pending.finally(() => this.pendingListeners.delete(pending));
       }
     }
 
@@ -307,8 +310,8 @@ class TelegramClient extends BaseClient {
 
     let timer: NodeJS.Timeout | undefined;
     const waitListeners = (async () => {
-      while (this.#pendingListeners.size > 0) {
-        await Promise.allSettled(this.#pendingListeners);
+      while (this.pendingListeners.size > 0) {
+        await Promise.allSettled(this.pendingListeners);
       }
     })();
 

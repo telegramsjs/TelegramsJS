@@ -16745,6 +16745,8 @@ export interface ILoginOptions {
     timeout?: number;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** Confirm an update to Telegram only after its async listeners have finished, so that updates interrupted by a crash are sent again after a restart. An update can then arrive twice. Defaults to false */
+    atLeastOnce?: boolean;
   };
   webhook?: {
     url: string;

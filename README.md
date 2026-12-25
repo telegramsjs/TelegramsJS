@@ -166,6 +166,19 @@ process.once("SIGTERM", async () => {
 });
 ```
 
+### Not losing updates on a crash
+
+By default polling confirms an update as soon as its listeners have started, so if the process crashes in the middle of an async listener, the update is lost. With `atLeastOnce` an update is confirmed only after its async listeners have finished, and Telegram sends the interrupted ones again after a restart:
+
+```js
+client.login({ polling: { atLeastOnce: true } });
+```
+
+- An update can arrive twice, for example if the process crashed right before the confirmation. Make important actions, such as payments, safe to repeat.
+- A listener that failed counts as finished if there is an `error` listener.
+- Only promises returned by the listeners are awaited: `await` the work inside them.
+- Telegram keeps at most 100 updates in flight: if a listener never finishes, polling stops after 100 updates and prints a warning. Always pass `time` to collectors that you wait for.
+
 ### Streaming generated text
 
 `chat.stream()` shows a text while it is being generated, for example an answer of an AI model, and then sends it as a regular message:
