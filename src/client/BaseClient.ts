@@ -85,13 +85,59 @@ interface EventHandlers {
     raw: import("@telegram.ts/types").Update & { client: TelegramClient },
   ) => PossiblyAsync<void>;
   message: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+    },
+  ) => PossiblyAsync<void>;
+  guestMessage: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+      guestQueryId: string;
+    },
+  ) => PossiblyAsync<void>;
+  channelPost: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { title: string };
+    },
+  ) => PossiblyAsync<void>;
+  businessMessage: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { firstName: string };
+      author: import("../structures/misc/user/User").User;
+      businessId: string;
+    },
   ) => PossiblyAsync<void>;
   businessConnection: (
     message: import("../structures/business/BusinessConnection").BusinessConnection,
   ) => PossiblyAsync<void>;
   messageUpdate: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  channelPostUpdate: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { title: string };
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  businessMessageUpdate: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { firstName: string };
+      author: import("../structures/misc/user/User").User;
+      businessId: string;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
   ) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: import("../structures/business/BusinessMessagesDeleted").BusinessMessagesDeleted,

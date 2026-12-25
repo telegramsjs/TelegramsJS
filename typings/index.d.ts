@@ -8285,7 +8285,7 @@ export declare class Message extends Base {
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get createdAt(): Date;
   /** Return the timestamp message was last edited, in milliseconds */
-  get editedTimestamp(): Date | null;
+  get editedTimestamp(): number | null;
   /** Date the message was last edited */
   get editedAt(): Date | null;
   /**
@@ -13603,9 +13603,57 @@ export interface EventHandlers {
    */
   error: (error: unknown, offset: number) => PossiblyAsync<void>;
   rawUpdate: (raw: Update & { client: TelegramClient }) => PossiblyAsync<void>;
-  message: (message: Message) => PossiblyAsync<void>;
+  /** A new message in a private chat, group or supergroup. */
+  message: (
+    message: Message & { chat: Chat; author: User },
+  ) => PossiblyAsync<void>;
+  /** A message that mentions the bot in a chat where it is not a member. */
+  guestMessage: (
+    message: Message & { chat: Chat; author: User; guestQueryId: string },
+  ) => PossiblyAsync<void>;
+  /** A new post in a channel, it usually has no `author`. */
+  channelPost: (
+    message: Message & { chat: Chat & { title: string } },
+  ) => PossiblyAsync<void>;
+  /** A new message from a connected business account. */
+  businessMessage: (
+    message: Message & {
+      chat: Chat & { firstName: string };
+      author: User;
+      businessId: string;
+    },
+  ) => PossiblyAsync<void>;
   businessConnection: (message: BusinessConnection) => PossiblyAsync<void>;
-  messageUpdate: (message: Message) => PossiblyAsync<void>;
+  /** An edited message in a private chat, group or supergroup. */
+  messageUpdate: (
+    message: Message & {
+      chat: Chat;
+      author: User;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  /** An edited post in a channel. */
+  channelPostUpdate: (
+    message: Message & {
+      chat: Chat & { title: string };
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  /** An edited message from a connected business account. */
+  businessMessageUpdate: (
+    message: Message & {
+      chat: Chat & { firstName: string };
+      author: User;
+      businessId: string;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: BusinessMessagesDeleted,
   ) => PossiblyAsync<void>;
@@ -16094,11 +16142,13 @@ export declare class WorkerClient {
     | BotSubscriptionUpdated
     | MessageGenerationStopped;
   /**
-   * Handles new messages, channel posts, or business messages.
+   * Handles new messages, channel posts, business or guest messages.
    * @param data - The message data.
+   * @param event - The event to emit, defaults to `message`.
    * @example
    * ```ts
    * if (update.message) client.worker.onMessage(update.message);
+   * if (update.channel_post) client.worker.onMessage(update.channel_post, Events.ChannelPost);
    * ```
    */
   onMessage(
@@ -16107,6 +16157,7 @@ export declare class WorkerClient {
       | NonNullable<Update["channel_post"]>
       | NonNullable<Update["business_message"]>
       | NonNullable<Update["guest_message"]>,
+    event?: "message" | "guestMessage" | "channelPost" | "businessMessage",
   ): Message;
   /**
    * Handles new business connections.
@@ -16122,6 +16173,7 @@ export declare class WorkerClient {
   /**
    * Handles edited messages, channel posts, or business messages.
    * @param data - The edited message data.
+   * @param event - The event to emit, defaults to `messageUpdate`.
    * @example
    * ```ts
    * if (update.edited_message) client.worker.onMessageEdit(update.edited_message);
@@ -16132,6 +16184,7 @@ export declare class WorkerClient {
       | NonNullable<Update["edited_message"]>
       | NonNullable<Update["edited_channel_post"]>
       | NonNullable<Update["edited_business_message"]>,
+    event?: "messageUpdate" | "channelPostUpdate" | "businessMessageUpdate",
   ): Message;
   /**
    * Handles deleted business messages.
@@ -17006,7 +17059,7 @@ export declare class WebhookInfo extends Base {
    */
   delete(dropPendingUpdates?: boolean): Promise<true>;
   /** Return the timestamp most recent error that happened when trying to deliver an update via webhook, in milliseconds */
-  get lastedTimestamp(): Date | null;
+  get lastedTimestamp(): number | null;
   /** Date for the most recent error that happened when trying to deliver an update via webhook */
   get lastedAt(): Date | null;
   /** Return the timestamp most recent error that happened when trying to synchronize available updates with Telegram datacenters, in milliseconds */
@@ -19178,13 +19231,13 @@ export declare const Events: {
   readonly Disconnect: "disconnect";
   readonly RawUpdate: "rawUpdate";
   readonly Message: "message";
-  readonly GuestMessage: "message";
-  readonly ChannelPost: "message";
-  readonly BusinessMessage: "message";
+  readonly GuestMessage: "guestMessage";
+  readonly ChannelPost: "channelPost";
+  readonly BusinessMessage: "businessMessage";
   readonly BusinessConnection: "businessConnection";
   readonly EditedMessage: "messageUpdate";
-  readonly EditedChannelPost: "messageUpdate";
-  readonly EditedBusinessMessage: "messageUpdate";
+  readonly EditedChannelPost: "channelPostUpdate";
+  readonly EditedBusinessMessage: "businessMessageUpdate";
   readonly DeletedBusinessMessages: "deletedBusinessMessages";
   readonly MessageReaction: "messageReaction";
   readonly MessageReactionCount: "messageReactionCount";

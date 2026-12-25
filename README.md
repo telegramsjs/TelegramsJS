@@ -136,6 +136,39 @@ client.on("message", async (msg) => {
 client.login();
 ```
 
+### Message events
+
+Each kind of message has its own event, so a `message` listener gets only messages of private chats and groups:
+
+| Event                                      | Fires on                                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `message`, `messageUpdate`                 | new and edited messages in private chats and groups          |
+| `channelPost`, `channelPostUpdate`         | new and edited posts in channels                             |
+| `businessMessage`, `businessMessageUpdate` | new and edited messages of a connected business account      |
+| `guestMessage`                             | messages that mention the bot in a chat it isn't a member of |
+
+```js
+client.on("channelPost", (post) => console.log(post.chat.title, post.content));
+```
+
+With polling, `business_message` and `edited_business_message` aren't requested by default. Add them to `allowedUpdates`:
+
+```js
+const { DefaultPollingParameters } = require("telegramsjs");
+
+client.login({
+  polling: {
+    allowedUpdates: [
+      ...DefaultPollingParameters.allowedUpdates,
+      "business_message",
+      "edited_business_message",
+    ],
+  },
+});
+```
+
+Message collectors work in every kind of chat.
+
 ### Handling errors
 
 An error thrown in an event listener of the client or of a collector, including an async one, is passed to the `error` event. Without an `error` listener it ends the process:

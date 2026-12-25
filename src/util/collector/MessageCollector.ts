@@ -28,13 +28,20 @@ class MessageCollector extends Collector<string, Message> {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    const router = CollectorRouter.of<Message>(
-      client,
+    for (const event of [
       Events.Message,
-      (message) => message.chat?.id,
-    );
-    router.add(chat.id, this);
-    this.once(CollectorEvents.End, () => router.delete(chat.id, this));
+      Events.GuestMessage,
+      Events.ChannelPost,
+      Events.BusinessMessage,
+    ]) {
+      const router = CollectorRouter.of<Message>(
+        client,
+        event,
+        (message) => message.chat?.id,
+      );
+      router.add(chat.id, this);
+      this.once(CollectorEvents.End, () => router.delete(chat.id, this));
+    }
   }
 
   /**
