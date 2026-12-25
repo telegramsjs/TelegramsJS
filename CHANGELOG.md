@@ -1,5 +1,124 @@
 # Changelog
 
+# **4.18.0 - (2026-12-25)**
+
+## **Breaking Changes**
+
+- **Events:** channel posts, business and guest messages no longer fire `message`, use `channelPost`, `businessMessage` and `guestMessage`; their edits no longer fire `messageUpdate`, use `channelPostUpdate` and `businessMessageUpdate`. Nothing changes for listeners added through `Events.ChannelPost` and the other constants ([c2f507a](https://github.com/telegramsjs/Telegramsjs/commit/c2f507a9f0551a08bd0c7eb7b222103df4a54f4c))
+- **Files:** a string is always sent to Telegram as a `file_id` or a URL and is never read from the disk; upload a local file with `{ source: { media: "./cat.jpg" } }`, a stream or a `Buffer` ([cd00a15](https://github.com/telegramsjs/Telegramsjs/commit/cd00a15d3db3cea697c30b3502e457743c02ebbd))
+- **error event:** the listener gets `(error, offset)` instead of the array `[offset, error]` ([602e475](https://github.com/telegramsjs/Telegramsjs/commit/602e4755ec3592a1e5b6789b01fefe0cc2f36aa4))
+- **login():** rejects if the bot can't start, for example the token is invalid or the port is busy; before, the error went to the `error` event ([19c1eb3](https://github.com/telegramsjs/Telegramsjs/commit/19c1eb361fce1938fae583a4b9af43af3aa7dbe6))
+- **Polling:** stops and emits `disconnect` on the errors 401, 404 and 409 instead of repeating the request forever ([f5163f4](https://github.com/telegramsjs/Telegramsjs/commit/f5163f4f8d1ceec99cac865e0c5355acda5b38d8))
+- **Webhook:** the server listens on all interfaces instead of the host of `url`; pass `host: "127.0.0.1"` to accept only local connections ([47d4fb4](https://github.com/telegramsjs/Telegramsjs/commit/47d4fb47edcc3b2bebd926db07f0736f0a76cc47))
+- **Webhook:** without `port` the server listens on the port of `url`, 443 for https and 80 for http, instead of a random one ([e7fc516](https://github.com/telegramsjs/Telegramsjs/commit/e7fc516be5c3d807f5902a1cfb386e3cfd29fecc))
+- **Cache:** `chatCacheMaxSize` and `userCacheMaxSize` default to 10000 instead of no limit, pass `-1` to remove the limit ([e81d8fd](https://github.com/telegramsjs/Telegramsjs/commit/e81d8fde090ae19f76cb168101aa7af228562844))
+- **Cache:** `updateCacheMaxSize` defaults to 0, set it if you read `client.updates` ([edee56f](https://github.com/telegramsjs/Telegramsjs/commit/edee56f5cdc9d4bc242a65fea09d370896bbde51))
+- **Collector:** `next` rejects with a `TelegramError` with the end reason instead of the `Collection`; the collected items are still in `collector.collected` ([3eb4c3e](https://github.com/telegramsjs/Telegramsjs/commit/3eb4c3e7b1ffe005f5211677e3d218402c3f9f2c))
+- **Message:** `migrateFromChatId` contained the id of the new chat, which is now in `migrateToChatId` ([9fced3e](https://github.com/telegramsjs/Telegramsjs/commit/9fced3e0c7a907a54406adb02ea1d7b977e9a881))
+- **rateLimit event:** `migrateToChatId` is removed, read it from `HTTPResponseError` ([9fced3e](https://github.com/telegramsjs/Telegramsjs/commit/9fced3e0c7a907a54406adb02ea1d7b977e9a881))
+- **ChatAdministratorRights:** `permissions` is now `UserPermissions` instead of `ChatPermissions` ([c034a7a](https://github.com/telegramsjs/Telegramsjs/commit/c034a7a2a7211bfcff8b2469059bf51f6bd3acf7))
+- **ApiPermissionsFlags:** `manageVoiceChats` and `beEdited` are removed ([52038c4](https://github.com/telegramsjs/Telegramsjs/commit/52038c4d2f3865eb87b0dd42567bc95231443959))
+- **MediaData:** `hasMedia`, `isMediaType` and `formDataJsonFields` are removed; `buildFormDataConfig`, `attachFormValue` and `attachNestedMedia` accept a list of parts instead of a form ([d63d6d0](https://github.com/telegramsjs/Telegramsjs/commit/d63d6d00b8cdc00f4f7ab0083ebfc7103c5836e9))
+- **MultipartStream:** extends `Readable` instead of `SandwichStream`, the dependency `sandwich-stream` is removed ([82eba77](https://github.com/telegramsjs/Telegramsjs/commit/82eba77081e298fcf8e73dbb981d61f74aa18b7c))
+- **Node.js:** version 18 or newer is required ([602e475](https://github.com/telegramsjs/Telegramsjs/commit/602e4755ec3592a1e5b6789b01fefe0cc2f36aa4))
+
+## **Security**
+
+- **Rest:** the bot token no longer gets into the messages of network errors and the URL of `HTTPResponseError` ([861855d](https://github.com/telegramsjs/Telegramsjs/commit/861855d5a8758aa12efcac5f02e991d1e5b147d2))
+- **MediaData:** a text from a user passed as a file could make the bot upload a file of the server ([cd00a15](https://github.com/telegramsjs/Telegramsjs/commit/cd00a15d3db3cea697c30b3502e457743c02ebbd))
+- **MediaData:** a file name can't add headers or fields to the request ([8982158](https://github.com/telegramsjs/Telegramsjs/commit/8982158135de79533150e61444ddb11394a01747))
+- **MediaData:** a `thumbnail` from a URL is downloaded with a limit of 10 seconds and 1 MB, failed responses are rejected ([b7be6ec](https://github.com/telegramsjs/Telegramsjs/commit/b7be6ecf13255ba77382f0c3fa6d96fe2cad2fe9))
+- **Webhook:** `login()` generates a random `secretToken` if it is not set; `createWebhookCallback()` without it prints a warning ([b43d7a8](https://github.com/telegramsjs/Telegramsjs/commit/b43d7a8cb19cae41722e94996f3f62ad28578d86))
+- **Webhook:** the request body is limited to 1 MB ([4c2cbe9](https://github.com/telegramsjs/Telegramsjs/commit/4c2cbe9daa50ad9619056803eedda7da06b6ceeb))
+- **Webhook:** only `POST` requests with a JSON content type are accepted ([7ae1dcf](https://github.com/telegramsjs/Telegramsjs/commit/7ae1dcf01f39ebe025a7d81cb7233a25f0e903c5))
+
+## **Features**
+
+- **TelegramClient:** `destroy()` waits for the async listeners that are still running and accepts `timeout` ([2c3a991](https://github.com/telegramsjs/Telegramsjs/commit/2c3a9914eebbf7f9dbb45e0e8833d9aeed93c328))
+- **Polling:** new option `atLeastOnce`, an update is confirmed only after its async listeners have finished ([70dee8e](https://github.com/telegramsjs/Telegramsjs/commit/70dee8e5e1af408aa03e5ceaeef8d846925e77b1))
+- **StickerSet:** new methods `add`, `replace`, `setTitle`, `setThumbnail`, `setCustomEmojiThumbnail`, `delete` ([bad3e23](https://github.com/telegramsjs/Telegramsjs/commit/bad3e2388674fe4e57c9c3b4c1fe9bd66db48cba))
+- **Sticker:** new methods `setPosition`, `setEmojiList`, `setKeywords`, `setMaskPosition`, `delete` ([cd5b009](https://github.com/telegramsjs/Telegramsjs/commit/cd5b0094816564b97a8b20c5dd4b9abddc03b110))
+- **OwnedGiftRegular / OwnedGiftUnique:** new methods `convertToStars`, `upgrade`, `delete` and `transfer`, new field `businessConnectionId` ([75b5449](https://github.com/telegramsjs/Telegramsjs/commit/75b54492846fedd642554270436e612076b25b74))
+- **ChatInviteLink:** new methods `edit`, `editSubscription`, `revoke` and field `chatId` ([59c9346](https://github.com/telegramsjs/Telegramsjs/commit/59c934601aaa50cd1bc1099452cc6644b03b08e9))
+- **ChatMember:** new methods `fetchBoosts`, `deleteReaction`, `deleteAllReactions` ([83d257f](https://github.com/telegramsjs/Telegramsjs/commit/83d257f7d32bf17434ba17a33c41f5f0c79c5c91))
+- **Message:** new method `read()` for business messages ([391450b](https://github.com/telegramsjs/Telegramsjs/commit/391450b94914953cb4ac707dddf8a99b54b0117e))
+- **Chat:** new methods `exportInvite`, `fetchMenuButton` ([f58ebce](https://github.com/telegramsjs/Telegramsjs/commit/f58ebcee3225339053174051d8f645728a3c716d))
+- **Story:** new method `repost` ([2a38b03](https://github.com/telegramsjs/Telegramsjs/commit/2a38b03c5e1f8de763c37d8181d86829780762c9))
+- **BusinessConnection:** new method `fetch` ([c4cac93](https://github.com/telegramsjs/Telegramsjs/commit/c4cac93ecbc5adebbc472288d93c3e8005ac3d60))
+- **InputFile:** `download` and `write` accept `timeout`, `maxSize` and `signal`; files are downloaded through the agent of the client ([8aaf7d3](https://github.com/telegramsjs/Telegramsjs/commit/8aaf7d395ceb1ed530212c52fda5d31a2e008a3e))
+- **HTTPResponseError:** new fields `migrateToChatId`, `retryAfter` ([9fced3e](https://github.com/telegramsjs/Telegramsjs/commit/9fced3e0c7a907a54406adb02ea1d7b977e9a881))
+- **Message / Chat:** `pin` accepts `disableNotification`, `notification` is deprecated ([dbe87cb](https://github.com/telegramsjs/Telegramsjs/commit/dbe87cb64a0c49abc9fd71a2e049821d80e55bd0))
+- **KeyboardBuilder:** new method `forceReply`, the misspelled `forceReplay` is deprecated ([aaffa5c](https://github.com/telegramsjs/Telegramsjs/commit/aaffa5ce7967b087bd765cef9d7bcebb28675b7e))
+- **ErrorCodes:** new codes `GiftNotManageable` ([75b5449](https://github.com/telegramsjs/Telegramsjs/commit/75b54492846fedd642554270436e612076b25b74)) and `NotBusinessMessage` ([391450b](https://github.com/telegramsjs/Telegramsjs/commit/391450b94914953cb4ac707dddf8a99b54b0117e))
+- **Message:** new fields `pinnedMessage`, `invoice`, `mediaGroupId`, `mediaSpoiler`, `originalStory`, `replyMarkup` ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- **MessageEntities:** new getter `expandableBlockquote`; iteration also returns expandable blockquotes, bank card numbers and TON addresses ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- **PaidMedia:** new field `livePhoto` and method `isLivePhoto` ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- New fields `Audio.title`, `ChatFullInfo.canSendPaidMedia`, `UniqueGift.model.rarity`, `RichBlockTable.isCompact` ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+
+## **Bug Fixes**
+
+- **TelegramClient:** errors of async event listeners and collector filters go to the `error` event instead of ending the process ([4b83975](https://github.com/telegramsjs/Telegramsjs/commit/4b8397508a3a7e599cc4085b93854ccb41caac44))
+- **TelegramClient:** network errors no longer end the process without an `error` listener ([19c1eb3](https://github.com/telegramsjs/Telegramsjs/commit/19c1eb361fce1938fae583a4b9af43af3aa7dbe6))
+- **Rest:** hanging requests are stopped after 30 seconds by default, uploads are not limited ([2fc59b8](https://github.com/telegramsjs/Telegramsjs/commit/2fc59b8a5cb52616ea41615d8500f78258dad611))
+- **Rest:** `retry_after` applies to the chat of the request instead of the whole method ([0eedaf7](https://github.com/telegramsjs/Telegramsjs/commit/0eedaf7005bb352b003868b38e448af1f2c6a303))
+- **Rest:** on Deno file uploads hung, and an aborted request could be sent twice ([82eba77](https://github.com/telegramsjs/Telegramsjs/commit/82eba77081e298fcf8e73dbb981d61f74aa18b7c))
+- **Polling:** the pause after errors grows up to 1 minute and respects `retry_after` ([f5163f4](https://github.com/telegramsjs/Telegramsjs/commit/f5163f4f8d1ceec99cac865e0c5355acda5b38d8))
+- **Polling:** `destroy()` stops the current request and confirms the handled updates, the client can log in again ([99cbaf8](https://github.com/telegramsjs/Telegramsjs/commit/99cbaf884f6374fdff8dc3787f132008a6b13160))
+- **Webhook:** requests to other paths are passed to `requestCallback` ([b96b357](https://github.com/telegramsjs/Telegramsjs/commit/b96b357c13d92b09aa3df93f1ea8927a0c8fb7e5))
+- **Webhook:** the path is compared without the query string, a `url` with a port no longer breaks `login()` ([56ba1f3](https://github.com/telegramsjs/Telegramsjs/commit/56ba1f390502f2adaaf7e341bfd231696f4d6ec9))
+- **Webhook:** characters split between two parts of the request body are no longer broken ([4c2cbe9](https://github.com/telegramsjs/Telegramsjs/commit/4c2cbe9daa50ad9619056803eedda7da06b6ceeb))
+- **ChatManager / UserManager:** `fetch` finds a chat or a user in the cache by its id ([e81d8fd](https://github.com/telegramsjs/Telegramsjs/commit/e81d8fde090ae19f76cb168101aa7af228562844))
+- **ChatManager / UserManager:** the methods of an object returned by `fetch` with `cache: false` threw an error ([9d8726c](https://github.com/telegramsjs/Telegramsjs/commit/9d8726c68b4eda3aa93a2d314564a77de6ebf567))
+- **Permissions:** `restrict` and `setChatPermissions` lost some of the permissions ([35672dd](https://github.com/telegramsjs/Telegramsjs/commit/35672ddf21c260fb0d9e4efa315cd3497c4240de))
+- **Permissions:** `promoteChatMember` sent extra fields and lost `manageVideoChats` ([52038c4](https://github.com/telegramsjs/Telegramsjs/commit/52038c4d2f3865eb87b0dd42567bc95231443959))
+- **Permissions:** `setMyDefaultAdministratorRights` lost some of the administrator rights ([c034a7a](https://github.com/telegramsjs/Telegramsjs/commit/c034a7a2a7211bfcff8b2469059bf51f6bd3acf7))
+- **ChatMember:** `permissions` lost `manageDirectMessages` ([8cbf6c5](https://github.com/telegramsjs/Telegramsjs/commit/8cbf6c5914f09e43664ae58b5e9b70c274bd69cf))
+- **Message:** replying, editing and pinning use the business connection of the message ([99e2c9e](https://github.com/telegramsjs/Telegramsjs/commit/99e2c9ec6408088f988fce41afb1c01f6ac24140))
+- **Message:** `delete()` of a business message uses `deleteBusinessMessages` ([391450b](https://github.com/telegramsjs/Telegramsjs/commit/391450b94914953cb4ac707dddf8a99b54b0117e))
+- **Message:** `forum` was not filled for topic messages ([02ae424](https://github.com/telegramsjs/Telegramsjs/commit/02ae424d8e2d18b6f8933acd0df616456cda58fc))
+- **Message:** `sendRichDraft` accepts the options of the draft ([aaffa5c](https://github.com/telegramsjs/Telegramsjs/commit/aaffa5ce7967b087bd765cef9d7bcebb28675b7e))
+- **Chat:** `isDirectMessage` is set for every chat ([aaffa5c](https://github.com/telegramsjs/Telegramsjs/commit/aaffa5ce7967b087bd765cef9d7bcebb28675b7e))
+- **BaseClient:** `upgradeGift` sent the wrong name of `starCount` ([75b5449](https://github.com/telegramsjs/Telegramsjs/commit/75b54492846fedd642554270436e612076b25b74))
+- **Collector:** never collects more than `max`, ends on `maxProcessed` and ignores items after a stop ([00e34ec](https://github.com/telegramsjs/Telegramsjs/commit/00e34ec53ad1f2d9551a9b540d7e534be1283b30))
+- **Collector:** the passed options are no longer changed ([c865e19](https://github.com/telegramsjs/Telegramsjs/commit/c865e195c3bd9303b8b7a4ea4e64646a96e02691))
+- **SuggestedPostPaid / GiveawayCompleted:** `amount` and `unclaimedPrizeCount` were never filled ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- **PaidMedia:** `isPreview()` returned `true` for a live photo ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- **ChatFullInfo:** `isDirectMessage` was not filled ([0c3c44d](https://github.com/telegramsjs/Telegramsjs/commit/0c3c44dbf79ffb3bc531908b4af754fe7ae21e5c))
+- **StarTransactions:** a refund replaced the original transaction with the same id; the refund now has the key `${id}:refund` ([a6abca6](https://github.com/telegramsjs/Telegramsjs/commit/a6abca6051fac716c9c2d96be0c5758025ac1111))
+- **Giveaway:** `equals()` returned `false` for the same giveaways without `countryCodes` ([a6abca6](https://github.com/telegramsjs/Telegramsjs/commit/a6abca6051fac716c9c2d96be0c5758025ac1111))
+- **Rest:** expired limits of the chats stayed in memory with `enableRateLimit` ([a6abca6](https://github.com/telegramsjs/Telegramsjs/commit/a6abca6051fac716c9c2d96be0c5758025ac1111))
+- **Bun:** requests with parameters failed, `timeout`, `agent` and `retries` had no effect ([1da23a5](https://github.com/telegramsjs/Telegramsjs/commit/1da23a5434f633b59965509f6c304c7172129153))
+- **Bun:** `destroy()` did not wait for async listeners, a network error without an `error` listener ended the process ([1da23a5](https://github.com/telegramsjs/Telegramsjs/commit/1da23a5434f633b59965509f6c304c7172129153))
+
+## **Performance**
+
+- Updates are processed 2.5-4.5 times faster, the build targets `es2022` ([6fafbd6](https://github.com/telegramsjs/Telegramsjs/commit/6fafbd6cf998c1bc9409bd8d602c82b41057909b))
+- **Polling:** new messages arrive without the pause of 300 ms, `pollingTimeout` is used only when long polling is off ([c4e2881](https://github.com/telegramsjs/Telegramsjs/commit/c4e2881f2cbf2f0fb5646ca31741881ddff980bd))
+- **Collector:** a collector gets only the updates of its chat, thousands of collectors no longer slow down the bot ([51e5a70](https://github.com/telegramsjs/Telegramsjs/commit/51e5a700ffdab0c230a5973203dcd00f7a793df1))
+- **Cache:** the oldest entries are removed faster ([edee56f](https://github.com/telegramsjs/Telegramsjs/commit/edee56f5cdc9d4bc242a65fea09d370896bbde51))
+- **MediaData:** the payload is processed in one pass, requests without files are always sent as JSON ([d63d6d0](https://github.com/telegramsjs/Telegramsjs/commit/d63d6d00b8cdc00f4f7ab0083ebfc7103c5836e9))
+- `equals()` ([8ba4847](https://github.com/telegramsjs/Telegramsjs/commit/8ba48470ddd0c1b06fdb2c4a81d56720458b4366)) and `toJSON()` ([7ead523](https://github.com/telegramsjs/Telegramsjs/commit/7ead5232ac19f98149ba1fe36b7d5c3852479464)) are faster
+
+## **Typings**
+
+- **EventHandlers:** add the new message events and `messageUpdate`; fields that an event always has, such as `chat`, `author` or `guestQueryId`, are no longer `undefined` ([c2f507a](https://github.com/telegramsjs/Telegramsjs/commit/c2f507a9f0551a08bd0c7eb7b222103df4a54f4c))
+- **EventHandlers:** `user` in `ready` is an instance of `ClientUser`, `disconnect` gets the client ([602e475](https://github.com/telegramsjs/Telegramsjs/commit/602e4755ec3592a1e5b6789b01fefe0cc2f36aa4))
+- Export `ReactionCollector`, `RichMessage`, `BotSubscriptionUpdated`, `MessageGenerationStopped`, `UserRating` ([602e475](https://github.com/telegramsjs/Telegramsjs/commit/602e4755ec3592a1e5b6789b01fefe0cc2f36aa4))
+- `Message.editedTimestamp` and `WebhookInfo.lastedTimestamp` are `number` instead of `Date` ([c2f507a](https://github.com/telegramsjs/Telegramsjs/commit/c2f507a9f0551a08bd0c7eb7b222103df4a54f4c))
+- **ClientUser:** the option `cope` of `setCommands` is renamed to `scope` ([60a4553](https://github.com/telegramsjs/Telegramsjs/commit/60a4553279664b17163733b19615539c2de34c36))
+- **Story:** add `edit` and `delete` ([2a38b03](https://github.com/telegramsjs/Telegramsjs/commit/2a38b03c5e1f8de763c37d8181d86829780762c9))
+- Fix the names `Chat.isDirectMessage`, `PollAnswer.persistentIds`, `SuccessfulPayment.subscriptionExpirationAt` and `Poll.explanationMedia`, add missing methods and fields ([2453b7e](https://github.com/telegramsjs/Telegramsjs/commit/2453b7e2b9ed1241ce4f8e887ee44fa98632e316))
+
+## **Documentation**
+
+- **README:** add sections about message events ([c2f507a](https://github.com/telegramsjs/Telegramsjs/commit/c2f507a9f0551a08bd0c7eb7b222103df4a54f4c)), webhook and `secretToken` ([46df1ad](https://github.com/telegramsjs/Telegramsjs/commit/46df1ad047e36e46f4a8a7859931ea8f347412b7)), errors ([4b83975](https://github.com/telegramsjs/Telegramsjs/commit/4b8397508a3a7e599cc4085b93854ccb41caac44)), shutting down ([2c3a991](https://github.com/telegramsjs/Telegramsjs/commit/2c3a9914eebbf7f9dbb45e0e8833d9aeed93c328)), updates lost on a crash ([70dee8e](https://github.com/telegramsjs/Telegramsjs/commit/70dee8e5e1af408aa03e5ceaeef8d846925e77b1)) and sending files ([cd00a15](https://github.com/telegramsjs/Telegramsjs/commit/cd00a15d3db3cea697c30b3502e457743c02ebbd))
+
+## **CI**
+
+- Add `npm audit`, fail on the findings of `njsscan`, run the checks on the `v4` branch ([9f200f8](https://github.com/telegramsjs/Telegramsjs/commit/9f200f86c42896f5583eb5b3f0b5b75b68a04f86)) ([2e02ec9](https://github.com/telegramsjs/Telegramsjs/commit/2e02ec9d2c945530b7cc0968a37be223fde93e22))
+
+---
+
 # **4.17.0 - (2026-12-14)**
 
 ## **Features**

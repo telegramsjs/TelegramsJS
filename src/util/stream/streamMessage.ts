@@ -40,9 +40,7 @@ function findCut(text: string): number {
     if (index >= MaxTextLength / 2) return index + 1;
   }
   const code = text.charCodeAt(MaxTextLength - 1);
-  return code >= 0xd800 && code <= 0xdbff
-    ? MaxTextLength - 1
-    : MaxTextLength;
+  return code >= 0xd800 && code <= 0xdbff ? MaxTextLength - 1 : MaxTextLength;
 }
 
 /**

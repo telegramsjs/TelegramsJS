@@ -156,7 +156,7 @@ class ChatInviteLink extends Base {
     if (!this.chatId) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
-    
+
     return this.chatId;
   }
 }

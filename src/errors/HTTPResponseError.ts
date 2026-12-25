@@ -37,7 +37,7 @@ class HTTPResponseError extends Error {
     if (parameters?.migrate_to_chat_id) {
       this.migrateToChatId = String(parameters.migrate_to_chat_id);
     }
-    
+
     if (request) this.#request = request;
   }
 

@@ -19561,6 +19561,6 @@ export declare class StarTransactions {
   [Symbol.iterator](): IterableIterator<StarTransaction>;
 }
 
-export declare const version: "4.17.0";
+export declare const version: "4.18.0";
 
 export * from "./telegram/index";

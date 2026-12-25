@@ -117,7 +117,7 @@ class OwnedGiftRegular extends Base {
    */
   async convertToStars() {
     const { businessConnectionId, ownedGiftId } = this.#manageIds();
-    
+
     return this.client.convertGiftToStars(businessConnectionId, ownedGiftId);
   }
 

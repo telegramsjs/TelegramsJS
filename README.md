@@ -23,6 +23,7 @@
 ```sh
 npm install telegramsjs
 yarn add telegramsjs
+bun add telegramsjs
 ```
 
 Deno ([JSR](https://jsr.io/@telegramts/telegramsjs)):
@@ -53,6 +54,7 @@ Install telegramsjs:
 ```sh
 npm install telegramsjs
 yarn add telegramsjs
+bun add telegramsjs
 ```
 
 Afterwards we can create a quite simple example bot:

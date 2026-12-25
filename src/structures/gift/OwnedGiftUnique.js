@@ -106,7 +106,7 @@ class OwnedGiftUnique extends Base {
     if (!this.businessConnectionId || !this.ownedGiftId) {
       throw new TelegramError(ErrorCodes.GiftNotManageable);
     }
-    
+
     return this.client.transferGift({
       businessConnectionId: this.businessConnectionId,
       ownedGiftId: this.ownedGiftId,
