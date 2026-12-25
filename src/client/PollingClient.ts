@@ -143,7 +143,11 @@ class PollingClient {
       if (this.client.listenerCount(Events.Error) > 0) {
         this.client.emit(Events.Error, err, this.offset);
       } else {
-        process.emitWarning(err instanceof Error ? err : String(err));
+        const { name, message, code } = err as NodeJS.ErrnoException;
+        process.emitWarning(message, {
+          type: name,
+          ...(code !== undefined && { code: String(code) }),
+        });
       }
     }
 

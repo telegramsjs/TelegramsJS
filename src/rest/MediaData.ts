@@ -6,7 +6,7 @@ import fetch, {
   type RequestInit,
   type BodyInit,
   type HeadersInit,
-} from "node-fetch";
+} from "node-fetch/lib/index.js";
 import { defaultAgent } from "./Agent";
 import { MultipartStream } from "./MultipartStream";
 import { ErrorCodes } from "../errors/ErrorCodes";

@@ -248,7 +248,7 @@ class BaseClient extends EventEmitter {
   public readonly updates: Collection<number, EventHandlerParameters>;
 
   constructor(authToken: string, options?: ClientOptions) {
-    super({ captureRejections: true });
+    super();
 
     /**
      * The Rest manager of the client

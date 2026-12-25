@@ -8,7 +8,7 @@ import fetch, {
   FetchError,
   type RequestInit,
   type Response,
-} from "node-fetch";
+} from "node-fetch/lib/index.js";
 import { MultipartStream } from "./MultipartStream";
 import type { ApiMethods } from "../client/interfaces/Methods";
 import { HTTPResponseError } from "../errors/HTTPResponseError";
