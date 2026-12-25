@@ -242,6 +242,22 @@ class Rest extends EventEmitter {
         method === "getUpdates" ? Number(options["timeout"] ?? 0) * 1000 : 0;
       config.timeout = timeout + pollingTime;
     }
+
+    const controller = new AbortController();
+    const parentSignal = signal;
+    const abort = () => controller.abort();
+    let bodyError: Error | undefined;
+
+    if (config.body instanceof MultipartStream) {
+      config.body.once("error", (err) => {
+        bodyError = err;
+        abort();
+      });
+      if (parentSignal?.aborted) abort();
+      parentSignal?.addEventListener("abort", abort);
+      signal = controller.signal;
+    }
+
     if (signal) config.signal = signal as NonNullable<RequestInit["signal"]>;
 
     this.emit("apiRequest", method, config);
@@ -253,7 +269,9 @@ class Rest extends EventEmitter {
       request = await fetch(apiUrl, config);
       response = await request.json();
     } catch (err) {
-      throw redactError(err);
+      throw redactError(bodyError ?? err);
+    } finally {
+      parentSignal?.removeEventListener("abort", abort);
     }
 
     this.emit("apiResponse", method, response);

@@ -19,10 +19,8 @@ import { Blob, Buffer } from "node:buffer";
 import { EventEmitter } from "node:events";
 import { ReadStream } from "node:fs";
 import { IncomingMessage, RequestListener, ServerResponse } from "node:http";
-import { Agent } from "node:https";
-import { Stream } from "node:stream";
+import { Readable, Stream } from "node:stream";
 import { TlsOptions } from "node:tls";
-import { SandwichStream } from "sandwich-stream";
 import {
   PassportElementError,
   MessageEntity,
@@ -171,9 +169,8 @@ export type ChatPermissionResolvable =
 
 /**
  * A class representing a multipart stream for composing HTTP multipart requests.
- * Extends SandwichStream.
  */
-export declare class MultipartStream extends SandwichStream {
+export declare class MultipartStream extends Readable {
   /**
    * Constructs a new MultipartStream instance with the specified boundary.
    * @param boundary - The boundary string used to separate parts in the multipart stream.
