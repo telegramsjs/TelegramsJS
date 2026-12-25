@@ -18,15 +18,9 @@ function flatten(
   if (!isObject(obj)) return obj;
 
   const mergedProps: Record<string, boolean | string> = Object.assign(
-    {},
+    Object.create(null),
     ...props,
   );
-
-  const defaultProps: Record<string, boolean> = Object.keys(obj)
-    .filter((key) => !key.startsWith("_"))
-    .reduce((acc, key) => ({ ...acc, [key]: true }), {});
-
-  const finalProps = { ...defaultProps, ...mergedProps };
 
   const out: Record<string, any> = {};
 
@@ -43,18 +37,18 @@ function flatten(
       return value.map(format);
     } else if (isObject(value)) {
       if (typeof value.toJSON === "function") {
-        return value.toJSON(propsRecursive, finalProps);
+        return value.toJSON(propsRecursive, mergedProps);
       } else if (Symbol.iterator in Object(value)) {
         return [...(value as Iterable<any>)];
       }
-      return flatten(value, propsRecursive, finalProps);
+      return flatten(value, propsRecursive, mergedProps);
     } else {
       return null;
     }
   }
 
   for (const [key, value] of Object.entries(obj)) {
-    const propValue = finalProps[key];
+    const propValue = mergedProps[key];
     if (propValue === false) continue;
     if (propValue === true || propValue === undefined) {
       out[key] = format(value);
