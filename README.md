@@ -169,6 +169,46 @@ client.login({
 
 Message collectors work in every kind of chat.
 
+### Webhook and `secretToken`
+
+`secretToken` proves that a webhook request came from Telegram: Telegram sends it in a header of every request, and the library answers `403` to requests without it. Otherwise anyone who knows the address could send fake updates to the bot, for example on behalf of its admin.
+
+`login()` generates a random token on every start, so you don't have to set anything:
+
+```js
+client.login({
+  webhook: {
+    url: "https://example.com/telegram",
+    port: 3000, // the local port behind a reverse proxy
+  },
+});
+```
+
+Set your own token if several processes of the bot receive updates: with random tokens only the last started one would accept them.
+
+With your own server, for example Express, there is no `login()`. Pass the same token to `setWebhook` and `createWebhookCallback`, without it the callback accepts requests from anyone and prints a warning:
+
+```js
+const http = require("node:http");
+
+const path = "/telegram";
+const secretToken = process.env.WEBHOOK_SECRET;
+
+const callback = await client.webhook.createWebhookCallback(undefined, {
+  path,
+  secretToken,
+});
+http.createServer(callback).listen(3000);
+
+await client.setWebhook({ url: `https://example.com${path}`, secretToken });
+```
+
+A token is 1-256 characters long: `A-Z`, `a-z`, `0-9`, `_` and `-`. Create one with this command and keep it out of the code, like the bot token:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
 ### Handling errors
 
 An error thrown in an event listener of the client or of a collector, including an async one, is passed to the `error` event. Without an `error` listener it ends the process:
