@@ -8,7 +8,7 @@ class GiveawayCompleted {
     /** Number of winners in the giveaway */
     this.count = data.winner_count;
 
-    if ("unclaimedPrizeCount" in data) {
+    if ("unclaimed_prize_count" in data) {
       /** Number of undistributed prizes */
       this.unclaimedPrizeCount = data.unclaimed_prize_count;
     }

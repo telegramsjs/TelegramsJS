@@ -1,6 +1,7 @@
 import { Events, CollectorEvents } from "../Constants";
 import { TelegramClient } from "../../client/TelegramClient";
 import { Collector, ICollectorOptions } from "./Collector";
+import { CollectorRouter } from "./CollectorRouter";
 import type { CallbackQuery } from "../../structures/CallbackQuery";
 
 /**
@@ -17,11 +18,6 @@ interface IInlineKeyboardCollectorTarget {
  */
 class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
   /**
-   * The number of received callback queries.
-   */
-  public received: number = 0;
-
-  /**
    * Creates an instance of InlineKeyboardCollector.
    * @param client - The TelegramClient instance.
    * @param options - The options for the collector.
@@ -29,20 +25,18 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    */
   constructor(
     public readonly client: TelegramClient,
-    public override readonly options: ICollectorOptions<
-      string,
-      CallbackQuery
-    > = {},
+    options: ICollectorOptions<string, CallbackQuery> = {},
     public readonly target: IInlineKeyboardCollectorTarget = {},
   ) {
     super(options);
 
-    client.incrementMaxListeners();
-    client.on(Events.CallbackQuery, this.handleCollect);
-    this.once(CollectorEvents.End, () => {
-      client.off(Events.CallbackQuery, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    const router = CollectorRouter.of<CallbackQuery>(
+      client,
+      Events.CallbackQuery,
+      (query) => query.message?.chat?.id,
+    );
+    router.add(target.chatId, this);
+    this.once(CollectorEvents.End, () => router.delete(target.chatId, this));
   }
 
   /**
@@ -52,7 +46,6 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
    */
   collect(callbackQuery: CallbackQuery): string | null {
     if (!this.isTarget(callbackQuery)) return null;
-    this.received++;
     return callbackQuery.id || null;
   }
 
@@ -78,24 +71,6 @@ class InlineKeyboardCollector extends Collector<string, CallbackQuery> {
       return message?.ephemeralMessageId === ephemeralMessageId;
     }
     return messageId === undefined || message?.id === messageId;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 

@@ -20,6 +20,10 @@ enum ErrorCodes {
   LoginTimeout = "LOGIN_TIMEOUT",
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
+  FileNotFound = "FILE_NOT_FOUND",
+  CollectorEnded = "COLLECTOR_ENDED",
+  GiftNotManageable = "GIFT_NOT_MANAGEABLE",
+  NotBusinessMessage = "NOT_BUSINESS_MESSAGE",
 }
 
 const ErrorMessages = {
@@ -64,6 +68,14 @@ const ErrorMessages = {
     "The widget is not shared, so its shared data can't be edited.",
   [ErrorCodes.ComponentNotCollected]:
     "The component collector ended without a button press. Reason: ${reason}.",
+  [ErrorCodes.FileNotFound]:
+    "The local file passed in source.media does not exist: ${path}.",
+  [ErrorCodes.CollectorEnded]:
+    "The collector ended before the next item was collected. Reason: ${reason}.",
+  [ErrorCodes.GiftNotManageable]:
+    "The gift can only be managed when it was fetched with getBusinessAccountGifts.",
+  [ErrorCodes.NotBusinessMessage]:
+    "Only messages received through a business connection can be marked as read.",
 } as const;
 
 export { ErrorCodes, ErrorMessages };

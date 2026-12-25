@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { Rest } from "../rest/Rest";
+import { Rest, type IRequestControl } from "../rest/Rest";
 import { Collection } from "@telegram.ts/collection";
 import { UserManager } from "../managers/UserManager";
 import { ChatManager } from "../managers/ChatManager";
@@ -39,6 +39,10 @@ import {
   ChatPermissions,
   type ChatPermissionFlags,
 } from "../util/permission/ChatPermissions";
+import {
+  UserPermissions,
+  type UserPermissionFlags,
+} from "../util/permission/UserPermissions";
 import { toApiFormat } from "../util/permission/ApiPermissions";
 import type {
   MethodsApiReturnType,
@@ -70,39 +74,70 @@ function toSnakeCase<T extends Record<string, any>>(
 interface EventHandlers {
   ready: (
     telegram: import("./TelegramClient").TelegramClient & {
-      user: typeof ClientUser;
+      user: InstanceType<typeof ClientUser>;
     },
   ) => PossiblyAsync<void>;
   disconnect: (
     telegram: import("./TelegramClient").TelegramClient,
   ) => PossiblyAsync<void>;
-  error: (detalis: [number, unknown]) => PossiblyAsync<void>;
+  error: (error: unknown, offset: number) => PossiblyAsync<void>;
   rawUpdate: (
     raw: import("@telegram.ts/types").Update & { client: TelegramClient },
   ) => PossiblyAsync<void>;
   message: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+    },
   ) => PossiblyAsync<void>;
   guestMessage: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+      guestQueryId: string;
+    },
   ) => PossiblyAsync<void>;
   channelPost: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { title: string };
+    },
   ) => PossiblyAsync<void>;
   businessMessage: (
-    message: import("../structures/message/Message").Message,
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { firstName: string };
+      author: import("../structures/misc/user/User").User;
+      businessId: string;
+    },
   ) => PossiblyAsync<void>;
   businessConnection: (
     message: import("../structures/business/BusinessConnection").BusinessConnection,
   ) => PossiblyAsync<void>;
-  editedMessage: (
-    newMessage: import("../structures/message/Message").Message,
+  messageUpdate: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat;
+      author: import("../structures/misc/user/User").User;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
   ) => PossiblyAsync<void>;
-  editedChannelPost: (
-    newMessage: import("../structures/message/Message").Message,
+  channelPostUpdate: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { title: string };
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
   ) => PossiblyAsync<void>;
-  editedBusinessMessage: (
-    newMessage: import("../structures/message/Message").Message,
+  businessMessageUpdate: (
+    message: import("../structures/message/Message").Message & {
+      chat: import("../structures/chat/Chat").Chat & { firstName: string };
+      author: import("../structures/misc/user/User").User;
+      businessId: string;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
   ) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: import("../structures/business/BusinessMessagesDeleted").BusinessMessagesDeleted,
@@ -308,10 +343,14 @@ class BaseClient extends EventEmitter {
   Notes
   1. This method will not work if an outgoing webhook is set up.
   2. In order to avoid getting duplicate updates, recalculate offset after each server response. */
-  async getUpdates(params?: MethodParameters["getUpdates"]) {
+  async getUpdates(
+    params?: MethodParameters["getUpdates"],
+    control?: IRequestControl,
+  ) {
     return this.rest.request<MethodsApiReturnType["getUpdates"]>(
       "getUpdates",
       toSnakeCase(params || {}),
+      control,
     );
   }
 
@@ -867,15 +906,15 @@ class BaseClient extends EventEmitter {
 
   /** Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user. Returns True on success. */
   async promoteChatMember(
-    params: Omit<
-      MethodParameters["promoteChatMember"],
-      keyof ChatPermissionFlags
-    > & { permissions: ChatPermissionFlags },
+    params: MethodParameters["promoteChatMember"],
   ): Promise<MethodsLibReturnType["promoteChatMember"]> {
-    const permissions = new ChatPermissions(params.permissions);
+    const { permissions, ...rest } = params;
     return this.rest.request<MethodsApiReturnType["promoteChatMember"]>(
       "promoteChatMember",
-      { ...toSnakeCase(params), ...toApiFormat(permissions.toObject()) },
+      {
+        ...toSnakeCase(rest),
+        ...toApiFormat(new UserPermissions(permissions).toObject()),
+      },
     );
   }
 
@@ -957,7 +996,7 @@ class BaseClient extends EventEmitter {
         "createChatInviteLink",
         toSnakeCase(params),
       )
-      .then((res) => new ChatInviteLink(this, res));
+      .then((res) => new ChatInviteLink(this, res, params.chatId));
   }
 
   /** Use this method to edit a non-primary invite link created by the bot. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the edited invite link as a ChatInviteLink object. */
@@ -969,7 +1008,7 @@ class BaseClient extends EventEmitter {
         "editChatInviteLink",
         toSnakeCase(params),
       )
-      .then((res) => new ChatInviteLink(this, res));
+      .then((res) => new ChatInviteLink(this, res, params.chatId));
   }
 
   /** Use this method to create a subscription invite link for a channel chat. The bot must have the can_invite_users administrator rights. The link can be edited using the method editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink. Returns the new invite link as a ChatInviteLink object. */
@@ -981,7 +1020,7 @@ class BaseClient extends EventEmitter {
         "createChatSubscriptionInviteLink",
         toSnakeCase(params),
       )
-      .then((res) => new ChatInviteLink(this, res));
+      .then((res) => new ChatInviteLink(this, res, params.chatId));
   }
 
   /** Use this method to edit a subscription invite link created by the bot. The bot must have the can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object. */
@@ -993,7 +1032,7 @@ class BaseClient extends EventEmitter {
         "editChatSubscriptionInviteLink",
         toSnakeCase(params),
       )
-      .then((res) => new ChatInviteLink(this, res));
+      .then((res) => new ChatInviteLink(this, res, params.chatId));
   }
 
   /** Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink object. */
@@ -1006,7 +1045,7 @@ class BaseClient extends EventEmitter {
         "revokeChatInviteLink",
         { invite_link: inviteLink, ...(chatId && { chat_id: chatId }) },
       )
-      .then((res) => new ChatInviteLink(this, res));
+      .then((res) => new ChatInviteLink(this, res, chatId));
   }
 
   /** Use this method to get the token of a managed bot. Returns the token as String on success. */
@@ -1736,16 +1775,19 @@ class BaseClient extends EventEmitter {
 
   /** Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns True on success. */
   async setMyDefaultAdministratorRights(
-    rights?: ChatPermissionFlags,
+    rights?: UserPermissionFlags & { isAnonymous?: boolean },
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["setMyDefaultAdministratorRights"]> {
-    const permissions = new ChatPermissions(
-      (rights || {}) as ChatPermissionFlags,
-    );
+    const { isAnonymous, ...flags } = rights ?? {};
     return this.rest.request<
       MethodsApiReturnType["setMyDefaultAdministratorRights"]
     >("setMyDefaultAdministratorRights", {
-      ...(rights && { rights: toApiFormat(permissions.toObject()) }),
+      ...(rights && {
+        rights: toApiFormat({
+          ...new UserPermissions(flags).toObject(),
+          ...(isAnonymous !== undefined && { isAnonymous }),
+        }),
+      }),
       ...(typeof forChannels === "boolean" && { for_channels: forChannels }),
     });
   }
@@ -1855,7 +1897,7 @@ class BaseClient extends EventEmitter {
         "getBusinessAccountGifts",
         toSnakeCase(params),
       )
-      .then((res) => new OwnedGifts(this, res));
+      .then((res) => new OwnedGifts(this, res, params.businessConnectionId));
   }
 
   /** Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right. Returns True on success. */

@@ -1,7 +1,10 @@
 import { Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
 
-const agentOptions = { keepAlive: true, keepAliveMsecs: 10000 };
+const agentOptions = {
+  keepAlive: !("Deno" in globalThis),
+  keepAliveMsecs: 10000,
+};
 const httpAgent = new HttpAgent(agentOptions);
 const httpsAgent = new HttpsAgent(agentOptions);
 

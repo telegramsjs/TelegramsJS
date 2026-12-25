@@ -1,0 +1,31 @@
+name: npm audit
+
+on:
+  push:
+    branches: ["main", "v4"]
+  pull_request:
+    branches: ["main", "v4"]
+  schedule:
+    - cron: "44 13 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # package-lock.json isn't in the repository, and npm audit doesn't work without it
+      - name: Create the lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high

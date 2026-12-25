@@ -160,3 +160,9 @@ module.exports.Story = require("./story/Story").Story;
 module.exports.PaidMedia = require("./media/paid/PaidMedia").PaidMedia;
 module.exports.PaidMediaInfo =
   require("./media/paid/PaidMediaInfo").PaidMediaInfo;
+module.exports.RichMessage = require("./message/RichMessage").RichMessage;
+module.exports.BotSubscriptionUpdated =
+  require("./BotSubscriptionUpdated").BotSubscriptionUpdated;
+module.exports.MessageGenerationStopped =
+  require("./MessageGenerationStopped").MessageGenerationStopped;
+module.exports.UserRating = require("./misc/user/UserRating").UserRating;

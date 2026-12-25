@@ -3,19 +3,25 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { setTimeout, clearTimeout } from "node:timers";
 import { Collection } from "@telegram.ts/collection";
-import fetch, { AbortError, FetchError, type RequestInit } from "node-fetch";
+import fetch, {
+  AbortError,
+  FetchError,
+  type RequestInit,
+  type Response,
+} from "node-fetch/lib/index.js";
 import { MultipartStream } from "./MultipartStream";
 import type { ApiMethods } from "../client/interfaces/Methods";
 import { HTTPResponseError } from "../errors/HTTPResponseError";
+import { redactError } from "../util/Utils";
 import type { IRequestFailt, IRequestSuccess, PossiblyAsync } from "../types";
 
 interface IRateLimitData {
   /** The API method of this request */
   method: keyof ApiMethods;
+  /** The chat of this request, the flood control applies to all requests to this chat */
+  chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
-  retryAfter?: number;
-  /** The group has been migrated to a supergroup with the specified identifier */
-  migrateToChatId?: string;
+  retryAfter: number;
 }
 
 interface IRestEventHandlers {
@@ -29,7 +35,7 @@ interface IRestEventHandlers {
 
 /** Options that control how long a request runs and whether it is repeated. */
 interface IRequestControl {
-  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 30000, uploads of files are not limited by default. */
   timeout?: number;
   /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
   retries?: number;
@@ -44,7 +50,9 @@ type IRestOptions = {
 } & IRequestControl &
   Omit<RequestInit, "timeout" | "size" | "follow" | "signal" | "redirect">;
 
-const DEFAULT_API_ROOT = "https://api.telegram.org";
+const DefaultApiRoot = "https://api.telegram.org";
+
+const DefaultTimeout = 30_000;
 
 /**
  * Waits for the given time, rejects as soon as the signal is aborted.
@@ -136,7 +144,7 @@ class Rest extends EventEmitter {
    * The base URL of the Bot API server without a trailing slash.
    */
   get apiRoot(): string {
-    return (this.options?.apiRoot ?? DEFAULT_API_ROOT).replace(/\/+$/, "");
+    return (this.options?.apiRoot ?? DefaultApiRoot).replace(/\/+$/, "");
   }
 
   /**
@@ -145,7 +153,7 @@ class Rest extends EventEmitter {
    * @returns `true` if the file should be read from the disk.
    */
   isLocalFile(filePath: string): boolean {
-    return this.apiRoot !== DEFAULT_API_ROOT && path.isAbsolute(filePath);
+    return this.apiRoot !== DefaultApiRoot && path.isAbsolute(filePath);
   }
 
   /**
@@ -168,11 +176,7 @@ class Rest extends EventEmitter {
   ): Promise<RequestInit> {
     const requestOptions = this.options as RequestInit | undefined;
 
-    if (this.media.hasMedia(options)) {
-      return await this.media.buildFormDataConfig(options, requestOptions);
-    } else {
-      return this.media.buildJSONConfig(options, requestOptions);
-    }
+    return this.media.buildConfig(options, requestOptions);
   }
 
   /**
@@ -189,11 +193,7 @@ class Rest extends EventEmitter {
     options: Record<string, unknown> = {},
     control: IRequestControl = {},
   ): Promise<T> {
-    const {
-      timeout = 0,
-      retries = 0,
-      signal,
-    } = { ...this.options, ...control };
+    const { timeout, retries = 0, signal } = { ...this.options, ...control };
     const attempts = hasStream(options) ? 0 : retries;
 
     for (let attempt = 0; ; attempt++) {
@@ -214,33 +214,65 @@ class Rest extends EventEmitter {
   private async execute<T>(
     method: keyof ApiMethods,
     options: Record<string, unknown>,
-    timeout: number,
+    timeout?: number,
     signal?: AbortSignal,
   ): Promise<T> {
-    const currentTime = Date.now();
-    if (this.options?.enableRateLimit) {
-      const retryAfter = this.rateLimitState.get(method) || 0;
+    const chatId =
+      options["chat_id"] != null ? String(options["chat_id"]) : undefined;
+    const rateLimitKey = chatId !== undefined ? `chat:${chatId}` : method;
 
-      if (currentTime < retryAfter) {
-        const waitTime = retryAfter - currentTime;
+    if (this.options?.enableRateLimit) {
+      const waitTime =
+        (this.rateLimitState.get(rateLimitKey) ?? 0) - Date.now();
+
+      if (waitTime > 0) {
         await wait(waitTime, signal);
+      } else {
+        this.rateLimitState.delete(rateLimitKey);
       }
     }
 
     const apiUrl = `${this.apiRoot}/bot${this.#authToken}/${method}`;
     const config = await this.transferDataToServer(options);
 
+    timeout ??= config.body instanceof MultipartStream ? 0 : DefaultTimeout;
+
     if (timeout > 0) {
       const pollingTime =
         method === "getUpdates" ? Number(options["timeout"] ?? 0) * 1000 : 0;
       config.timeout = timeout + pollingTime;
     }
+
+    const controller = new AbortController();
+    const parentSignal = signal;
+    const abort = () => controller.abort();
+    let bodyError: Error | undefined;
+
+    if (config.body instanceof MultipartStream) {
+      config.body.once("error", (err) => {
+        bodyError = err;
+        abort();
+      });
+      if (parentSignal?.aborted) abort();
+      parentSignal?.addEventListener("abort", abort);
+      signal = controller.signal;
+    }
+
     if (signal) config.signal = signal as NonNullable<RequestInit["signal"]>;
 
     this.emit("apiRequest", method, config);
 
-    const request = await fetch(apiUrl, config);
-    const response: IRequestSuccess<T> | IRequestFailt = await request.json();
+    let request: Response;
+    let response: IRequestSuccess<T> | IRequestFailt;
+
+    try {
+      request = await fetch(apiUrl, config);
+      response = await request.json();
+    } catch (err) {
+      throw redactError(bodyError ?? err);
+    } finally {
+      parentSignal?.removeEventListener("abort", abort);
+    }
 
     this.emit("apiResponse", method, response);
 
@@ -248,18 +280,17 @@ class Rest extends EventEmitter {
       if ("parameters" in response) {
         if (response.parameters.retry_after) {
           if (this.options?.enableRateLimit) {
+            this.rateLimitState.sweep((until) => until <= Date.now());
             this.rateLimitState.set(
-              method,
-              currentTime + response.parameters.retry_after * 1000,
+              rateLimitKey,
+              Date.now() + response.parameters.retry_after * 1000,
             );
           }
 
           this.emit("rateLimit", {
             method,
+            ...(chatId !== undefined && { chatId }),
             retryAfter: response.parameters.retry_after,
-            ...(response.parameters.migrate_to_chat_id && {
-              migrateToChatId: String(response.parameters.migrate_to_chat_id),
-            }),
           });
         }
       }

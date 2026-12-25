@@ -38,7 +38,9 @@ class Base {
    * @returns {this} A clone of the current instance
    */
   _clone() {
-    return Object.assign(Object.create(this), this);
+    const clone = Object.assign(Object.create(this), this);
+    // The private field with the client is not inherited by the clone
+    return Object.defineProperty(clone, "client", { value: this.client });
   }
 
   /**

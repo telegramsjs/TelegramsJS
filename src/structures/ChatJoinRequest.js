@@ -39,7 +39,11 @@ class ChatJoinRequest extends Base {
 
     if ("invite_link" in data) {
       /** Chat invite link that was used by the user to send the join request */
-      this.inviteLink = new ChatInviteLink(client, data.invite_link);
+      this.inviteLink = new ChatInviteLink(
+        client,
+        data.invite_link,
+        this.chat.id,
+      );
     }
 
     /** Date the request was sent in Unix time */

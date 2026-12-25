@@ -23,6 +23,7 @@ const { Voice } = require("../media/Voice");
 const { Widget } = require("../media/Widget");
 const { PaidMediaInfo } = require("../media/paid/PaidMediaInfo");
 const { LivePhoto } = require("../media/LivePhoto");
+const { Invoice } = require("../invoice/Invoice");
 const { SuccessfulPayment } = require("../invoice/SuccessfulPayment");
 const { Location } = require("../misc/Location");
 const { Venue } = require("../misc/Venue");
@@ -111,14 +112,6 @@ class Message extends Base {
     }
 
     if ("is_topic_message" in data) {
-      if ("chat" in this && this.chat && "threadId" in this && this.threadId) {
-        /**
-         * If the message is sent to a forum topic
-         * @type {Forum | undefined}
-         */
-        this.forum = new Forum(this.client, this.threadId, this.chat.id);
-      }
-
       /**
        * True, if the message is sent to a topic in a forum supergroup or a private chat with the bot
        * @type {boolean | undefined}
@@ -155,6 +148,14 @@ class Message extends Base {
           inTopic: this.inTopic,
         }),
       });
+
+      if (this.inTopic && this.threadId) {
+        /**
+         * If the message is sent to a forum topic
+         * @type {Forum | undefined}
+         */
+        this.forum = new Forum(this.client, this.threadId, this.chat.id);
+      }
 
       if (!this.chat.isPrivate() && data.from) {
         /**
@@ -320,10 +321,42 @@ class Message extends Base {
 
     if ("story" in data) {
       /**
-       * For replies to a story, the original message
+       * Message is a forwarded story
        * @type {Story | undefined}
        */
       this.story = new Story(this.client, data.story);
+    }
+
+    if ("reply_to_story" in data) {
+      /**
+       * For replies to a story, the original story
+       * @type {Story | undefined}
+       */
+      this.originalStory = new Story(this.client, data.reply_to_story);
+    }
+
+    if ("media_group_id" in data) {
+      /**
+       * The unique identifier inside this chat of a media message group this message belongs to
+       * @type {string | undefined}
+       */
+      this.mediaGroupId = data.media_group_id;
+    }
+
+    if ("has_media_spoiler" in data) {
+      /**
+       * True, if the message media is covered by a spoiler animation
+       * @type {true | undefined}
+       */
+      this.mediaSpoiler = data.has_media_spoiler;
+    }
+
+    if ("reply_markup" in data) {
+      /**
+       * Inline keyboard attached to the message. login_url buttons are represented as ordinary url buttons.
+       * @type {import("@telegram.ts/types").InlineKeyboardMarkup | undefined}
+       */
+      this.replyMarkup = data.reply_markup;
     }
 
     if ("via_bot" in data) {
@@ -459,6 +492,14 @@ class Message extends Base {
        * @type {import("../misc/user/User").User | undefined}
        */
       this.leftChatMember = this.client.users._add(data.left_chat_member);
+    }
+
+    if ("pinned_message" in data) {
+      /**
+       * Service message: the specified message was pinned
+       * @type {Message | undefined}
+       */
+      this.pinnedMessage = new Message(this.client, data.pinned_message);
     }
 
     if ("new_chat_title" in data) {
@@ -605,10 +646,26 @@ class Message extends Base {
 
     if ("migrate_to_chat_id" in data) {
       /**
+       * The group has been migrated to a supergroup with the specified identifier
+       * @type {string | undefined}
+       */
+      this.migrateToChatId = String(data.migrate_to_chat_id);
+    }
+
+    if ("migrate_from_chat_id" in data) {
+      /**
        * The supergroup has been migrated from a group with the specified identifier
        * @type {string | undefined}
        */
-      this.migrateFromChatId = String(data.migrate_to_chat_id);
+      this.migrateFromChatId = String(data.migrate_from_chat_id);
+    }
+
+    if ("invoice" in data) {
+      /**
+       * Message is an invoice for a payment, information about the invoice.
+       * @type {Invoice | undefined}
+       */
+      this.invoice = new Invoice(this.client, data.invoice);
     }
 
     if ("successful_payment" in data) {
@@ -1450,7 +1507,7 @@ class Message extends Base {
 
     return new Promise((resolve, reject) => {
       collector.once(CollectorEvents.End, (collected, reason) => {
-        const [callbackQuery] = collected.values();
+        const callbackQuery = collected.first();
         if (callbackQuery) {
           resolve(callbackQuery);
         } else {
@@ -1483,6 +1540,7 @@ class Message extends Base {
           checklist_task_id: this.checklistTaskId,
         }),
       },
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1508,6 +1566,7 @@ class Message extends Base {
           checklist_task_id: this.checklistTaskId,
         }),
       },
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1537,14 +1596,16 @@ class Message extends Base {
    * Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you must call sendRichMessage with the complete message to persist it in the user's chat.
    * @param {import("../../client/interfaces/RichMessage").InputRichMessage} richMessage - The partial message to be streamed
    * @param {number} draftId - Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
+   * @param {Omit<MethodParameters["sendRichMessageDraft"], "richMessage" | "chatId" | "draftId">} [options={}] - out parameters
    * @returns {Promise<true>} - Returns True on success.
    */
-  sendRichDraft(richMessage, draftId) {
+  sendRichDraft(richMessage, draftId, options = {}) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
     return this.client.sendRichMessageDraft({
+      ...options,
       richMessage,
       draftId,
       chatId: this.chat.id,
@@ -1613,6 +1674,7 @@ class Message extends Base {
       text,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1632,6 +1694,7 @@ class Message extends Base {
       richMessage,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1651,6 +1714,7 @@ class Message extends Base {
       ...(caption && { caption }),
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1670,6 +1734,7 @@ class Message extends Base {
       media,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1707,6 +1772,7 @@ class Message extends Base {
       replyMarkup,
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -1752,8 +1818,9 @@ class Message extends Base {
 
   /**
    * @typedef {Object} PinMessage
-   * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
+   * @property {boolean} [disableNotification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [notification] - Deprecated, the same as `disableNotification`
+   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned; defaults to the connection of this message
    */
 
   /**
@@ -1761,34 +1828,25 @@ class Message extends Base {
    * @param {PinMessage} [options] - options for pinned message
    * @returns {Promise<true>} - Returns True on success.
    */
-  pin({ notification = false, businessConnectionId } = {}) {
+  pin({ businessConnectionId = this.businessId, ...options } = {}) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    return this.client.pinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      disableNotification: notification,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+    return this.chat.pinMessage(this.id, { ...options, businessConnectionId });
   }
 
   /**
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
-   * @param {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @param {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned; defaults to the connection of this message
    * @returns {Promise<true>} - Returns True on success.
    */
-  unpin(businessConnectionId) {
+  unpin(businessConnectionId = this.businessId) {
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    return this.client.unpinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+    return this.chat.unpinMessage({ messageId: this.id, businessConnectionId });
   }
 
   /**
@@ -1802,14 +1860,39 @@ class Message extends Base {
   - If the bot is an administrator of a group, it can delete any message there.
   - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
   - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   * A business message is deleted on behalf of the business account. It requires the can_delete_outgoing_messages business bot right for messages sent by the bot, or can_delete_all_messages for any message.
    * @returns {Promise<true>} - Returns True on success.
    */
-  delete() {
+  async delete() {
+    if (this.businessId) {
+      return this.client.deleteBusinessMessages(this.businessId, [this.id]);
+    }
+
     if (!this.chat) {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
     return this.client.deleteMessage(this.chat.id, this.id);
+  }
+
+  /**
+   * Marks a business message as read on behalf of the business account. Requires the can_read_messages business bot right. The chat must have been active in the last 24 hours.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async read() {
+    if (!this.businessId) {
+      throw new TelegramError(ErrorCodes.NotBusinessMessage);
+    }
+
+    if (!this.chat) {
+      throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
+    }
+
+    return this.client.readBusinessMessage({
+      businessConnectionId: this.businessId,
+      chatId: this.chat.id,
+      messageId: this.id,
+    });
   }
 
   /**
@@ -2069,6 +2152,7 @@ class Message extends Base {
       messageId: this.id,
       latitude,
       longitude,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }
@@ -2086,6 +2170,7 @@ class Message extends Base {
     return this.client.stopMessageLiveLocation({
       chatId: this.chat.id,
       messageId: this.id,
+      ...(this.businessId && { businessConnectionId: this.businessId }),
       ...options,
     });
   }

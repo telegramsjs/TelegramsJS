@@ -20,9 +20,9 @@ const DefaultPollingParameters = {
 } as const;
 
 const DefaultClientParameters = {
-  chatCacheMaxSize: -1,
-  userCacheMaxSize: -1,
-  updateCacheMaxSize: 1000,
+  chatCacheMaxSize: 10_000,
+  userCacheMaxSize: 10_000,
+  updateCacheMaxSize: 0,
   pollingTimeout: 300,
   restOptions: {
     agent: defaultAgent,
@@ -36,13 +36,13 @@ const Events = {
   Disconnect: "disconnect",
   RawUpdate: "rawUpdate",
   Message: "message",
-  GuestMessage: "message",
-  ChannelPost: "message",
-  BusinessMessage: "message",
+  GuestMessage: "guestMessage",
+  ChannelPost: "channelPost",
+  BusinessMessage: "businessMessage",
   BusinessConnection: "businessConnection",
   EditedMessage: "messageUpdate",
-  EditedChannelPost: "messageUpdate",
-  EditedBusinessMessage: "messageUpdate",
+  EditedChannelPost: "channelPostUpdate",
+  EditedBusinessMessage: "businessMessageUpdate",
   DeletedBusinessMessages: "deletedBusinessMessages",
   MessageReaction: "messageReaction",
   MessageReactionCount: "messageReactionCount",

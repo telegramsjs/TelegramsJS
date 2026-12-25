@@ -99,15 +99,26 @@ class Chat extends Base {
          */
         this.inTopic = data.inTopic;
       }
-
-      /**
-       * True, if the chat is the direct messages chat of a channel
-       * @type {boolean}
-       */
-      this.isDirectMessage = Boolean(data.is_direct_messages);
     }
 
+    /**
+     * True, if the chat is the direct messages chat of a channel
+     * @type {boolean}
+     */
+    this.isDirectMessage = Boolean(data.is_direct_messages);
+
     return data;
+  }
+
+  /**
+   * Creates a clone of the current instance
+   * @returns {this} A clone of the current instance
+   * @override
+   */
+  _clone() {
+    const { constructor: Structure } = /** @type {any} */ (this);
+    const data = { id: this.id, type: this.#chatType };
+    return Object.assign(new Structure(this.client, data), this);
   }
 
   /**
@@ -632,6 +643,14 @@ class Chat extends Base {
   }
 
   /**
+   * Use this method to get the current value of the bot's menu button in the private chat.
+   * @returns {Promise<import("../misc/MenuButton").MenuButton>} - Returns MenuButton on success.
+   */
+  fetchMenuButton() {
+    return this.client.getChatMenuButton(this.id);
+  }
+
+  /**
    * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
    * @param {string} name - Topic name, 1-128 characters
    * @param {Omit<MethodParameters["createForumTopic"], "name" | "chatId">} [options={}] - out parameters
@@ -739,6 +758,14 @@ class Chat extends Base {
   }
 
   /**
+   * Use this method to generate a new primary invite link for the chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
+   * @returns {Promise<string>} - Returns the new invite link as String on success.
+   */
+  exportInvite() {
+    return this.client.exportChatInviteLink(this.id);
+  }
+
+  /**
    * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink.
    * @param {Omit<MethodParameters["createChatInviteLink"], "chatId">} [options] - out parameters
    * @returns {Promise<import("./ChatInviteLink").ChatInviteLink>} - Returns the new invite link as ChatInviteLink object.
@@ -810,8 +837,9 @@ class Chat extends Base {
 
   /**
    * @typedef {Object} PinMessage
-   * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
+   * @property {boolean} [disableNotification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [notification] - Deprecated, the same as `disableNotification`
+   * @property {string | undefined} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
    */
 
   /**
@@ -820,11 +848,15 @@ class Chat extends Base {
    * @param {PinMessage} [options] - Options for pinned message
    * @returns {Promise<true>} - Returns True on success.
    */
-  pinMessage(messageId, { notification, businessConnectionId } = {}) {
+  pinMessage(
+    messageId,
+    { disableNotification, notification, businessConnectionId } = {},
+  ) {
+    disableNotification ??= notification;
     return this.client.pinChatMessage({
       chatId: this.id,
       messageId,
-      ...(notification && { disableNotification: notification }),
+      ...(disableNotification && { disableNotification }),
       ...(businessConnectionId && { businessConnectionId }),
     });
   }
@@ -832,7 +864,7 @@ class Chat extends Base {
   /**
    * @typedef {Object} UnpinMessage
    * @property {string | number} [messageId] - Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned
-   * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @property {string | undefined} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be unpinned
    */
 
   /**

@@ -55,6 +55,52 @@ class Sticker extends InputFile {
       this.emojiId = data.custom_emoji_id;
     }
   }
+
+  /**
+   * Moves the sticker to a specific position in its set. The set must be created by the bot.
+   * @param {number} position - New sticker position in the set, zero-based
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  setPosition(position) {
+    return this.client.setStickerPositionInSet(this.id, position);
+  }
+
+  /**
+   * Changes the list of emoji assigned to a regular or custom emoji sticker.
+   * @param {string[]} emojiList - A list of 1-20 emoji associated with the sticker
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async setEmojiList(emojiList) {
+    const result = await this.client.setStickerEmojiList(this.id, emojiList);
+    this.emoji = emojiList[0];
+    return result;
+  }
+
+  /**
+   * Changes search keywords assigned to a regular or custom emoji sticker. Without keywords they are removed.
+   * @param {string[]} [keywords] - A list of 0-20 search keywords for the sticker
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  setKeywords(keywords) {
+    return this.client.setStickerKeywords(this.id, keywords);
+  }
+
+  /**
+   * Changes the mask position of a mask sticker. Without a position it is removed.
+   * @param {import("@telegram.ts/types").MaskPosition} [maskPosition] - The position where the mask should be placed on faces
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  setMaskPosition(maskPosition) {
+    return this.client.setStickerMaskPosition(this.id, maskPosition);
+  }
+
+  /**
+   * Deletes the sticker from its set. The set must be created by the bot.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  delete() {
+    return this.client.deleteStickerFromSet(this.id);
+  }
 }
 
 module.exports = { Sticker };

@@ -7,7 +7,7 @@ type Constructable<Entity> = new (...args: any[]) => Entity;
 
 interface ICachedOptions<T> {
   /**
-   * Optional maximum cache size. If not set, the cache is unlimited.
+   * Optional maximum cache size, the entries that were not updated for the longest time are removed first. If not set, the cache is unlimited.
    */
   cacheSize?: number;
   /**
@@ -40,7 +40,12 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
   cache: Collection<string, T>;
   cacheSize: number;
   cacheFilter?: (holds: T) => boolean;
-  #cacheWarningEmitted: boolean = false;
+  /**
+   * The ids of the cached entries from the least to the most recently updated ones.
+   * The order of the cache itself must not change, otherwise a loop over it would never end.
+   */
+  #recentIds: Set<string> = new Set();
+  #oldestIds: Iterator<string> = this.#recentIds.values();
 
   /**
    * @param client - The client instance.
@@ -92,10 +97,13 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
     cache: boolean = true,
     { id, extras = [] }: { id?: string; extras?: unknown[] } = {},
   ): T {
-    const existing = this.cache.get(String(id ?? data.id));
+    const existingId = String(id ?? data.id);
+    const existing = this.cache.get(existingId);
+
     if (existing) {
       if (cache) {
         existing._patch(data);
+        this.#touch(existingId);
         return existing;
       }
       const clone = existing._clone();
@@ -105,26 +113,35 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
 
     const entry = new this.#holds(this.client, data, ...extras);
 
-    if (cache && this.cacheSize !== -1 && this.cache.size >= this.cacheSize) {
-      if (this.cacheSize > 0 && !this.#cacheWarningEmitted) {
-        this.#cacheWarningEmitted = true;
-        process.emitWarning(
-          `The cache limit of ${this.constructor.name} (${this.cacheSize}) is reached, new entries are not cached`,
-        );
-      }
-      return entry;
-    }
-
-    if (cache) {
-      if (this.cacheFilter) {
-        if (this.cacheFilter?.(entry)) {
-          this.cache.set(String(id ?? entry.valueOf()), entry);
-          return entry;
-        } else return entry;
-      }
-      this.cache.set(String(id ?? entry.valueOf()), entry);
+    if (cache && (!this.cacheFilter || this.cacheFilter(entry))) {
+      const entryId = String(id ?? entry.valueOf());
+      this.cache.set(entryId, entry);
+      this.#touch(entryId);
     }
     return entry;
+  }
+
+  /**
+   * Marks the entry as the most recently updated one and removes the oldest entries over the limit.
+   * The order is kept apart from the cache, so updating entries while iterating the cache does not move them.
+   * @param id - The ID of the entry.
+   */
+  #touch(id: string): void {
+    if (this.cacheSize === -1) return;
+
+    if (this.#recentIds.has(id)) {
+      this.#recentIds.delete(id);
+    }
+    this.#recentIds.add(id);
+
+    while (this.#recentIds.size > this.cacheSize) {
+      let oldest = this.#oldestIds.next();
+      if (oldest.done) {
+        this.#oldestIds = this.#recentIds.values();
+        oldest = this.#oldestIds.next();
+      }
+      this.remove(oldest.value);
+    }
   }
 
   /**
@@ -133,6 +150,7 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
    * @returns Whether the entry was successfully removed.
    */
   remove(id: string): boolean {
+    this.#recentIds.delete(id);
     return this.cache.delete(id);
   }
 
@@ -144,8 +162,8 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
   resolve(idOrInstance: any): T | null {
     if (!idOrInstance) return null;
     if (idOrInstance instanceof this.#holds) return idOrInstance;
-    if (typeof idOrInstance === "string") {
-      return this.cache.get(idOrInstance) || null;
+    if (typeof idOrInstance === "string" || typeof idOrInstance === "number") {
+      return this.cache.get(String(idOrInstance)) || null;
     }
     return null;
   }
@@ -158,7 +176,9 @@ class BaseManager<T extends Base, ApiObject extends { id: number }> {
   resolveId(idOrInstance: any): string | null {
     if (!idOrInstance) return null;
     if (idOrInstance instanceof this.#holds) return idOrInstance.valueOf();
-    if (typeof idOrInstance === "string") return idOrInstance;
+    if (typeof idOrInstance === "string" || typeof idOrInstance === "number") {
+      return String(idOrInstance);
+    }
     return null;
   }
 

@@ -18,6 +18,11 @@ class Audio extends InputFile {
       this.performer = data.performer;
     }
 
+    if ("title" in data) {
+      /** Title of the audio as defined by sender or by audio tags */
+      this.title = data.title;
+    }
+
     if ("file_name" in data) {
       /** Original filename as defined by sender */
       this.name = data.file_name;

@@ -1,9 +1,17 @@
 // @ts-check
+const { isDeepStrictEqual } = require("node:util");
 const { Base } = require("../Base");
 const { TelegramError } = require("../../errors/TelegramError");
 const { ErrorCodes } = require("../../errors/ErrorCodes");
 const { UserPermissions } = require("../../util/permission/UserPermissions");
-const { isDeepStrictEqual } = require("../../util/Utils");
+const {
+  ApiPermissionsFlags,
+  fromApiFormat,
+} = require("../../util/permission/ApiPermissions");
+
+const MemberFlags = Object.keys(ApiPermissionsFlags).filter(
+  (flag) => flag !== "isAnonymous" && flag !== "sendMediaMessages",
+);
 
 /**
  * @typedef {import("../../types").MethodParameters} MethodParameters
@@ -25,122 +33,10 @@ class ChatMember extends Base {
     this.status = data.status || null;
 
     /** @type {any} */
-    const permissions = {};
+    const permissions = fromApiFormat(data, MemberFlags);
 
     if ("can_be_edited" in data) {
-      permissions.beEdited = data.can_be_edited;
-    }
-
-    if ("can_manage_chat" in data) {
-      permissions.manageChat = data.can_manage_chat;
-    }
-
-    if ("can_delete_messages" in data) {
-      permissions.deleteMessages = data.can_delete_messages;
-    }
-
-    if ("can_manage_video_chats" in data) {
-      permissions.manageVideoChats = data.can_manage_video_chats;
-    }
-
-    if ("can_restrict_members" in data) {
-      permissions.restrictMembers = data.can_restrict_members;
-    }
-
-    if ("can_promote_members" in data) {
-      permissions.promoteMembers = data.can_promote_members;
-    }
-
-    if ("can_change_info" in data) {
-      permissions.changeInfo = data.can_change_info;
-    }
-
-    if ("can_invite_users" in data) {
-      permissions.inviteUsers = data.can_invite_users;
-    }
-
-    if ("can_post_stories" in data) {
-      permissions.postStories = data.can_post_stories;
-    }
-
-    if ("can_edit_stories" in data) {
-      permissions.editStories = data.can_edit_stories;
-    }
-
-    if ("can_delete_stories" in data) {
-      permissions.deleteStories = data.can_delete_stories;
-    }
-
-    if ("can_post_messages" in data) {
-      permissions.postMessages = data.can_post_messages;
-    }
-
-    if ("can_edit_messages" in data) {
-      permissions.editMessages = data.can_edit_messages;
-    }
-
-    if ("can_pin_messages" in data) {
-      permissions.pinMessages = data.can_pin_messages;
-    }
-
-    if ("can_manage_topics" in data) {
-      permissions.manageTopics = data.can_manage_topics;
-    }
-
-    if ("can_manage_tags" in data) {
-      permissions.manageTags = data.can_manage_tags;
-    }
-
-    if ("can_send_messages" in data) {
-      permissions.sendMessages = data.can_send_messages;
-    }
-
-    if ("can_send_audios" in data) {
-      permissions.sendAudios = data.can_send_audios;
-    }
-
-    if ("can_send_documents" in data) {
-      permissions.sendDocuments = data.can_send_documents;
-    }
-
-    if ("can_send_photos" in data) {
-      permissions.sendPhotos = data.can_send_photos;
-    }
-
-    if ("can_send_videos" in data) {
-      permissions.sendVideos = data.can_send_videos;
-    }
-
-    if ("can_send_video_notes" in data) {
-      permissions.sendVideoNotes = data.can_send_video_notes;
-    }
-
-    if ("can_send_voice_notes" in data) {
-      permissions.sendVoiceNotes = data.can_send_voice_notes;
-    }
-
-    if ("can_send_polls" in data) {
-      permissions.sendPolls = data.can_send_polls;
-    }
-
-    if ("can_send_other_messages" in data) {
-      permissions.sendOtherMessages = data.can_send_other_messages;
-    }
-
-    if ("can_react_to_messages" in data) {
-      permissions.reactToMessages = data.can_react_to_messages;
-    }
-
-    if ("can_add_web_page_previews" in data) {
-      permissions.addWebPagePreviews = data.can_add_web_page_previews;
-    }
-
-    if ("can_edit_tag" in data) {
-      permissions.editTag = data.can_edit_tag;
-    }
-
-    if ("can_manage_welcome_messages" in data) {
-      permissions.welcomeMessages = data.can_manage_welcome_messages;
+      permissions.beEdited = Boolean(data.can_be_edited);
     }
 
     /** Represents the rights of an administrator in a chat */
@@ -325,7 +221,7 @@ class ChatMember extends Base {
 
   /**
    * Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user.
-   * @param {import("../../util/permission/ChatPermissions").ChatPermissionFlags} persm - An object for new user permissions
+   * @param {import("../../util/permission/UserPermissions").UserPermissionFlags} persm - The administrator rights, pass `false` for all of them to demote the user
    * @param {boolean} [isAnonymous] - Pass True if the administrator's presence in the chat is hidden
    * @returns {Promise<true>} - Returns True on success.
    */
@@ -373,6 +269,50 @@ class ChatMember extends Base {
       chatId: this.chatId,
       userId: this.id,
       ...(tag && { tag }),
+    });
+  }
+
+  /**
+   * Fetches the list of boosts the member added to the chat. Requires administrator rights in the chat.
+   * @returns {Promise<import("../boost/UserChatBoosts").UserChatBoosts>} - Returns a UserChatBoosts object.
+   */
+  async fetchBoosts() {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.getUserChatBoosts(this.chatId, this.id);
+  }
+
+  /**
+   * Removes the member's reaction from a message. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * @param {string | number} messageId - Identifier of the target message
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async deleteReaction(messageId) {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.deleteMessageReaction({
+      chatId: this.chatId,
+      messageId,
+      userId: this.id,
+    });
+  }
+
+  /**
+   * Removes up to 10000 recent reactions of the member in the chat. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async deleteAllReactions() {
+    if (!this.id) {
+      throw new TelegramError(ErrorCodes.UserIdNotAvailable);
+    }
+
+    return this.client.deleteAllMessageReactions({
+      chatId: this.chatId,
+      userId: this.id,
     });
   }
 

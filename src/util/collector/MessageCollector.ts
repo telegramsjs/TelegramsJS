@@ -4,17 +4,13 @@ import { ErrorCodes } from "../../errors/ErrorCodes";
 import { TelegramClient } from "../../client/TelegramClient";
 import type { Chat } from "../../structures/chat/Chat";
 import type { Message } from "../../structures/message/Message";
+import { CollectorRouter } from "./CollectorRouter";
 import { Collector, type ICollectorOptions } from "./Collector";
 
 /**
  * Collector class for handling messages in a specific chat.
  */
 class MessageCollector extends Collector<string, Message> {
-  /**
-   * The number of received messages.
-   */
-  public received: number = 0;
-
   /**
    * Creates an instance of MessageCollector.
    * @param client - The TelegramClient instance.
@@ -24,7 +20,7 @@ class MessageCollector extends Collector<string, Message> {
   constructor(
     public readonly client: TelegramClient,
     public readonly chat: Chat,
-    public override readonly options: ICollectorOptions<string, Message> = {},
+    options: ICollectorOptions<string, Message> = {},
   ) {
     super(options);
 
@@ -32,12 +28,20 @@ class MessageCollector extends Collector<string, Message> {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    client.incrementMaxListeners();
-    client.on(Events.Message, this.handleCollect);
-    this.once(CollectorEvents.End, () => {
-      client.off(Events.Message, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    for (const event of [
+      Events.Message,
+      Events.GuestMessage,
+      Events.ChannelPost,
+      Events.BusinessMessage,
+    ]) {
+      const router = CollectorRouter.of<Message>(
+        client,
+        event,
+        (message) => message.chat?.id,
+      );
+      router.add(chat.id, this);
+      this.once(CollectorEvents.End, () => router.delete(chat.id, this));
+    }
   }
 
   /**
@@ -47,7 +51,6 @@ class MessageCollector extends Collector<string, Message> {
    */
   collect(message: Message): string | null {
     if (message.chat?.id !== this.chat.id) return null;
-    this.received++;
     return message.id;
   }
 
@@ -58,24 +61,6 @@ class MessageCollector extends Collector<string, Message> {
    */
   dispose(message: Message): string | null {
     return message.chat?.id === this.chat.id ? message.id : null;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 

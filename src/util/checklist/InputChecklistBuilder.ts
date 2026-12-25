@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "../Utils";
+import { isDeepStrictEqual } from "node:util";
 import type { ParseMode } from "@telegram.ts/types";
 import type { MessageEntity } from "../../client/interfaces/Message";
 import type {

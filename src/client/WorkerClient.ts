@@ -88,40 +88,48 @@ class WorkerClient {
       Object.assign({}, data, { client: this.client }),
     );
 
-    if (
-      "message" in data ||
-      "channel_post" in data ||
-      "business_message" in data ||
-      "guest_message" in data
-    ) {
-      if ("new_chat_members" in (data.message || {})) {
-        return this.onChatMemberAdd(data.message!);
+    if ("message" in data && data.message) {
+      if ("new_chat_members" in data.message) {
+        return this.onChatMemberAdd(data.message);
       }
-      if ("left_chat_member" in (data.message || {})) {
-        return this.onChatMemberRemove(data.message!);
+      if ("left_chat_member" in data.message) {
+        return this.onChatMemberRemove(data.message);
       }
-      return this.onMessage(
-        (data.message ||
-          data.channel_post ||
-          data.business_message ||
-          data.guest_message)!,
-      );
+      return this.onMessage(data.message);
+    }
+
+    if ("guest_message" in data && data.guest_message) {
+      return this.onMessage(data.guest_message, Events.GuestMessage);
+    }
+
+    if ("channel_post" in data && data.channel_post) {
+      return this.onMessage(data.channel_post, Events.ChannelPost);
+    }
+
+    if ("business_message" in data && data.business_message) {
+      return this.onMessage(data.business_message, Events.BusinessMessage);
     }
 
     if ("business_connection" in data && data.business_connection) {
       return this.onBusinessConnection(data.business_connection);
     }
 
-    if (
-      "edited_message" in data ||
-      "edited_channel_post" in data ||
-      "edited_business_message" in data
-    ) {
-      const edited =
-        data.edited_message ||
-        data.edited_channel_post ||
-        data.edited_business_message;
-      if (edited) return this.onMessageEdit(edited);
+    if ("edited_message" in data && data.edited_message) {
+      return this.onMessageEdit(data.edited_message);
+    }
+
+    if ("edited_channel_post" in data && data.edited_channel_post) {
+      return this.onMessageEdit(
+        data.edited_channel_post,
+        Events.EditedChannelPost,
+      );
+    }
+
+    if ("edited_business_message" in data && data.edited_business_message) {
+      return this.onMessageEdit(
+        data.edited_business_message,
+        Events.EditedBusinessMessage,
+      );
     }
 
     if ("deleted_business_messages" in data && data.deleted_business_messages) {
@@ -213,8 +221,9 @@ class WorkerClient {
   }
 
   /**
-   * Handles new messages, channel posts, or business messages.
+   * Handles new messages, channel posts, business or guest messages.
    * @param data - The message data.
+   * @param event - The event to emit.
    */
   onMessage(
     data: NonNullable<
@@ -223,9 +232,14 @@ class WorkerClient {
       | Update["business_message"]
       | Update["guest_message"]
     >,
+    event:
+      | typeof Events.Message
+      | typeof Events.GuestMessage
+      | typeof Events.ChannelPost
+      | typeof Events.BusinessMessage = Events.Message,
   ): Message {
     const message = new Message(this.client, data);
-    this.client.emit(Events.Message, message);
+    this.client.emit(event, message);
     return message;
   }
 
@@ -244,6 +258,7 @@ class WorkerClient {
   /**
    * Handles edited messages, channel posts, or business messages.
    * @param data - The edited message data.
+   * @param event - The event to emit.
    */
   onMessageEdit(
     data: NonNullable<
@@ -251,9 +266,13 @@ class WorkerClient {
       | Update["edited_channel_post"]
       | Update["edited_business_message"]
     >,
+    event:
+      | typeof Events.EditedMessage
+      | typeof Events.EditedChannelPost
+      | typeof Events.EditedBusinessMessage = Events.EditedMessage,
   ): Message {
     const message = new Message(this.client, data);
-    this.client.emit(Events.EditedMessage, message);
+    this.client.emit(event, message);
     return message;
   }
 

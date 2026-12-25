@@ -78,8 +78,8 @@ class Giveaway extends Base {
   equals(other) {
     if (!other || !(other instanceof Giveaway)) return false;
 
-    const thisChats = Array.from(this.chats).map(([_, chat]) => chat);
-    const otherChats = Array.from(other.chats).map(([_, chat]) => chat);
+    const thisChats = this.chats.toArray();
+    const otherChats = other.chats.toArray();
 
     return Boolean(
       this.selectedUnixTime === other.selectedUnixTime &&
@@ -90,7 +90,7 @@ class Giveaway extends Base {
       this.starCount === other.starCount &&
       this.subscriptionMonthCount === other.subscriptionMonthCount &&
       this.countryCodes?.length === other.countryCodes?.length &&
-      this.countryCodes?.every?.(
+      (this.countryCodes ?? []).every(
         (code, index) => code === other.countryCodes?.[index],
       ) &&
       thisChats.length === otherChats.length &&

@@ -1,4 +1,3 @@
-import { deepStrictEqual } from "node:assert";
 import { Collection } from "@telegram.ts/collection";
 
 const isObject = (obj: any): obj is Record<string, any> =>
@@ -19,15 +18,9 @@ function flatten(
   if (!isObject(obj)) return obj;
 
   const mergedProps: Record<string, boolean | string> = Object.assign(
-    {},
+    Object.create(null),
     ...props,
   );
-
-  const defaultProps: Record<string, boolean> = Object.keys(obj)
-    .filter((key) => !key.startsWith("_"))
-    .reduce((acc, key) => ({ ...acc, [key]: true }), {});
-
-  const finalProps = { ...defaultProps, ...mergedProps };
 
   const out: Record<string, any> = {};
 
@@ -39,23 +32,23 @@ function flatten(
     ) {
       return value;
     } else if (value instanceof Collection) {
-      return [...value.values()];
+      return value.toArray();
     } else if (Array.isArray(value)) {
       return value.map(format);
     } else if (isObject(value)) {
       if (typeof value.toJSON === "function") {
-        return value.toJSON(propsRecursive, finalProps);
+        return value.toJSON(propsRecursive, mergedProps);
       } else if (Symbol.iterator in Object(value)) {
         return [...(value as Iterable<any>)];
       }
-      return flatten(value, propsRecursive, finalProps);
+      return flatten(value, propsRecursive, mergedProps);
     } else {
       return null;
     }
   }
 
   for (const [key, value] of Object.entries(obj)) {
-    const propValue = finalProps[key];
+    const propValue = mergedProps[key];
     if (propValue === false) continue;
     if (propValue === true || propValue === undefined) {
       out[key] = format(value);
@@ -68,21 +61,25 @@ function flatten(
 }
 
 /**
- * Compares two values for deep strict equality.
- *
- * Returns `true` if the values are deeply equal, otherwise `false`.
- *
- * @param current - The first value to compare.
- * @param expect - The second value to compare against.
- * @returns `true` if values are deeply equal, otherwise `false`.
+ * Replaces bot tokens in API and file URLs with `bot***`.
+ * @param text - The text that may contain a URL with the token.
+ * @returns The text without the token.
  */
-function isDeepStrictEqual(current: unknown, expect: unknown): boolean {
-  try {
-    deepStrictEqual(current, expect);
-    return true;
-  } catch {
-    return false;
-  }
+function redactToken(text: string): string {
+  return text.replace(/bot\d+:[\w-]+/g, "bot***");
 }
 
-export { flatten, isDeepStrictEqual };
+/**
+ * Removes the bot token from the message and the stack of an error in place.
+ * @param err - The error to clean.
+ * @returns The same error.
+ */
+function redactError<T>(err: T): T {
+  if (err instanceof Error) {
+    err.message = redactToken(err.message);
+    if (err.stack) err.stack = redactToken(err.stack);
+  }
+  return err;
+}
+
+export { flatten, redactToken, redactError };

@@ -9,15 +9,18 @@ class StarTransactions {
    */
   constructor(client, data) {
     /**
-     * The list of transactions
+     * The list of transactions by their id. A refund has the id of the original transaction, so if both are in the list, the key of the refund is `${id}:refund`
      * @type {Collection<string, StarTransaction>}
      */
-    this.transactions = new Collection(
-      data.transactions.map((transaction) => [
-        transaction.id,
+    this.transactions = new Collection();
+
+    for (const transaction of data.transactions) {
+      const { id } = transaction;
+      this.transactions.set(
+        this.transactions.has(id) ? `${id}:refund` : id,
         new StarTransaction(client, transaction),
-      ]),
-    );
+      );
+    }
   }
 
   /**
@@ -25,9 +28,7 @@ class StarTransactions {
    * @returns {IterableIterator<StarTransaction>}
    */
   *[Symbol.iterator]() {
-    for (const [_, transaction] of this.transactions) {
-      yield transaction;
-    }
+    yield* this.transactions.values();
   }
 }
 

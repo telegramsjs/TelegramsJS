@@ -1,6 +1,7 @@
 // @ts-check
 const { Base } = require("../../Base");
 const { Photo } = require("../Photo");
+const { LivePhoto } = require("../LivePhoto");
 const { Video } = require("../video/Video");
 
 class PaidMedia extends Base {
@@ -59,14 +60,22 @@ class PaidMedia extends Base {
       this.video = new Video(this.client, data.video);
     }
 
+    if ("live_photo" in data) {
+      /**
+       * The live photo
+       * @type {LivePhoto | undefined}
+       */
+      this.livePhoto = new LivePhoto(this.client, data.live_photo);
+    }
+
     return data;
   }
 
   /**
-   * @returns {this is this & { video?: undefined; photo?: undefined }}
+   * @returns {this is this & { video?: undefined; photo?: undefined; livePhoto?: undefined }}
    */
   isPreview() {
-    return !this.isPhoto() && !this.isVideo();
+    return !this.isPhoto() && !this.isVideo() && !this.isLivePhoto();
   }
 
   /**
@@ -81,6 +90,13 @@ class PaidMedia extends Base {
    */
   isVideo() {
     return Boolean("video" in this && this.video);
+  }
+
+  /**
+   * @returns {this is this & { livePhoto: LivePhoto }}
+   */
+  isLivePhoto() {
+    return Boolean("livePhoto" in this && this.livePhoto);
   }
 }
 

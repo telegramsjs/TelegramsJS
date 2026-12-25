@@ -508,7 +508,8 @@ class MessageOrigin extends Base {
 
   /**
    * @typedef {Object} PinMessage
-   * @property {boolean} [notification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [disableNotification] - Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats
+   * @property {boolean} [notification] - Deprecated, the same as `disableNotification`
    * @property {string} [businessConnectionId] - Unique identifier of the business connection on behalf of which the message will be pinned
    */
 
@@ -517,7 +518,7 @@ class MessageOrigin extends Base {
    * @param {PinMessage} [options] - Options for pinned message.
    * @returns {Promise<true>} - Returns True on success.
    */
-  pin({ notification = false, businessConnectionId } = {}) {
+  pin(options = {}) {
     if (!this.id) {
       throw new TelegramError(ErrorCodes.MessageIdNotAvailable);
     }
@@ -526,12 +527,7 @@ class MessageOrigin extends Base {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    return this.client.pinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      disableNotification: notification,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+    return this.chat.pinMessage(this.id, options);
   }
 
   /**
@@ -548,11 +544,7 @@ class MessageOrigin extends Base {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    return this.client.unpinChatMessage({
-      chatId: this.chat.id,
-      messageId: this.id,
-      ...(businessConnectionId && { businessConnectionId }),
-    });
+    return this.chat.unpinMessage({ messageId: this.id, businessConnectionId });
   }
 
   /**

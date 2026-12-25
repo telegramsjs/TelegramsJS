@@ -35,6 +35,12 @@ import type {
 import type { StoryArea } from "./Story";
 import type { ParseMode, Update } from "@telegram.ts/types";
 
+/**
+ * A file to send.
+ * - `string`: a file_id of a file on the Telegram servers or an HTTP URL. A string is never read from the disk.
+ * - `Buffer`, `ReadStream`, `Blob`, `ArrayBuffer` and typed arrays: the contents of a new file.
+ * - `{ source: { media, filename? } }`: the same with a file name; a string in `media` is a path to a local file.
+ */
 export type MediaDataParam =
   | Buffer
   | ReadStream
@@ -1419,8 +1425,8 @@ export type ApiMethods = {
     userId: string | number;
     /** Pass True if the administrator's presence in the chat is hidden */
     isAnonymous?: boolean;
-    /** An object for new user permissions */
-    permissions: import("../../util/permission/ChatPermissions").ChatPermissionFlags;
+    /** The administrator rights, pass `false` for all of them to demote the user */
+    permissions: import("../../util/permission/UserPermissions").UserPermissionFlags;
   }): true;
 
   /** Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success. */
@@ -2063,7 +2069,9 @@ export type ApiMethods = {
   /** Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns True on success. */
   setMyDefaultAdministratorRights(args: {
     /** An object describing new default administrator rights. If not specified, the default administrator rights will be cleared. */
-    rights?: import("../../util/permission/ChatPermissions").ChatPermissionFlags;
+    rights?: import("../../util/permission/UserPermissions").UserPermissionFlags & {
+      isAnonymous?: boolean;
+    };
     /** Pass True to change the default administrator rights of the bot in channels. Otherwise, the default administrator rights of the bot for groups and supergroups will be changed. */
     forChannels?: boolean;
   }): true;
@@ -2177,7 +2185,7 @@ export type ApiMethods = {
     /** Pass True to keep the original gift text, sender and receiver in the upgraded gift */
     keepOriginalDetails?: boolean;
     /** The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If gift.prepaid_upgrade_star_count > 0, then pass 0, otherwise, the can_transfer_stars business bot right is required and gift.upgrade_star_count must be passed. */
-    sttrCount?: number;
+    starCount?: number;
   }): true;
 
   /** Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right. Requires can_transfer_stars business bot right if the transfer is paid. Returns True on success. */

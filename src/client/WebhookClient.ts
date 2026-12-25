@@ -4,13 +4,43 @@ import type { TlsOptions } from "node:tls";
 import { Events } from "../util/Constants";
 import type { Update } from "@telegram.ts/types";
 import type { TelegramClient } from "./TelegramClient";
-import { TelegramError } from "../errors/TelegramError";
-import { ErrorCodes } from "../errors/ErrorCodes";
 import http, {
   type IncomingMessage,
   type ServerResponse,
   type RequestListener,
 } from "node:http";
+
+/**
+ * Returns the path of a request URL without the query string.
+ */
+function toPathname(url: string = "/"): string {
+  return url.split("?")[0] || "/";
+}
+
+/**
+ * The maximum size of a webhook request body in bytes.
+ */
+const MaxBobySize = 1024 * 1024;
+
+/**
+ * Reads the body of a webhook request.
+ * @param request - The incoming request.
+ * @returns The body, or `null` if it is larger than `MaxBobySize`.
+ */
+async function readBody(request: IncomingMessage): Promise<string | null> {
+  if (Number(request.headers["content-length"]) > MaxBobySize) return null;
+
+  let size = 0;
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > MaxBobySize) return null;
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 /**
  * Represents a client for handling Telegram updates using webhooks.
@@ -41,7 +71,7 @@ class WebhookClient {
     request: IncomingMessage & { body?: Update },
     options: { path: string; token: string; secretToken?: string },
   ): boolean => {
-    if (request.url !== options.path) {
+    if (toPathname(request.url) !== toPathname(options.path)) {
       return false;
     }
 
@@ -65,6 +95,7 @@ class WebhookClient {
 
   /**
    * Starts the webhook server to receive updates from Telegram.
+   * Resolves when the client is ready, rejects if the server can't listen or the bot can't be fetched.
    * @param path - The path for the webhook endpoint.
    * @param secretToken - The secret token for verifying webhook requests.
    * @param options - The options for the webhook server.
@@ -79,47 +110,47 @@ class WebhookClient {
       requestCallback?: RequestListener;
     } = {},
   ): Promise<void> {
+    const { tlsOptions, port, host, requestCallback } = options;
+    const webhookCallback = await this.createWebhookCallback(requestCallback, {
+      path,
+      secretToken,
+    });
+
+    const server =
+      tlsOptions != null
+        ? https.createServer(tlsOptions, webhookCallback)
+        : http.createServer(webhookCallback);
+
+    this.webhookServer = server;
+    this.isClosed = false;
+
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(port, host, () => {
+        server.off("error", reject);
+        resolve();
+      });
+    });
+
+    server.on("error", (err) => {
+      if (this.client.listenerCount(Events.Error) > 0) {
+        this.client.emit(Events.Error, err, this.offset);
+      } else {
+        process.emitWarning(err);
+      }
+    });
+
     try {
-      const { tlsOptions, port, host, requestCallback } = options;
-      const webhookCallback = await this.createWebhookCallback(
-        requestCallback,
-        {
-          path,
-          secretToken,
-        },
-      );
-      const serverOptions = tlsOptions != null ? tlsOptions : {};
-      this.webhookServer =
-        tlsOptions != null
-          ? https.createServer(serverOptions, webhookCallback)
-          : http.createServer(webhookCallback);
-
-      if (!this.webhookServer) {
-        throw new TelegramError(ErrorCodes.WebhookServerCreationFailed);
-      }
-
-      this.webhookServer.listen(port, host, async () => {
-        await this.client.getMe().then((me) => {
-          this.client.user = me;
-          this.client.readyTimestamp = Date.now();
-          this.client.emit(Events.Ready, this.client);
-        });
-      });
-
-      this.webhookServer.on("error", (err) => {
-        if (this.client.eventNames().indexOf(Events.Error) === -1) {
-          this.client.emit(Events.Disconnect);
-          throw err;
-        }
-        this.client.emit(Events.Error, [this.offset, err]);
-      });
+      this.client.user = await this.client.getMe();
     } catch (err) {
-      this.client.emit(Events.Disconnect);
-      if (this.client.eventNames().indexOf(Events.Error) === -1) {
-        throw err;
-      }
-      this.client.emit(Events.Error, [this.offset, err]);
+      await this.close();
+      throw err;
     }
+
+    if (this.isClosed) return;
+
+    this.client.readyTimestamp = Date.now();
+    this.client.emit(Events.Ready, this.client);
   }
 
   /**
@@ -140,10 +171,28 @@ class WebhookClient {
         response: ServerResponse,
       ) => void)
   > {
+    if (!secretToken) {
+      process.emitWarning(
+        "The webhook callback has no secretToken, so it accepts requests from anyone who knows the path. Pass the same secretToken to setWebhook and createWebhookCallback",
+      );
+    }
+
     const callback: RequestListener = async (
       request: IncomingMessage & { body?: Update },
       response: ServerResponse,
     ) => {
+      if (requestCallback && toPathname(request.url) !== toPathname(path)) {
+        try {
+          await requestCallback(request, response);
+        } catch (err) {
+          if (!response.headersSent) response.writeHead(500);
+          response.end();
+          if (this.client.listenerCount(Events.Error) === 0) throw err;
+          this.client.emit(Events.Error, err, this.offset);
+        }
+        return;
+      }
+
       if (
         !this.webhookFilter(request, {
           path: path || "/",
@@ -156,6 +205,18 @@ class WebhookClient {
         return;
       }
 
+      if (request.method !== "POST") {
+        response.writeHead(405, { allow: "POST" }).end();
+        return;
+      }
+
+      const contentType = request.headers["content-type"]?.split(";")[0];
+
+      if (contentType?.trim().toLowerCase() !== "application/json") {
+        response.writeHead(415).end();
+        return;
+      }
+
       let update: Update;
 
       try {
@@ -165,12 +226,16 @@ class WebhookClient {
           if (typeof body === "string") body = JSON.parse(body);
           update = body;
         } else {
-          let body = "";
-          for await (const chunk of request) body += String(chunk);
+          const body = await readBody(request);
+          if (body === null) {
+            response.writeHead(413, { connection: "close" });
+            response.end();
+            return;
+          }
           update = JSON.parse(body);
         }
       } catch (err) {
-        response.writeHead(415).end();
+        response.writeHead(400).end();
         return;
       }
 
@@ -186,19 +251,14 @@ class WebhookClient {
           response.end();
           throw err;
         }
-        this.client.emit(Events.Error, [this.offset, err]);
+        this.client.emit(Events.Error, err, this.offset);
       }
 
       response.statusCode = 200;
       response.end("OK");
     };
 
-    return requestCallback
-      ? (
-          request: IncomingMessage & { body?: Update },
-          response: ServerResponse,
-        ) => callback(request, response)
-      : callback;
+    return callback;
   }
 
   /**
@@ -215,7 +275,6 @@ class WebhookClient {
         this.isClosed = true;
         resolve(true);
       });
-      // Idle keep-alive connections would otherwise delay the close callback
       this.webhookServer!.closeIdleConnections?.();
     });
   }

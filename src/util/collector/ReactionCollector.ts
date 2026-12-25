@@ -6,6 +6,7 @@ import type { TelegramClient } from "../../client/TelegramClient";
 import type { MessageReactionUpdated } from "../../structures/MessageReactionUpdated";
 import type { Chat } from "../../structures/chat/Chat";
 import type { PossiblyAsync } from "../../types";
+import { CollectorRouter } from "./CollectorRouter";
 import {
   Collector,
   type ICollectorEvent,
@@ -39,11 +40,6 @@ interface IReactionEventCollector extends ICollectorEvent<
  */
 class ReactionCollector extends Collector<string, MessageReactionUpdated> {
   /**
-   * The number of received reactions.
-   */
-  public received: number = 0;
-
-  /**
    * Collection of users and their reactions.
    */
   public users: Collection<string, MessageReactionUpdated[]> = new Collection();
@@ -57,10 +53,7 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
   constructor(
     public readonly client: TelegramClient,
     public readonly chat: Chat,
-    public override readonly options: ICollectorOptions<
-      string,
-      MessageReactionUpdated
-    > = {},
+    options: ICollectorOptions<string, MessageReactionUpdated> = {},
   ) {
     super(options);
 
@@ -68,12 +61,13 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
       throw new TelegramError(ErrorCodes.ChatIdNotAvailable);
     }
 
-    client.incrementMaxListeners();
-    client.on(Events.MessageReaction, this.handleCollect);
-    this.once(ReactionCollectorEvents.End, () => {
-      client.off(Events.MessageReaction, this.handleCollect);
-      client.decrementMaxListeners();
-    });
+    const router = CollectorRouter.of<MessageReactionUpdated>(
+      client,
+      Events.MessageReaction,
+      (reaction) => reaction.chat?.id,
+    );
+    router.add(chat.id, this);
+    this.once(ReactionCollectorEvents.End, () => router.delete(chat.id, this));
   }
 
   /**
@@ -128,7 +122,6 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
       return null;
     }
 
-    this.received++;
     this.handleUsers(reaction);
 
     return addedEmoji[0] || removedEmoji[0] || null;
@@ -181,24 +174,6 @@ class ReactionCollector extends Collector<string, MessageReactionUpdated> {
     );
     this.users.set(reaction.user.id, [...getUser, reaction]);
     return;
-  }
-
-  /**
-   * Gets the reason for ending the collector.
-   * @returns The reason for ending the collector or null.
-   */
-  override get endReason(): string | null {
-    const { max, maxProcessed } = this.options;
-
-    if (max && this.collected.size >= max) {
-      return "limit";
-    }
-
-    if (maxProcessed && this.received === maxProcessed) {
-      return "processedLimit";
-    }
-
-    return super.endReason;
   }
 }
 

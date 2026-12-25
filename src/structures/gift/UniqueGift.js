@@ -1,7 +1,7 @@
 // @ts-check
+const { isDeepStrictEqual } = require("node:util");
 const { Base } = require("../Base");
 const { Sticker } = require("../media/Sticker");
-const { isDeepStrictEqual } = require("../../util/Utils");
 
 class UniqueGift extends Base {
   /**
@@ -49,6 +49,8 @@ class UniqueGift extends Base {
       sticker: new Sticker(client, data.model.sticker),
       /** The number of unique gifts that receive this model for every 1000 gift upgrades. Always 0 for crafted gifts */
       rarityPerMille: data.model.rarity_per_mille,
+      /** Rarity of the model if it is a crafted model. Currently, can be “uncommon”, “rare”, “epic”, or “legendary” */
+      ...(data.model.rarity && { rarity: data.model.rarity }),
     };
 
     /** Symbol of the gift */

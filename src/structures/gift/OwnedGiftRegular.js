@@ -2,14 +2,26 @@
 const { Base } = require("../Base");
 const { Gift } = require("./Gift");
 const { MessageEntities } = require("../message/MessageEntities");
+const { TelegramError } = require("../../errors/TelegramError");
+const { ErrorCodes } = require("../../errors/ErrorCodes");
+
+/**
+ * @typedef {import("../../types").MethodParameters} MethodParameters
+ */
 
 class OwnedGiftRegular extends Base {
   /**
    * @param {import("../../client/TelegramClient").TelegramClient | import("../../client/BaseClient").BaseClient} client - The client that instantiated this
    * @param {import("@telegram.ts/types").OwnedGiftRegular} data - Data about the regular gift owned by a user or a chat.
+   * @param {string} [businessConnectionId] - Identifier of the business connection the gift was fetched with
    */
-  constructor(client, data) {
+  constructor(client, data, businessConnectionId) {
     super(client);
+
+    if (businessConnectionId) {
+      /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+      this.businessConnectionId = businessConnectionId;
+    }
 
     /** Type of the gift, always “regular” */
     this.type = data.type;
@@ -97,6 +109,52 @@ class OwnedGiftRegular extends Base {
    */
   get senderAt() {
     return new Date(this.senderUnixTime);
+  }
+
+  /**
+   * Converts the gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async convertToStars() {
+    const { businessConnectionId, ownedGiftId } = this.#manageIds();
+
+    return this.client.convertGiftToStars(businessConnectionId, ownedGiftId);
+  }
+
+  /**
+   * Upgrades the gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the upgrade is paid.
+   * @param {Omit<MethodParameters["upgradeGift"], "businessConnectionId" | "ownedGiftId">} [options={}] - out parameters.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async upgrade(options = {}) {
+    return this.client.upgradeGift({ ...options, ...this.#manageIds() });
+  }
+
+  /**
+   * Deletes the gift without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. Only gifts that aren't limited and weren't refunded can be deleted.
+   * @returns {Promise<true>} - Returns True on success.
+   */
+  async delete() {
+    const { businessConnectionId, ownedGiftId } = this.#manageIds();
+
+    return this.client.deleteBusinessAccountGift(
+      businessConnectionId,
+      ownedGiftId,
+    );
+  }
+
+  /**
+   * @returns {{ businessConnectionId: string, ownedGiftId: string }}
+   */
+  #manageIds() {
+    if (!this.businessConnectionId || !this.ownedGiftId) {
+      throw new TelegramError(ErrorCodes.GiftNotManageable);
+    }
+
+    return {
+      businessConnectionId: this.businessConnectionId,
+      ownedGiftId: this.ownedGiftId,
+    };
   }
 }
 

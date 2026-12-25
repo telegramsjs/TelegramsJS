@@ -353,9 +353,18 @@ class KeyboardBuilder {
    * @param force - Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'.
    * @returns The current instance for chaining.
    */
-  forceReplay(force = false): this {
+  forceReply(force = true): this {
     this.force_reply = force;
     return this;
+  }
+
+  /**
+   * @deprecated Use {@link KeyboardBuilder.forceReply} instead. Unlike `forceReply()`, calling it without an argument turns force reply off.
+   * @param force - Pass True if the reply interface must be shown to the user.
+   * @returns The current instance for chaining.
+   */
+  forceReplay(force = false): this {
+    return this.forceReply(force);
   }
 
   /**

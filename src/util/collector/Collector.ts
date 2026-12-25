@@ -5,6 +5,7 @@ import { ErrorCodes } from "../../errors/ErrorCodes";
 import { Collection } from "@telegram.ts/collection";
 import { setTimeout, clearTimeout } from "node:timers";
 import type { Awaitable, PossiblyAsync } from "../../types";
+import type { TelegramClient } from "../../client/TelegramClient";
 
 /**
  * Interface representing the options for the collector.
@@ -90,21 +91,39 @@ abstract class Collector<K, V> extends EventEmitter {
    */
   lastCollectedTimestamp: Date | null = null;
 
+  /**
+   * The number of received items that passed `collect`, whether the filter accepted them or not.
+   */
+  received: number = 0;
+
+  /**
+   * The number of items whose filter is still running.
+   */
+  #pending: number = 0;
+
   private _timeout: NodeJS.Timeout | null = null;
   private _idleTimeout: NodeJS.Timeout | null = null;
   private _endReason: string | null = null;
 
   /**
+   * The options of the collector, a copy of the passed options with the defaults.
+   */
+  readonly options: ICollectorOptions<K, V>;
+
+  /**
    * Creates an instance of Collector.
    * @param options - The options for the collector.
    */
-  constructor(public readonly options: ICollectorOptions<K, V>) {
-    super();
+  constructor(options: ICollectorOptions<K, V> = {}) {
+    super({ captureRejections: true });
     this.handleCollect = this.handleCollect.bind(this);
     this.handleDispose = this.handleDispose.bind(this);
 
-    options.max = options.max || 10;
-    options.time = options.time || 60000;
+    this.options = options = {
+      ...options,
+      max: options.max || 10,
+      time: options.time || 60000,
+    };
 
     if (typeof options.filter !== "function" && options.filter !== undefined) {
       throw new TelegramError(ErrorCodes.InvalidFilterFunction);
@@ -121,6 +140,20 @@ abstract class Collector<K, V> extends EventEmitter {
         options.idle,
       ).unref();
     }
+  }
+
+  /**
+   * Passes an error of an async event listener to the `error` event of the client.
+   * @param err - The error thrown by the listener.
+   * @param event - The name of the event.
+   */
+  override [EventEmitter.captureRejectionSymbol](
+    err: unknown,
+    event: string | symbol,
+  ): void {
+    const { client } = this as { client?: TelegramClient };
+    if (client) client[EventEmitter.captureRejectionSymbol](err, event);
+    else Promise.reject(err);
   }
 
   override on(event: string, listener: (...data: any[]) => void): this;
@@ -159,9 +192,34 @@ abstract class Collector<K, V> extends EventEmitter {
    * @param msg - The item to collect.
    */
   async handleCollect(msg: V): Promise<void> {
+    if (this.isEnded) return;
+
     const collectedId = await this.collect(msg);
-    if (collectedId) {
-      const filterResult = await this.filter(msg, this.collected);
+    const { maxProcessed } = this.options;
+
+    if (
+      !collectedId ||
+      this.isEnded ||
+      (maxProcessed && this.received >= maxProcessed)
+    ) {
+      return;
+    }
+
+    this.received++;
+    this.#pending++;
+
+    let filterResult: boolean;
+
+    try {
+      filterResult = await this.filter(msg, this.collected);
+    } catch (err) {
+      this.#pending--;
+      this.checkEnd();
+      throw err;
+    }
+    this.#pending--;
+
+    if (!this.isEnded) {
       if (filterResult) {
         this.collected.set(collectedId, msg);
 
@@ -187,12 +245,13 @@ abstract class Collector<K, V> extends EventEmitter {
    * @param msg - The item to dispose.
    */
   async handleDispose(msg: V): Promise<void> {
-    if (!this.options.dispose) return;
+    if (!this.options.dispose || this.isEnded) return;
 
     const dispose = this.dispose(msg);
     if (
       !dispose ||
       !(await this.filter(msg, this.collected)) ||
+      this.isEnded ||
       !this.collected.has(dispose)
     )
       return;
@@ -203,12 +262,16 @@ abstract class Collector<K, V> extends EventEmitter {
   }
 
   /**
-   * Returns a promise that resolves with the next collected item.
+   * Returns a promise that resolves with the next collected item, or rejects with a `TelegramError` with the code `COLLECTOR_ENDED` if the collector ends first.
    */
   get next(): Promise<V> {
     return new Promise((resolve, reject) => {
       if (this.isEnded) {
-        reject(this.collected);
+        reject(
+          new TelegramError(ErrorCodes.CollectorEnded, {
+            reason: this.endReason,
+          }),
+        );
         return;
       }
 
@@ -222,9 +285,9 @@ abstract class Collector<K, V> extends EventEmitter {
         resolve(item);
       };
 
-      const onEnd = () => {
+      const onEnd = (_collected: Collection<K, V>, reason: string) => {
         cleanup();
-        reject(this.collected);
+        reject(new TelegramError(ErrorCodes.CollectorEnded, { reason }));
       };
 
       this.on(CollectorEvents.Collect, onCollect);
@@ -318,6 +381,16 @@ abstract class Collector<K, V> extends EventEmitter {
    * Gets the reason for ending the collector.
    */
   get endReason(): string | null {
+    const { max, maxProcessed } = this.options;
+
+    if (max && this.collected.size >= max) {
+      return "limit";
+    }
+
+    if (maxProcessed && this.received >= maxProcessed && this.#pending === 0) {
+      return "processedLimit";
+    }
+
     return this._endReason;
   }
 

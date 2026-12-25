@@ -126,8 +126,8 @@ class GiveawayWinners extends Base {
   equals(other) {
     if (!other || !(other instanceof GiveawayWinners)) return false;
 
-    const thisWinners = Array.from(this.winners).map(([_, winner]) => winner);
-    const otherWinners = Array.from(other.winners).map(([_, winner]) => winner);
+    const thisWinners = this.winners.toArray();
+    const otherWinners = other.winners.toArray();
 
     return (
       this.messageId === other.messageId &&

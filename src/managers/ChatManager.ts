@@ -14,7 +14,7 @@ import { ErrorCodes } from "../errors/ErrorCodes";
 import type { TelegramClient } from "../client/TelegramClient";
 import type { BaseClient } from "../client/BaseClient";
 
-type ChatResolvable = ChatMember | Message | Chat | string;
+type ChatResolvable = ChatMember | Message | Chat | string | number;
 
 class ChatManager extends BaseManager<Chat, ApiChat> {
   /**
@@ -43,6 +43,21 @@ class ChatManager extends BaseManager<Chat, ApiChat> {
       return chat.chat;
     }
     return super.resolve(chat);
+  }
+
+  /**
+   * Resolves the chat ID from a ChatMember, Message, Chat or chat ID.
+   * @param chat - The ChatMember, Message, Chat or chat ID to resolve.
+   * @returns The resolved chat ID or null if not found.
+   */
+  override resolveId(chat: any): string | null {
+    if (chat instanceof ChatMember) {
+      return chat.chatId;
+    }
+    if (chat instanceof Message && chat.chat) {
+      return chat.chat.id;
+    }
+    return super.resolveId(chat);
   }
 
   /**
@@ -88,7 +103,9 @@ class ChatManager extends BaseManager<Chat, ApiChat> {
     chat: ChatResolvable,
     { cache = true, force = false, fullInfo }: IFetchOptions = {},
   ): Promise<Chat | ChatFullInfo> {
-    const id = this.resolveId(this.resolve(chat));
+    const id = this.resolveId(chat);
+
+    if (!id) throw new TelegramError(ErrorCodes.InvalidChatId);
 
     if (!force && !fullInfo) {
       const existing = this.cache.get(String(id));

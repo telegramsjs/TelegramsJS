@@ -19,10 +19,8 @@ import { Blob, Buffer } from "node:buffer";
 import { EventEmitter } from "node:events";
 import { ReadStream } from "node:fs";
 import { IncomingMessage, RequestListener, ServerResponse } from "node:http";
-import { Agent } from "node:https";
-import { Stream } from "node:stream";
+import { Readable, Stream } from "node:stream";
 import { TlsOptions } from "node:tls";
-import { SandwichStream } from "sandwich-stream";
 import {
   PassportElementError,
   MessageEntity,
@@ -171,9 +169,8 @@ export type ChatPermissionResolvable =
 
 /**
  * A class representing a multipart stream for composing HTTP multipart requests.
- * Extends SandwichStream.
  */
-export declare class MultipartStream extends SandwichStream {
+export declare class MultipartStream extends Readable {
   /**
    * Constructs a new MultipartStream instance with the specified boundary.
    * @param boundary - The boundary string used to separate parts in the multipart stream.
@@ -219,27 +216,18 @@ export interface IApiConfig {
 }
 
 /** A class for handling media data and preparing configuration for API requests. */
+/** A part of a multipart form: a text field or a file. */
+export type IFormPart =
+  | { id: string; value: string }
+  | { id: string; media: Buffer | ReadStream; filename?: string };
+
 export declare class MediaData {
   /** Mapping of media type extensions. */
   readonly extensions: Record<string, string>;
-  /** Fields in the form data that should be JSON-encoded. */
-  readonly formDataJsonFields: string[];
   /** Parameters that can contain media data. */
   readonly sourceParametersMedia: string[];
   /**
-   * Checks if the given value is a media-related object.
-   * This function determines if the provided value is an object associated with media data types such as Buffer, ArrayBuffer, Blob, FormData, Uint8Array, or DataView.
-   *
-   * @param value - The value to check.
-   * @returns `true` if the value is a media-related object; otherwise, `false`.
-   * @example
-   * ```ts
-   * media.isMediaType(Buffer.from("file")); // true
-   * ```
-   */
-  isMediaType(value: any): boolean;
-  /**
-   * Checks if a string in the given field may be a path to a local file.
+   * Checks if the given field may contain a file to upload.
    * @param id - The name of the form field.
    * @returns `true` if the field contains media; otherwise, `false`.
    * @example
@@ -249,15 +237,22 @@ export declare class MediaData {
    */
   isMediaField(id: string): boolean;
   /**
-   * Checks if the payload contains media data.
-   * @param payload - The data to check.
-   * @returns `true` if media is found, otherwise `false`.
+   * Builds the configuration for a request in one pass over the payload.
+   * The request is sent as multipart form data only if it has a file to upload, otherwise as JSON.
+   * The payload is not changed.
+   * @param payload - The data to be sent in the request.
+   * @param requestOptions - Additional options for the request.
+   * @returns The configuration for the request.
    * @example
    * ```ts
-   * media.hasMedia({ chat_id: 123456789, photo: "./cat.jpg" }); // true
+   * await media.buildConfig({ chat_id: 123456789, photo: "AgACAgIAAxk" }); // JSON
+   * await media.buildConfig({ chat_id: 123456789, photo: { source: { media: "./cat.jpg" } } }); // multipart
    * ```
    */
-  hasMedia(payload: Record<string, any>): boolean;
+  buildConfig(
+    payload: Record<string, any>,
+    requestOptions?: RequestInit,
+  ): Promise<IApiConfig>;
   /**
    * Builds the configuration for a JSON request.
    * @param payload - The data to be sent in the request.
@@ -274,79 +269,103 @@ export declare class MediaData {
   ): IApiConfig;
   /**
    * Builds the configuration for a form-data request.
-   * @param apiPayload - The data to be sent in the request.
+   * @param parts - The fields and files of the form, in order.
    * @param requestOptions - Additional options for the request.
    * @returns The configuration for the request.
    * @example
    * ```ts
-   * const config = await media.buildFormDataConfig({ chat_id: 123456789, photo: "./cat.jpg" });
+   * const config = media.buildFormDataConfig([
+   *   { id: "chat_id", value: "123456789" },
+   *   { id: "document", media: Buffer.from("file"), filename: "file.txt" },
+   * ]);
    * ```
    */
   buildFormDataConfig(
-    apiPayload: Record<string, any>,
+    parts: IFormPart[],
     requestOptions?: RequestInit,
-  ): Promise<IApiConfig>;
+  ): IApiConfig;
   /**
-   * Attaches a value to the form data.
-   * @param form - The form to which the value should be attached.
+   * Turns the value of a media field into a file to upload.
+   * A string is a file_id or a URL and is never read from the disk: a local file is read only from `{ source: { media: path } }`.
+   * A thumbnail passed as a URL is downloaded by the library: up to 1 MB, with a timeout of 10 seconds.
+   * @param id - The name of the field.
+   * @param value - The value of the field.
+   * @param agent - The agent to use for fetching external resources.
+   * @returns The file and its name, or `null` if the value is not a file.
+   * @throws {TelegramError} With the `FILE_NOT_FOUND` code if the local file does not exist.
+   * @example
+   * ```ts
+   * await media.resolveUpload("photo", "AgACAgIAAxk", undefined); // null, sent as file_id
+   * await media.resolveUpload("photo", { source: { media: "./cat.jpg" } }, undefined); // read stream, filename "cat.jpg"
+   * ```
+   */
+  resolveUpload(
+    id: string,
+    value: any,
+    agent: RequestInit["agent"],
+  ): Promise<{ media: Buffer | ReadStream; filename?: string } | null>;
+  /**
+   * Adds a value of the payload to the form parts, a file as its own part.
+   * @param parts - The parts of the form.
    * @param id - The name of the form field.
-   * @param value - The value to attach to the form.
+   * @param value - The value of the field.
    * @param agent - The agent to use for fetching external resources.
    * @example
    * ```ts
-   * const form = new MultipartStream("boundary");
-   * await media.attachFormValue(form, "caption", "A cat", undefined);
+   * const parts: IFormPart[] = [];
+   * await media.attachFormValue(parts, "caption", "A cat", undefined);
    * ```
    */
   attachFormValue(
-    form: MultipartStream,
+    parts: IFormPart[],
     id: string,
     value: any,
     agent: RequestInit["agent"],
   ): Promise<void>;
   /**
-   * Attaches the files found inside a JSON value and replaces them with `attach://` links.
-   * @param form - The form to which the files should be attached.
+   * Adds the files found inside a JSON value to the form parts and replaces them with `attach://` links.
+   * @param parts - The parts of the form.
    * @param value - The value to look through.
    * @param agent - The agent to use for fetching external resources.
    * @returns The copy of the value that can be JSON-encoded.
    * @example
    * ```ts
-   * const form = new MultipartStream("boundary");
+   * const parts: IFormPart[] = [];
    * const photo = { type: "photo", media: Buffer.from("file") };
-   * const value = await media.attachNestedMedia(form, photo, undefined);
+   * const value = await media.attachNestedMedia(parts, photo, undefined);
    * ```
    */
   attachNestedMedia(
-    form: MultipartStream,
+    parts: IFormPart[],
     value: any,
     agent: RequestInit["agent"],
   ): Promise<any>;
   /**
-   * Attaches media to the form data.
-   * @param form - The form to which the media should be attached.
-   * @param media - The media to attach, can be a string path, buffer, or read stream.
-   * @param options - The options of the form field.
+   * Attaches a file to the form data.
+   * Quotes, backslashes and control characters in the file name are replaced with `_`.
+   * @param form - The form to which the file should be attached.
+   * @param media - The file to attach: a buffer or a read stream.
+   * @param options - The name of the form field and the file name.
    * @example
    * ```ts
    * const form = new MultipartStream("boundary");
-   * await media.attachFormMedia(form, Buffer.from("file"), { id: "document", filename: "file.txt" });
+   * media.attachFormMedia(form, Buffer.from("file"), { id: "document", filename: "file.txt" });
    * ```
    */
   attachFormMedia(
     form: MultipartStream,
-    media: string | Buffer | ReadStream,
+    media: Buffer | ReadStream,
     options: { id: string; filename?: string },
-  ): Promise<void>;
+  ): void;
 }
 
 export interface IRateLimitData {
   /** The API method of this request */
   method: keyof ApiMethods;
+  /** The chat of this request, the flood control applies to all requests to this chat */
+  chatId?: string;
   /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
-  retryAfter?: number;
-  /** The group has been migrated to a supergroup with the specified identifier */
-  migrateToChatId?: string;
+  retryAfter: number;
 }
 
 export interface IRestEventHandlers {
@@ -360,7 +379,7 @@ export interface IRestEventHandlers {
 
 /** Options that control how long a request runs and whether it is repeated. */
 export interface IRequestControl {
-  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 0. */
+  /** Time in milliseconds to wait for a response; for `getUpdates` the long polling timeout is added to it. 0 disables the limit. Defaults to 30000, uploads of files are not limited by default. */
   timeout?: number;
   /** How many times to repeat a request after a network error, a timeout or a 5xx response. A repeated request may be executed twice by Telegram if only the response was lost. Requests that upload a stream aren't repeated. Defaults to 0. */
   retries?: number;
@@ -369,6 +388,7 @@ export interface IRequestControl {
 }
 
 export type IRestOptions = {
+  /** Wait for the `retry_after` of a previous 429 response before the next request to the same chat, or of the same method for requests without a chat. Defaults to true. */
   enableRateLimit?: boolean;
   /** Base URL of the Bot API server, for example a local one. Defaults to `https://api.telegram.org`. */
   apiRoot?: string;
@@ -466,6 +486,15 @@ export declare class Rest extends EventEmitter {
   ): Promise<T>;
 }
 
+export interface IDownloadOptions {
+  /** Time in milliseconds to wait for the next piece of the file, 0 disables the limit. Defaults to 30000. */
+  timeout?: number;
+  /** The maximum size of the file in bytes. Not limited by default. */
+  maxSize?: number;
+  /** The signal that aborts the download. */
+  signal?: AbortSignal;
+}
+
 export declare class InputFile extends Base {
   /**
    * @param client - The client that instantiated this
@@ -495,21 +524,23 @@ export declare class InputFile extends Base {
    */
   fetch(): Promise<InputFile>;
   /**
-   * Downloads the file from the Telegram server.
+   * Downloads the file from the Telegram server, uses the agent from `restOptions`.
+   * @param options - The limits of the download.
    * @returns A promise that resolves with the file data as a Buffer.
    * @example
    * ```ts
-   * const data = await file.download();
+   * const data = await file.download({ maxSize: 5 * 1024 * 1024 });
    * console.log(data.length);
    * ```
    */
-  download(): Promise<Buffer>;
+  download(options?: IDownloadOptions): Promise<Buffer>;
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    * @example
    * ```ts
@@ -519,7 +550,7 @@ export declare class InputFile extends Base {
   write(
     path: string,
     writeType?: "promise",
-    options?: {
+    options?: IDownloadOptions & {
       encoding?: BufferEncoding;
       flag?: string;
       signal?: AbortSignal;
@@ -528,15 +559,16 @@ export declare class InputFile extends Base {
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    */
   write(
     path: string,
     writeType: "stream",
-    options?: {
+    options?: IDownloadOptions & {
       encoding?: BufferEncoding;
       autoClose?: boolean;
       emitClose?: boolean;
@@ -548,9 +580,10 @@ export declare class InputFile extends Base {
 
   /**
    * Writes the file to the specified path.
+   * The "promise" type writes the file after it is fully downloaded, the "stream" type writes it piece by piece without keeping it in memory.
    * @param path - The path where the file should be written.
    * @param writeType - The type of write operation.
-   * @param options - Additional options for writing the file.
+   * @param options - Additional options for downloading and writing the file.
    * @returns A promise that resolves when the file has been written.
    */
   write(
@@ -1073,7 +1106,7 @@ export declare class User extends Base {
 export type Constructable<Entity> = new (...args: any[]) => Entity;
 
 export interface ICachedOptions<T> {
-  /** Optional maximum cache size. If not set, the cache is unlimited. */
+  /** Optional maximum cache size, the entries that were not updated for the longest time are removed first. If not set, the cache is unlimited. */
   cacheSize?: number;
   /**
    * Optional filter function to determine if an item should be cached.
@@ -1756,6 +1789,8 @@ export declare abstract class Collector<K, V> extends EventEmitter {
   collected: Collection<K, V>;
   /** Timestamp of the last collected item. */
   lastCollectedTimestamp: Date | null;
+  /** The number of received items that passed `collect`, whether the filter accepted them or not. Limited by `maxProcessed`. */
+  received: number;
   /**
    * Creates an instance of Collector.
    * @param options - The options for the collector.
@@ -1805,7 +1840,7 @@ export declare abstract class Collector<K, V> extends EventEmitter {
    * ```
    */
   handleDispose(msg: V): Promise<void>;
-  /** Returns a promise that resolves with the next collected item. */
+  /** Returns a promise that resolves with the next collected item, or rejects with a `TelegramError` with the code `COLLECTOR_ENDED` if the collector ends first. */
   get next(): Promise<V>;
   /**
    * Stops the collector.
@@ -1970,6 +2005,11 @@ export declare class MessageEntities extends Base {
    */
   get blockquote(): ReadonlyCollection<number, SearchResult>;
   /**
+   * Retrieves all expandable blockquote entities from the message.
+   * @returns A collection of expandable blockquote entities.
+   */
+  get expandableBlockquote(): ReadonlyCollection<number, SearchResult>;
+  /**
    * Retrieves all code entities from the message.
    * @returns A collection of code entities.
    */
@@ -2038,6 +2078,7 @@ export declare class MessageEntities extends Base {
       | "strikethrough"
       | "spoiler"
       | "blockquote"
+      | "expandable_blockquote"
       | "code"
       | "pre"
       | "text_link"
@@ -2067,24 +2108,28 @@ export declare class MessageEntities extends Base {
    * ```
    */
   [Symbol.iterator](): Generator<
-    SearchResult & {
-      type:
-        | "mention"
-        | "hashtag"
-        | "cashtag"
-        | "botCommand"
-        | "url"
-        | "email"
-        | "phoneNumber"
-        | "bold"
-        | "italic"
-        | "underline"
-        | "strikethrough"
-        | "spoiler"
-        | "blockquote"
-        | "code"
-        | "dateTime";
-    } & (
+    SearchResult &
+      (
+        | {
+            type:
+              | "mention"
+              | "hashtag"
+              | "cashtag"
+              | "botCommand"
+              | "url"
+              | "email"
+              | "phoneNumber"
+              | "bankCardNumber"
+              | "tonAddress"
+              | "bold"
+              | "italic"
+              | "underline"
+              | "strikethrough"
+              | "spoiler"
+              | "blockquote"
+              | "expandableBlockquote"
+              | "code";
+          }
         | { type: "pre"; language?: LanguageCode }
         | { type: "textLink"; url: string }
         | { type: "textMention"; user: User }
@@ -3067,11 +3112,13 @@ export declare class MessageReactionUpdated extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await reaction.pin({ notification: false });
+   * await reaction.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
@@ -3718,11 +3765,13 @@ export declare class MessageOrigin extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await origin.pin({ notification: false });
+   * await origin.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
@@ -4013,6 +4062,8 @@ export declare class Audio extends InputFile {
   duration: number;
   /** Performer of the audio as defined by sender or by audio tags */
   performer?: string;
+  /** Title of the audio as defined by sender or by audio tags */
+  title?: string;
   /** Original filename as defined by sender */
   name?: string;
   /** Thumbnail of the album cover to which the music file belongs */
@@ -4069,6 +4120,45 @@ export declare class Sticker extends InputFile {
   mask?: import("@telegram.ts/types").MaskPosition;
   /** For custom emoji stickers, unique identifier of the custom emoji */
   emojiId?: string;
+  /**
+   * Moves the sticker to a specific position in its set. The set must be created by the bot.
+   * @param position - New sticker position in the set, zero-based
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sticker.setPosition(0);
+   * ```
+   */
+  setPosition(position: number): Promise<true>;
+  /**
+   * Changes the list of emoji assigned to a regular or custom emoji sticker and updates `emoji`.
+   * @param emojiList - A list of 1-20 emoji associated with the sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await sticker.setEmojiList(["😺", "🐱"]);
+   * ```
+   */
+  setEmojiList(emojiList: string[]): Promise<true>;
+  /**
+   * Changes search keywords assigned to a regular or custom emoji sticker. Without keywords they are removed.
+   * @param keywords - A list of 0-20 search keywords for the sticker
+   * @returns Returns True on success.
+   */
+  setKeywords(keywords?: string[]): Promise<true>;
+  /**
+   * Changes the mask position of a mask sticker. Without a position it is removed.
+   * @param maskPosition - The position where the mask should be placed on faces
+   * @returns Returns True on success.
+   */
+  setMaskPosition(
+    maskPosition?: import("@telegram.ts/types").MaskPosition,
+  ): Promise<true>;
+  /**
+   * Deletes the sticker from its set. The set must be created by the bot.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export declare class Story extends Base {
@@ -4084,6 +4174,47 @@ export declare class Story extends Base {
   id: number;
   /** Chat that posted the story */
   chat: Chat;
+  /**
+   * Edits a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right.
+   * @param content - Content of the story.
+   * @param businessConnectionId - Unique identifier of the business connection.
+   * @param options - out parameters.
+   * @returns Returns Story on success.
+   */
+  edit(
+    content: import("@telegram.ts/types").InputStoryContent,
+    businessConnectionId: string,
+    options?: Omit<
+      MethodParameters["editStory"],
+      "businessConnectionId" | "storyId" | "content"
+    >,
+  ): Promise<Story>;
+  /**
+   * Deletes a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right.
+   * @param businessConnectionId - Unique identifier of the business connection.
+   * @returns Returns True on success.
+   */
+  delete(businessConnectionId: string): Promise<true>;
+  /**
+   * Reposts the story on behalf of a business account. The story must have been posted (or reposted) by the bot on another business account managed by the same bot. Requires the can_manage_stories business bot right for both business accounts.
+   * @param businessConnectionId - Unique identifier of the business connection that will repost the story.
+   * @param activePeriod - Period after which the story is moved to the archive, in seconds; must be one of 6 * 3600, 12 * 3600, 86400, or 2 * 86400.
+   * @param options - out parameters.
+   * @returns Returns the reposted Story on success.
+   * @example
+   * ```ts
+   * const story = await connectionA.postStory(content, 86400);
+   * await story.repost(connectionB.id, 86400, { postToChatPage: true });
+   * ```
+   */
+  repost(
+    businessConnectionId: string,
+    activePeriod: number,
+    options?: Omit<
+      MethodParameters["repostStory"],
+      "businessConnectionId" | "fromChatId" | "fromStoryId" | "activePeriod"
+    >,
+  ): Promise<Story>;
 }
 
 export declare class Video extends InputFile {
@@ -4420,11 +4551,15 @@ export class OwnedGiftRegular extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the regular gift owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gift was fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGiftRegular,
+    businessConnectionId?: string,
   );
+  /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+  businessConnectionId?: string;
   /** Type of the gift, always “regular” */
   type: "regular";
   /** Information about the regular gift */
@@ -4459,16 +4594,53 @@ export class OwnedGiftRegular extends Base {
   get senderTimestamp(): number;
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
+  /**
+   * Converts the gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * const { gifts } = await client.getBusinessAccountGifts({ businessConnectionId });
+   * for (const gift of gifts ?? []) {
+   *   if (gift.type === "regular" && gift.convertStarCount) await gift.convertToStars();
+   * }
+   * ```
+   */
+  convertToStars(): Promise<true>;
+  /**
+   * Upgrades the gift to a unique gift. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the upgrade is paid.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @param options - out parameters.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await gift.upgrade({ keepOriginalDetails: true, starCount: 0 });
+   * ```
+   */
+  upgrade(
+    options?: Omit<
+      MethodParameters["upgradeGift"],
+      "businessConnectionId" | "ownedGiftId"
+    >,
+  ): Promise<true>;
+  /**
+   * Deletes the gift without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. Only gifts that aren't limited and weren't refunded can be deleted.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export class OwnedGifts extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the list of gifts received and owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gifts were fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGifts,
+    businessConnectionId?: string,
   );
   /** The total number of gifts owned by the user or the chat */
   totalCount: number;
@@ -4482,11 +4654,15 @@ export class OwnedGiftUnique extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the unique gift received and owned by a user or a chat.
+   * @param businessConnectionId - Identifier of the business connection the gift was fetched with
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").OwnedGiftUnique,
+    businessConnectionId?: string,
   );
+  /** Identifier of the business connection the gift was fetched with; needed to manage the gift */
+  businessConnectionId?: string;
   /** Type of the gift, always “unique” */
   type: "unique";
   /** Information about the unique gift */
@@ -4513,6 +4689,18 @@ export class OwnedGiftUnique extends Base {
   get senderTimestamp(): number;
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get senderAt(): Date;
+  /**
+   * Transfers the gift to another user. Requires the can_transfer_and_upgrade_gifts business bot right, and the can_transfer_stars right if the transfer is paid.
+   * Rejects with `GIFT_NOT_MANAGEABLE` unless the gift was fetched with `getBusinessAccountGifts`.
+   * @param newOwnerChatId - Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.
+   * @param starCount - The amount of Telegram Stars that will be paid for the transfer from the business account balance, see `transferStarCount`
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await gift.transfer(chatId, gift.transferStarCount ?? 0);
+   * ```
+   */
+  transfer(newOwnerChatId: number, starCount: number): Promise<true>;
 }
 
 export class UniqueGift extends Base {
@@ -4546,6 +4734,8 @@ export class UniqueGift extends Base {
     sticker: Sticker;
     /** The number of unique gifts that receive this model for every 1000 gift upgrades. Always 0 for crafted gifts */
     rarityPerMille: number;
+    /** Rarity of the model if it is a crafted model. Currently, can be “uncommon”, “rare”, “epic”, or “legendary” */
+    rarity?: "uncommon" | "rare" | "epic" | "legendary";
   };
   /** Symbol of the gift */
   symbol: {
@@ -4865,6 +5055,8 @@ export declare class PaidMedia extends Base {
   photo?: Photo[];
   /** The video */
   video?: Video;
+  /** The live photo */
+  livePhoto?: LivePhoto;
 
   /**
    * @example
@@ -4875,6 +5067,7 @@ export declare class PaidMedia extends Base {
   isPreview(): this is this & {
     video?: undefined;
     photo?: undefined;
+    livePhoto?: undefined;
   };
 
   /**
@@ -4895,6 +5088,16 @@ export declare class PaidMedia extends Base {
    */
   isVideo(): this is this & {
     video: Video;
+  };
+
+  /**
+   * @example
+   * ```ts
+   * if (paidMedia.isLivePhoto()) console.log(paidMedia.livePhoto.duration);
+   * ```
+   */
+  isLivePhoto(): this is this & {
+    livePhoto: LivePhoto;
   };
 }
 
@@ -4973,8 +5176,6 @@ export declare class Poll extends Base {
   correctOptionIds?: number[];
   /** Description of the poll; for polls inside the Message object only */
   description?: string;
-  /** Mode for parsing entities in the poll description. See formatting options for more details. */
-  descriptionParseMode?: ParseMode;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the description */
   descriptionEntities?: MessageEntity[];
   /** A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote in the poll. The country code “FT” is used for users with anonymous numbers. If omitted, then users from any country can participate in the poll. */
@@ -4985,6 +5186,8 @@ export declare class Poll extends Base {
   explanation?: string;
   /** Special entities like usernames, URLs, bot commands, etc. that appear in the explanation */
   explanationEntities?: MessageEntities;
+  /** Media added to the quiz explanation */
+  explanationMedia?: PollMedia;
   /** Amount of time in seconds the poll will be active after creation */
   openPeriod?: number;
   /** Point in time (Unix timestamp) when the poll will be automatically closed */
@@ -5108,6 +5311,8 @@ export declare class ExternalReplyInfo extends Base {
   paidMedia?: PaidMediaInfo;
   /** Message is a native poll, information about the poll */
   poll?: Poll;
+  /** Message is a checklist */
+  checklist?: Checklist;
   /** Message is a venue, information about the venue */
   venue?: Venue;
 }
@@ -5258,8 +5463,8 @@ export declare class SuccessfulPayment extends Base {
   providedPaymentId: string;
   /** Return the timestamp subscription, in milliseconds */
   get subscriptionExpirationTimestamp(): null | number;
-  /** Date the subscription */
-  get editedAt(): null | Date;
+  /** Expiration date of the subscription */
+  get subscriptionExpirationAt(): null | Date;
   /**
    * Refunds a successful payment in Telegram Stars.
    * @param userId - Identifier of the user whose payment will be refunded
@@ -6189,7 +6394,8 @@ export declare class ChatShared extends Base {
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
-   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
+   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
+   * @param returnBots - Pass True to additionally receive all bots that are administrators of the chat. By default, bots other than the current bot are omitted.
    * @returns Returns an Array of ChatAdministratorRights objects.
    * @example
    * ```ts
@@ -6197,7 +6403,7 @@ export declare class ChatShared extends Base {
    * console.log(admins.length);
    * ```
    */
-  fetchAdmins(): Promise<ChatAdministratorRights[]>;
+  fetchAdmins(returnBots?: boolean): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
@@ -6332,13 +6538,15 @@ export declare class ChatShared extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await sharedChat.pinMessage(messageId, { notification: false });
+   * await sharedChat.pinMessage(messageId, { disableNotification: true });
    * ```
    */
   pinMessage(
     messageId: string | number,
     options?: {
       /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+      disableNotification?: boolean;
+      /** @deprecated Use `disableNotification`, it has the same meaning */
       notification?: boolean;
       /** Unique identifier of the business connection on behalf of which the message will be pinned */
       businessConnectionId?: string;
@@ -6355,8 +6563,8 @@ export declare class ChatShared extends Base {
    * ```
    */
   unpinMessage(options?: {
-    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
-    messageId?: boolean;
+    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be unpinned */
+    messageId?: string | number;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
   }): Promise<true>;
@@ -6419,7 +6627,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * await sharedChat.sendLivePhoto({ source: { media: "./cat.jpg" } }, { source: { media: "./cat.mp4" } });
    * ```
    */
   sendLivePhoto(
@@ -6482,7 +6690,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * await sharedChat.sendAudio({ source: { media: "./song.mp3" } }, { performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -6574,7 +6782,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * await sharedChat.sendDocument({ source: { media: "./report.pdf" } }, { caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -6624,7 +6832,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * await sharedChat.sendVideo({ source: { media: "./video.mp4" } }, { supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -6743,7 +6951,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await sharedChat.sendVoice("./voice.ogg");
+   * await sharedChat.sendVoice({ source: { media: "./voice.ogg" } });
    * ```
    */
   sendVoice(
@@ -6784,7 +6992,7 @@ export declare class ChatShared extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await sharedChat.sendVideoNote("./circle.mp4", { length: 360 });
+   * await sharedChat.sendVideoNote({ source: { media: "./circle.mp4" } }, { length: 360 });
    * ```
    */
   sendVideoNote(
@@ -7809,8 +8017,16 @@ export declare class Message extends Base {
   externalReply?: ExternalReplyInfo;
   /** For replies that quote part of the original message, the quoted part of the message */
   quote?: TextQuote;
-  /** For replies to a story, the original message */
+  /** Message is a forwarded story */
   story?: Story;
+  /** For replies to a story, the original story */
+  originalStory?: Story;
+  /** The unique identifier inside this chat of a media message group this message belongs to */
+  mediaGroupId?: string;
+  /** True, if the message media is covered by a spoiler animation */
+  mediaSpoiler?: true;
+  /** Inline keyboard attached to the message. login_url buttons are represented as ordinary url buttons. */
+  replyMarkup?: import("@telegram.ts/types").InlineKeyboardMarkup;
   /** Bot through which the message was sent */
   viaBot?: User;
   /** For a message sent by a guest bot, this is the user whose original message triggered the bot's response. */
@@ -7852,6 +8068,8 @@ export declare class Message extends Base {
   newChatMembers?: Collection<string, User>;
   /** A member was removed from the group, information about them (this member may be the bot itself) */
   leftChatMember?: User;
+  /** Service message: the specified message was pinned */
+  pinnedMessage?: Message;
   /** A chat title was changed to this value */
   newChatTitle?: string;
   /** A chat photo was change to this value */
@@ -7893,8 +8111,12 @@ export declare class Message extends Base {
     /** New auto-delete time for messages in the chat; in seconds */
     autoDelTime: number;
   };
+  /** The group has been migrated to a supergroup with the specified identifier */
+  migrateToChatId?: string;
   /** The supergroup has been migrated from a group with the specified identifier */
   migrateFromChatId?: string;
+  /** Message is an invoice for a payment, information about the invoice. */
+  invoice?: Invoice;
   /** Message is a service message about a successful payment, information about the payment. */
   successfulPayment?: SuccessfulPayment;
   /** Message is a service message about a refunded payment, information about the payment. */
@@ -8051,6 +8273,8 @@ export declare class Message extends Base {
   document?: Document;
   /** Message is a photo, available sizes of the photo */
   photo?: Photo[];
+  /** Message is a live photo, information about the live photo. For backward compatibility, when this field is set, the photo field will also be set */
+  livePhoto?: LivePhoto;
   /** Message is a video, information about the video */
   video?: Video;
   /** Message is a video note, information about the video message */
@@ -8100,7 +8324,7 @@ export declare class Message extends Base {
   /** Date the message was sent. It is always a positive number, representing a valid date */
   get createdAt(): Date;
   /** Return the timestamp message was last edited, in milliseconds */
-  get editedTimestamp(): Date | null;
+  get editedTimestamp(): number | null;
   /** Date the message was last edited */
   get editedAt(): Date | null;
   /**
@@ -8315,15 +8539,15 @@ export declare class Message extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await msg.sendRichDraft({ markdown: "**Thinking…**" }, 1);
+   * await msg.sendRichDraft({ markdown: "**Thinking…**" }, 1, { canStop: true });
    * ```
    */
   sendRichDraft(
     richMessage: InputRichMessage,
     draftId: number,
     options?: Omit<
-      MethodParameters["sendMessage"],
-      "text" | "chatId" | "draftId"
+      MethodParameters["sendRichMessageDraft"],
+      "richMessage" | "chatId" | "draftId"
     >,
   ): Promise<true>;
   /**
@@ -8590,18 +8814,20 @@ export declare class Message extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await msg.pin({ notification: false });
+   * await msg.pin({ disableNotification: true });
    * ```
    */
   pin(options?: {
     /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+    disableNotification?: boolean;
+    /** @deprecated Use `disableNotification`, it has the same meaning */
     notification?: boolean;
-    /** Unique identifier of the business connection on behalf of which the message will be pinned */
+    /** Unique identifier of the business connection on behalf of which the message will be pinned; defaults to the connection of this message */
     businessConnectionId?: string;
   }): Promise<true>;
   /**
    * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively.
-   * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned
+   * @param businessConnectionId - Unique identifier of the business connection on behalf of which the message will be unpinned; defaults to the connection of this message
    * @returns Returns True on success.
    * @example
    * ```ts
@@ -8620,6 +8846,8 @@ export declare class Message extends Base {
    * - If the bot is an administrator of a group, it can delete any message there.
    * - If the bot has can_delete_messages administrator right in a supergroup or a channel, it can delete any message there.
    * - If the bot has can_manage_direct_messages administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+   *
+   * A business message (with `businessId`) is deleted on behalf of the business account. It requires the can_delete_outgoing_messages business bot right for messages sent by the bot, or can_delete_all_messages for any message.
    * @returns Returns True on success.
    * @example
    * ```ts
@@ -8627,6 +8855,18 @@ export declare class Message extends Base {
    * ```
    */
   delete(): Promise<true>;
+  /**
+   * Marks a business message as read on behalf of the business account. Requires the can_read_messages business bot right. The chat must have been active in the last 24 hours.
+   * Rejects with `NOT_BUSINESS_MESSAGE` if the message has no `businessId`.
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * client.on("message", async (msg) => {
+   *   if (msg.businessId) await msg.read();
+   * });
+   * ```
+   */
+  read(): Promise<true>;
   /**
    * Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline.
    * @returns Returns True on success.
@@ -9181,6 +9421,8 @@ declare class RichBlockTable extends Base {
   isBordered?: true;
   /** True, if the table is striped */
   isStriped?: true;
+  /** True, if table cells have smaller indents */
+  isCompact?: true;
   /** Caption of the table */
   caption?: import("@telegram.ts/types").RichText;
 }
@@ -9753,18 +9995,22 @@ export declare class ChatAdministratorRights {
   /** True, if the user's presence in the chat is hidden */
   anonymous: boolean;
   /** Represents the rights of an administrator in a chat */
-  permissions: ChatPermissions;
+  permissions: UserPermissions;
 }
 
 export declare class ChatInviteLink extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the represents an invite link for a chat
+   * @param chatId - Identifier of the chat the link belongs to
    */
   constructor(
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").ChatInviteLink,
+    chatId?: string | number,
   );
+  /** Identifier of the chat the link belongs to; needed to edit or revoke the link */
+  chatId?: string;
   /** The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with "...". */
   link: string;
   /** Creator of the link */
@@ -9791,6 +10037,40 @@ export declare class ChatInviteLink extends Base {
   get expiredTimestamp(): number | null;
   /** Point in time when the link will expire or has been expired */
   get expiredAt(): Date | null;
+  /**
+   * Edits the link. It must be a non-primary link created by the bot.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @param options - out parameters.
+   * @returns Returns the edited invite link.
+   * @example
+   * ```ts
+   * const link = await client.createChatInviteLink({ chatId });
+   * const edited = await link.edit({ name: "Spring", memberLimit: 100 });
+   * ```
+   */
+  edit(
+    options: Omit<
+      MethodParameters["editChatInviteLink"],
+      "chatId" | "inviteLink"
+    >,
+  ): Promise<ChatInviteLink>;
+  /**
+   * Edits the subscription link. It must be created by the bot.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @param name - Invite link name; 0-32 characters
+   * @returns Returns the edited invite link.
+   */
+  editSubscription(name?: string): Promise<ChatInviteLink>;
+  /**
+   * Revokes the link. If the primary link is revoked, a new link is generated.
+   * Rejects with `CHAT_ID_NOT_AVAILABLE` if the link has no `chatId`.
+   * @returns Returns the revoked invite link.
+   * @example
+   * ```ts
+   * client.on("chatJoinRequest", (request) => request.inviteLink?.revoke());
+   * ```
+   */
+  revoke(): Promise<ChatInviteLink>;
 }
 
 export type MessageStreamSource = AsyncIterable<string> | Iterable<string>;
@@ -9856,7 +10136,7 @@ export declare class Chat extends Base {
   /** True, if the message is sent to a topic in a forum supergroup or a private chat with the bot */
   inTopic?: boolean;
   /** True, if the chat is the direct messages chat of a channel */
-  isDirectMessages: boolean;
+  isDirectMessage: boolean;
 
   /**
    * @example
@@ -9872,7 +10152,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -9889,7 +10169,7 @@ export declare class Chat extends Base {
     forum?: true;
     threadId?: string;
     inTopic?: boolean;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -9906,7 +10186,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: boolean;
+    isDirectMessage: boolean;
   };
 
   /**
@@ -9923,7 +10203,7 @@ export declare class Chat extends Base {
     forum?: undefined;
     threadId?: undefined;
     inTopic?: undefined;
-    isDirectMessages: false;
+    isDirectMessage: false;
   };
 
   /**
@@ -10338,7 +10618,8 @@ export declare class Chat extends Base {
    */
   declineSuggestedPost(id: number | string, comment?: string): Promise<true>;
   /**
-   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects..
+   * Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
+   * @param returnBots - Pass True to additionally receive all bots that are administrators of the chat. By default, bots other than the current bot are omitted.
    * @returns Returns an Array of ChatAdministratorRights objects.
    * @example
    * ```ts
@@ -10346,7 +10627,7 @@ export declare class Chat extends Base {
    * console.log(admins.length);
    * ```
    */
-  fetchAdmins(): Promise<ChatAdministratorRights[]>;
+  fetchAdmins(returnBots?: boolean): Promise<ChatAdministratorRights[]>;
   /**
    * Use this method to get the number of members in a chat.
    * @returns Returns Int on success.
@@ -10605,6 +10886,15 @@ export declare class Chat extends Base {
     menuButton?: import("@telegram.ts/types").MenuButton,
   ): Promise<true>;
   /**
+   * Use this method to get the current value of the bot's menu button in the private chat.
+   * @returns Returns MenuButton on success.
+   * @example
+   * ```ts
+   * const button = await chat.fetchMenuButton();
+   * ```
+   */
+  fetchMenuButton(): Promise<MenuButton>;
+  /**
    * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
    * @param name - Topic name, 1-128 characters
    * @param options - out parameters
@@ -10728,6 +11018,15 @@ export declare class Chat extends Base {
     name?: string,
   ): Promise<ChatInviteLink>;
   /**
+   * Use this method to generate a new primary invite link for the chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights.
+   * @returns Returns the new invite link as String on success.
+   * @example
+   * ```ts
+   * const link = await chat.exportInvite();
+   * ```
+   */
+  exportInvite(): Promise<string>;
+  /**
    * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method revokeChatInviteLink.
    * @param options - out parameters
    * @returns Returns the new invite link as ChatInviteLink object.
@@ -10788,7 +11087,7 @@ export declare class Chat extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await chat.setPhoto("./logo.jpg");
+   * await chat.setPhoto({ source: { media: "./logo.jpg" } });
    * ```
    */
   setPhoto(photo: MediaDataParam): Promise<true>;
@@ -10828,13 +11127,15 @@ export declare class Chat extends Base {
    * @returns Returns True on success.
    * @example
    * ```ts
-   * await chat.pinMessage(messageId, { notification: false });
+   * await chat.pinMessage(messageId, { disableNotification: true });
    * ```
    */
   pinMessage(
     messageId: string | number,
     options?: {
       /** Pass True if it is not necessary to send a notification to all chat members about the new pinned message. Notifications are always disabled in channels and private chats */
+      disableNotification?: boolean;
+      /** @deprecated Use `disableNotification`, it has the same meaning */
       notification?: boolean;
       /** Unique identifier of the business connection on behalf of which the message will be pinned */
       businessConnectionId?: string;
@@ -10851,8 +11152,8 @@ export declare class Chat extends Base {
    * ```
    */
   unpinMessage(options?: {
-    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be pinned */
-    messageId?: boolean;
+    /** Identifier of the message to unpin. Required if business_connection_id is specified. If not specified, the most recent pinned message (by sending date) will be unpinned */
+    messageId?: string | number;
     /** Unique identifier of the business connection on behalf of which the message will be pinned */
     businessConnectionId?: string;
   }): Promise<true>;
@@ -10915,7 +11216,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendLivePhoto("./cat.jpg", "./cat.mp4");
+   * await chat.sendLivePhoto({ source: { media: "./cat.jpg" } }, { source: { media: "./cat.mp4" } });
    * ```
    */
   sendLivePhoto(
@@ -10978,7 +11279,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendAudio("./song.mp3", { performer: "Artist", title: "Song" });
+   * await chat.sendAudio({ source: { media: "./song.mp3" } }, { performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -11070,7 +11371,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendDocument("./report.pdf", { caption: "Monthly report" });
+   * await chat.sendDocument({ source: { media: "./report.pdf" } }, { caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -11120,7 +11421,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendVideo("./video.mp4", { supportsStreaming: true });
+   * await chat.sendVideo({ source: { media: "./video.mp4" } }, { supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -11239,7 +11540,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await chat.sendVoice("./voice.ogg");
+   * await chat.sendVoice({ source: { media: "./voice.ogg" } });
    * ```
    */
   sendVoice(
@@ -11280,7 +11581,7 @@ export declare class Chat extends Base {
    * @returns On success, the sent Message is returned.
    * @example
    * ```ts
-   * await chat.sendVideoNote("./circle.mp4", { length: 360 });
+   * await chat.sendVideoNote({ source: { media: "./circle.mp4" } }, { length: 360 });
    * ```
    */
   sendVideoNote(
@@ -11811,6 +12112,16 @@ export declare class Chat extends Base {
       game: Game;
     }
   >;
+  /**
+   * Checks if this chat is equal to another chat.
+   * @param other - The other object to compare with.
+   * @returns True if both objects are instances of Chat and are equal based on key properties, otherwise false.
+   * @example
+   * ```ts
+   * if (chat.equals(message.chat)) console.log("The same chat");
+   * ```
+   */
+  equals(other: Chat): boolean;
 }
 
 export declare class ChatMember extends Base {
@@ -11956,7 +12267,7 @@ export declare class ChatMember extends Base {
   ): Promise<true>;
   /**
    * Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass False for all boolean parameters to demote a user.
-   * @param persm - An object for new user permissions
+   * @param persm - The administrator rights, pass `false` for all of them to demote the user
    * @param isAnonymous - Pass True if the administrator's presence in the chat is hidden
    * @returns Returns True on success.
    * @example
@@ -11964,7 +12275,7 @@ export declare class ChatMember extends Base {
    * await member.promote({ pinMessages: true, inviteUsers: true });
    * ```
    */
-  promote(persm: ChatPermissionFlags, isAnonymous?: boolean): Promise<true>;
+  promote(persm: UserPermissionFlags, isAnonymous?: boolean): Promise<true>;
   /**
    * Use this method to set a custom title for an administrator in a supergroup promoted by the bot.
    * @param name - New custom title for the administrator; 0-16 characters, emoji are not allowed
@@ -11986,6 +12297,34 @@ export declare class ChatMember extends Base {
    */
   setTag(tag?: string): Promise<true>;
   /**
+   * Fetches the list of boosts the member added to the chat. Requires administrator rights in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @returns Returns a UserChatBoosts object.
+   * @example
+   * ```ts
+   * const { count } = await member.fetchBoosts();
+   * console.log(`${member.user?.firstName} boosted the chat ${count} times`);
+   * ```
+   */
+  fetchBoosts(): Promise<UserChatBoosts>;
+  /**
+   * Removes the member's reaction from a message. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @param messageId - Identifier of the target message
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await member.deleteReaction(message.id);
+   * ```
+   */
+  deleteReaction(messageId: string | number): Promise<true>;
+  /**
+   * Removes up to 10000 recent reactions of the member in the chat. The bot must have the 'can_delete_messages' administrator right in the chat.
+   * Rejects with `USER_ID_NOT_AVAILABLE` if the member has no user.
+   * @returns Returns True on success.
+   */
+  deleteAllReactions(): Promise<true>;
+  /**
    * Checks if this member is equal to another member.
    * @param other - The other object to compare with.
    * @returns True if both objects are instances of ChatMember and are equal based on key properties, otherwise false.
@@ -11997,7 +12336,7 @@ export declare class ChatMember extends Base {
   equals(other: ChatMember): boolean;
 }
 
-export type UserResolvable = ChatMember | Message | User | string;
+export type UserResolvable = ChatMember | Message | User | string | number;
 
 export declare class UserManager extends BaseManager<User, ApiUser> {
   /**
@@ -12101,7 +12440,7 @@ export declare class UserManager extends BaseManager<User, ApiUser> {
   ): Promise<(User | ChatFullInfo | null)[]>;
 }
 
-export type ChatResolvable = ChatMember | Message | Chat | string;
+export type ChatResolvable = ChatMember | Message | Chat | string | number;
 
 export declare class ChatManager extends BaseManager<Chat, ApiChat> {
   /**
@@ -12220,6 +12559,16 @@ export declare class BusinessConnection extends Base {
   get createdTimestamp(): number;
   /** Date the connection was established */
   get createdAt(): Date;
+  /**
+   * Fetches the current state of the business connection, for example whether it is still enabled and which rights the bot has.
+   * @returns Returns the fetched BusinessConnection.
+   * @example
+   * ```ts
+   * const fresh = await connection.fetch();
+   * if (!fresh.enabled) console.log("The business account disconnected the bot");
+   * ```
+   */
+  fetch(): Promise<BusinessConnection>;
   /**
    * Use this method to send text messages.
    * @param text - Text of the message to be sent, 1-4096 characters after entities parsing and media group options
@@ -13068,8 +13417,8 @@ export declare class PollAnswer extends Base {
   voterChat: Chat;
   /** The user that changed the answer to the poll, if the voter isn't anonymous */
   user: User;
-  /** 0-based identifiers of chosen answer options. May be empty if the vote was retracted */
-  ids: number[];
+  /** Persistent identifiers of the chosen answer options. May be empty if the vote was retracted. */
+  persistentIds: string[];
 }
 
 export declare class ChatMemberUpdated extends Base {
@@ -13286,19 +13635,66 @@ export declare class ChatBoostRemoved extends Base {
 
 export interface EventHandlers {
   ready: (
-    telegram: TelegramClient & { user: typeof ClientUser },
+    telegram: TelegramClient & { user: ClientUser },
   ) => PossiblyAsync<void>;
   disconnect: (telegram: TelegramClient) => PossiblyAsync<void>;
-  error: (detalis: [number, unknown]) => PossiblyAsync<void>;
+  /**
+   * An error of the library or of a listener of the client or a collector, including async ones, and the offset of the last update.
+   * Without this listener such an error ends the process.
+   */
+  error: (error: unknown, offset: number) => PossiblyAsync<void>;
   rawUpdate: (raw: Update & { client: TelegramClient }) => PossiblyAsync<void>;
-  message: (message: Message) => PossiblyAsync<void>;
-  guestMessage: (message: Message) => PossiblyAsync<void>;
-  channelPost: (message: Message) => PossiblyAsync<void>;
-  businessMessage: (message: Message) => PossiblyAsync<void>;
+  /** A new message in a private chat, group or supergroup. */
+  message: (
+    message: Message & { chat: Chat; author: User },
+  ) => PossiblyAsync<void>;
+  /** A message that mentions the bot in a chat where it is not a member. */
+  guestMessage: (
+    message: Message & { chat: Chat; author: User; guestQueryId: string },
+  ) => PossiblyAsync<void>;
+  /** A new post in a channel, it usually has no `author`. */
+  channelPost: (
+    message: Message & { chat: Chat & { title: string } },
+  ) => PossiblyAsync<void>;
+  /** A new message from a connected business account. */
+  businessMessage: (
+    message: Message & {
+      chat: Chat & { firstName: string };
+      author: User;
+      businessId: string;
+    },
+  ) => PossiblyAsync<void>;
   businessConnection: (message: BusinessConnection) => PossiblyAsync<void>;
-  editedMessage: (newMessage: Message) => PossiblyAsync<void>;
-  editedChannelPost: (newMessage: Message) => PossiblyAsync<void>;
-  editedBusinessMessage: (newMessage: Message) => PossiblyAsync<void>;
+  /** An edited message in a private chat, group or supergroup. */
+  messageUpdate: (
+    message: Message & {
+      chat: Chat;
+      author: User;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  /** An edited post in a channel. */
+  channelPostUpdate: (
+    message: Message & {
+      chat: Chat & { title: string };
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
+  /** An edited message from a connected business account. */
+  businessMessageUpdate: (
+    message: Message & {
+      chat: Chat & { firstName: string };
+      author: User;
+      businessId: string;
+      editedUnixTime: number;
+      editedTimestamp: number;
+      editedAt: Date;
+    },
+  ) => PossiblyAsync<void>;
   deletedBusinessMessages: (
     message: BusinessMessagesDeleted,
   ) => PossiblyAsync<void>;
@@ -13418,6 +13814,7 @@ export declare class BaseClient extends EventEmitter {
    */
   getUpdates(
     params?: MethodParameters["getUpdates"],
+    control?: IRequestControl,
   ): Promise<import("@telegram.ts/types").Update[]>;
   /** Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized Update. In case of an unsuccessful request, we will give up after a reasonable amount of attempts. Returns True on success.
   
@@ -13530,7 +13927,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send live photos. On success, the sent Message is returned.
    * @example
    * ```ts
-   * await client.sendLivePhoto({ chatId, photo: "./cat.jpg", livePhoto: "./cat.mp4" });
+   * await client.sendLivePhoto({ chatId, photo: { source: { media: "./cat.jpg" } }, livePhoto: { source: { media: "./cat.mp4" } } });
    * ```
    */
   sendLivePhoto(
@@ -13541,7 +13938,7 @@ export declare class BaseClient extends EventEmitter {
 	For sending voice messages, use the sendVoice method instead.
    * @example
    * ```ts
-   * await client.sendAudio({ chatId, audio: "./song.mp3", performer: "Artist", title: "Song" });
+   * await client.sendAudio({ chatId, audio: { source: { media: "./song.mp3" } }, performer: "Artist", title: "Song" });
    * ```
    */
   sendAudio(
@@ -13565,7 +13962,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send general files. On success, the sent Message is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendDocument({ chatId, document: "./report.pdf", caption: "Monthly report" });
+   * await client.sendDocument({ chatId, document: { source: { media: "./report.pdf" } }, caption: "Monthly report" });
    * ```
    */
   sendDocument(
@@ -13575,7 +13972,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendVideo({ chatId, video: "./video.mp4", supportsStreaming: true });
+   * await client.sendVideo({ chatId, video: { source: { media: "./video.mp4" } }, supportsStreaming: true });
    * ```
    */
   sendVideo(
@@ -13595,7 +13992,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
    * @example
    * ```ts
-   * await client.sendVoice({ chatId, voice: "./voice.ogg" });
+   * await client.sendVoice({ chatId, voice: { source: { media: "./voice.ogg" } } });
    * ```
    */
   sendVoice(
@@ -13605,7 +14002,7 @@ export declare class BaseClient extends EventEmitter {
 	As of v.4.0, Telegram clients support rounded square MPEG4 videos of up to 1 minute long.
    * @example
    * ```ts
-   * await client.sendVideoNote({ chatId, videoNote: "./circle.mp4", length: 360 });
+   * await client.sendVideoNote({ chatId, videoNote: { source: { media: "./circle.mp4" } }, length: 360 });
    * ```
    */
   sendVideoNote(
@@ -13830,6 +14227,16 @@ export declare class BaseClient extends EventEmitter {
     params: MethodParameters["getUserProfilePhotos"],
   ): Promise<MethodsLibReturnType["getUserProfilePhotos"]>;
   /**
+   * Use this method to get a list of profile audios for a user. Returns a UserProfileAudios object.
+   * @example
+   * ```ts
+   * const audios = await client.getUserProfileAudios({ userId, limit: 5 });
+   * ```
+   */
+  getUserProfileAudios(
+    params: MethodParameters["getUserProfileAudios"],
+  ): Promise<MethodsLibReturnType["getUserProfileAudios"]>;
+  /**
    * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method requestEmojiStatusAccess. Returns True on success.
    * @example
    * ```ts
@@ -13890,12 +14297,7 @@ export declare class BaseClient extends EventEmitter {
    * ```
    */
   promoteChatMember(
-    params: Omit<
-      MethodParameters["promoteChatMember"],
-      keyof ChatPermissionFlags
-    > & {
-      permissions: ChatPermissionFlags;
-    },
+    params: MethodParameters["promoteChatMember"],
   ): Promise<MethodsLibReturnType["promoteChatMember"]>;
   /**
    * Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True on success.
@@ -14126,7 +14528,7 @@ export declare class BaseClient extends EventEmitter {
    * Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on success.
    * @example
    * ```ts
-   * await client.setChatPhoto(chatId, "./logo.jpg");
+   * await client.setChatPhoto(chatId, { source: { media: "./logo.jpg" } });
    * ```
    */
   setChatPhoto(
@@ -14612,6 +15014,24 @@ export declare class BaseClient extends EventEmitter {
     params: MethodParameters["setMySettings"],
   ): Promise<MethodsLibReturnType["setMySettings"]>;
   /**
+   * Changes the profile photo of the bot. Returns True on success.
+   * @example
+   * ```ts
+   * await client.setMyProfilePhoto({ type: "static", photo: { source: { media: "./avatar.jpg" } } });
+   * ```
+   */
+  setMyProfilePhoto(
+    photo: InputProfilePhoto,
+  ): Promise<MethodsLibReturnType["setMyProfilePhoto"]>;
+  /**
+   * Removes the profile photo of the bot. Requires no parameters. Returns True on success.
+   * @example
+   * ```ts
+   * await client.removeMyProfilePhoto();
+   * ```
+   */
+  removeMyProfilePhoto(): Promise<MethodsLibReturnType["removeMyProfilePhoto"]>;
+  /**
    * Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True on success.
    * @example
    * ```ts
@@ -14640,7 +15060,7 @@ export declare class BaseClient extends EventEmitter {
    * ```
    */
   setMyDefaultAdministratorRights(
-    rights?: ChatPermissionFlags,
+    rights?: UserPermissionFlags & { isAnonymous?: boolean },
     forChannels?: boolean,
   ): Promise<MethodsLibReturnType["setMyDefaultAdministratorRights"]>;
   /**
@@ -15596,7 +16016,17 @@ export declare class PollingClient {
    */
   poll(options: ILoginOptions["polling"]): Promise<void>;
   /**
-   * Closes the polling client, stopping further updates.
+   * Tells Telegram which updates were handled, so that they are not sent again after a restart.
+   * @example
+   * ```ts
+   * // client.destroy() does the same
+   * client.polling.close();
+   * await client.polling.confirmOffset();
+   * ```
+   */
+  confirmOffset(): Promise<void>;
+  /**
+   * Closes the polling client: aborts the current request and stops further updates.
    * @returns The closed state of the polling client.
    * @example
    * ```ts
@@ -15659,7 +16089,10 @@ export declare class WebhookClient {
   ): Promise<void>;
   /**
    * Creates a callback function for handling webhook requests.
-   * @param requestCallback - The callback function to handle requests.
+   * Without `secretToken` the callback accepts requests from anyone who knows the path and emits a warning.
+   * Only `POST` requests with the `application/json` content type are accepted, others are answered with the 405 and 415 statuses.
+   * A request with a body larger than 1 MB is answered with the 413 status and its connection is closed.
+   * @param requestCallback - Handles the requests to other paths than the webhook path, for example a health check. Without it they are answered with the 403 status.
    * @param options - The options for creating the webhook callback.
    * @returns The created callback function.
    * @example
@@ -15750,11 +16183,13 @@ export declare class WorkerClient {
     | BotSubscriptionUpdated
     | MessageGenerationStopped;
   /**
-   * Handles new messages, channel posts, or business messages.
+   * Handles new messages, channel posts, business or guest messages.
    * @param data - The message data.
+   * @param event - The event to emit, defaults to `message`.
    * @example
    * ```ts
    * if (update.message) client.worker.onMessage(update.message);
+   * if (update.channel_post) client.worker.onMessage(update.channel_post, Events.ChannelPost);
    * ```
    */
   onMessage(
@@ -15763,6 +16198,7 @@ export declare class WorkerClient {
       | NonNullable<Update["channel_post"]>
       | NonNullable<Update["business_message"]>
       | NonNullable<Update["guest_message"]>,
+    event?: "message" | "guestMessage" | "channelPost" | "businessMessage",
   ): Message;
   /**
    * Handles new business connections.
@@ -15778,6 +16214,7 @@ export declare class WorkerClient {
   /**
    * Handles edited messages, channel posts, or business messages.
    * @param data - The edited message data.
+   * @param event - The event to emit, defaults to `messageUpdate`.
    * @example
    * ```ts
    * if (update.edited_message) client.worker.onMessageEdit(update.edited_message);
@@ -15788,6 +16225,7 @@ export declare class WorkerClient {
       | NonNullable<Update["edited_message"]>
       | NonNullable<Update["edited_channel_post"]>
       | NonNullable<Update["edited_business_message"]>,
+    event?: "messageUpdate" | "channelPostUpdate" | "businessMessageUpdate",
   ): Message;
   /**
    * Handles deleted business messages.
@@ -15994,6 +16432,17 @@ export declare class WorkerClient {
     data: NonNullable<Update["purchased_paid_media"]>,
   ): PaidMediaPurchased;
   /**
+   * Handles managed bot events.
+   * @param data - The managed bot data.
+   * @example
+   * ```ts
+   * if (update.managed_bot) client.worker.onManagedUpdatedBot(update.managed_bot);
+   * ```
+   */
+  onManagedUpdatedBot(
+    data: NonNullable<Update["managed_bot"]>,
+  ): ManagedBotUpdated;
+  /**
    * Handles bot subscription updates.
    * @param data - The subscription update data.
    * @example
@@ -16155,15 +16604,15 @@ export declare class ClientUser extends User {
   setCommands(
     commands: readonly BotCommand[],
     options?: {
-      /** A list of bot commands to be set as the list of the bot's commands. At most 100 commands can be specified */
-      cope?: BotCommandScope;
+      /** An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault */
+      scope?: BotCommandScope;
       /** A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands */
       languageCode?: LanguageCode;
     },
   ): Promise<true>;
   /**
    * Use this method to get the current list of the bot's commands for the given scope and user language.
-   * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param scope - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code or an empty string
    * @returns Returns an Array of BotCommand objects. If commands aren't set, an empty list is returned.
    * @example
@@ -16172,12 +16621,12 @@ export declare class ClientUser extends User {
    * ```
    */
   fetchCommands(
-    score?: BotCommandScope,
+    scope?: BotCommandScope,
     language?: LanguageCode,
   ): Promise<BotCommand[]>;
   /**
    * Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, higher level commands will be shown to affected users.
-   * @param score - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
+   * @param scope - An object, describing scope of users for which the commands are relevant. Defaults to BotCommandScopeDefault
    * @param language - A two-letter ISO 639-1 language code. If empty, commands will be applied to all users from the given scope, for whose language there are no dedicated commands
    * @returns Returns True on success.
    * @example
@@ -16186,7 +16635,7 @@ export declare class ClientUser extends User {
    * ```
    */
   deleteCommands(
-    score?: BotCommandScope,
+    scope?: BotCommandScope,
     language?: LanguageCode,
   ): Promise<true>;
   /**
@@ -16387,33 +16836,44 @@ export interface ILoginOptions {
     timeout?: number;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** Confirm an update to Telegram only after its async listeners have finished, so that updates interrupted by a crash are sent again after a restart. An update can then arrive twice. Defaults to false */
+    atLeastOnce?: boolean;
   };
   webhook?: {
     url: string;
+    /** The port of the webhook server. By default the port of `url`: 443 for https and 80 for http. Behind a reverse proxy pass the local port */
     port?: number;
+    /** The host the webhook server listens on. By default all interfaces; the host of `url` is the public address and is not used */
     host?: string;
     path?: string;
     certificate?: Buffer | ReadStream | string;
     ipAddress?: string;
     maxConnections?: number;
     tlsOptions?: TlsOptions;
+    /** Handles the requests to other paths than the webhook path, for example a health check. Without it they are answered with the 403 status */
     requestCallback?: RequestListener;
     allowedUpdates?: ReadonlyArray<Exclude<keyof Update, "update_id">>;
     dropPendingUpdates?: boolean;
+    /** The secret token that Telegram sends in every webhook request. A random token is generated if it is not set */
     secretToken?: string;
   };
+  /** How long to wait, in milliseconds, for polling or the webhook server to start before login fails */
+  timeout?: number;
 }
 
 /** Interface representing client options. */
 export interface ClientOptions {
   offset?: number;
   restOptions?: IRestOptions;
+  /** Maximum number of chats kept in the cache, the ones without updates for the longest time are removed first. Pass 0 to disable, -1 for no limit. Defaults to 10000. */
   chatCacheMaxSize?: number;
+  /** Maximum number of users kept in the cache, the ones without updates for the longest time are removed first. Pass 0 to disable, -1 for no limit. Defaults to 10000. */
   userCacheMaxSize?: number;
-  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 1000. */
+  /** Maximum number of processed updates kept in `client.updates`, the oldest are removed first. Pass 0 to disable, -1 for no limit. Defaults to 0: a kept update keeps its message, users and chats in memory and slows the garbage collector. */
   updateCacheMaxSize?: number;
   userCacheFilter?: (user: User) => boolean;
   chatCacheFilter?: (chat: Chat) => boolean;
+  /** Pause in milliseconds after an empty getUpdates response when long polling is off (`timeout: 0`). With updates or with long polling the next request is sent at once. After an error the pause doubles from 1 second up to 1 minute; on 401, 404 and 409 polling stops and `disconnect` is emitted. Defaults to 300. */
   pollingTimeout?: number;
 }
 
@@ -16489,13 +16949,14 @@ export declare class TelegramClient extends BaseClient {
    */
   login(options?: ILoginOptions): Promise<void>;
   /**
-   * Destroys the client, closing all connections.
+   * Destroys the client: stops receiving updates, waits for the async event listeners that are still running, then closes all connections.
+   * @param options - The longest time to wait for the listeners, in milliseconds; without it the client waits for all of them.
    * @example
    * ```ts
-   * process.once("SIGINT", () => client.destroy());
+   * process.once("SIGTERM", () => client.destroy({ timeout: 10_000 }));
    * ```
    */
-  destroy(): Promise<void>;
+  destroy(options?: { timeout?: number }): Promise<void>;
   /**
    * Asynchronously disposes of the client, closing all connections.
    * Implements `Symbol.asyncDispose` by calling `destroy()`.
@@ -16639,13 +17100,32 @@ export declare class WebhookInfo extends Base {
    */
   delete(dropPendingUpdates?: boolean): Promise<true>;
   /** Return the timestamp most recent error that happened when trying to deliver an update via webhook, in milliseconds */
-  get lastedTimestamp(): Date | null;
+  get lastedTimestamp(): number | null;
   /** Date for the most recent error that happened when trying to deliver an update via webhook */
   get lastedAt(): Date | null;
   /** Return the timestamp most recent error that happened when trying to synchronize available updates with Telegram datacenters, in milliseconds */
   get synchronizatedTimestamp(): number | null;
   /** Date of the most recent error that happened when trying to synchronize available updates with Telegram datacenters */
   get synchronizatedAt(): Date | null;
+}
+
+export declare class UserRating {
+  /** @param data - Data about the rating of a user based on their Telegram Star spendings */
+  constructor(data: import("@telegram.ts/types").UserRating);
+  /** Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern */
+  level: number;
+  /** Numerical value of the user's rating; the higher the rating, the better */
+  rating: number;
+  /** The rating value required to get the current level */
+  currentLevel: number;
+  /** The rating value required to get to the next level; omitted if the maximum level was reached */
+  nextLevel?: number;
+  /**
+   * Checks if this UserRating is equal to another UserRating.
+   * @param other - The other object to compare with.
+   * @returns True if both objects are instances of UserRating and are equal based on key properties, otherwise false.
+   */
+  equals(other: UserRating): boolean;
 }
 
 export declare class ChatFullInfo extends Chat {
@@ -16664,6 +17144,8 @@ export declare class ChatFullInfo extends Chat {
   override _patch(
     data: import("@telegram.ts/types").ChatFullInfo,
   ): import("@telegram.ts/types").ChatFullInfo;
+  /** True, if paid media messages can be sent or forwarded to the channel chat. The field is available only for channel chats. */
+  canSendPaidMedia?: boolean;
   /** The accent color ID of the chat. */
   accentColorId?: number;
   /** The maximum number of reactions allowed in the chat. */
@@ -16704,12 +17186,35 @@ export declare class ChatFullInfo extends Chat {
   };
   /** The personal chat associated with this chat. */
   personalChat?: Chat;
+  /** For private chats, the rating of the user if any */
+  userRating?: UserRating;
   /** The available reactions in the chat. */
   availableReactions?: ReactionType[];
   /** The custom emoji ID for the chat background. */
   backgroundCustomEmojiId?: string;
   /** The profile accent color ID of the chat. */
   profileAccentColorId?: number;
+  /** The color scheme based on a unique gift that must be used for the chat's name, message replies and link previews */
+  uniqueGiftColors?: {
+    /** Custom emoji identifier of the unique gift's model */
+    modelCustomEmojiId: string;
+    /** Custom emoji identifier of the unique gift's symbol */
+    symbolCustomEmojiId: string;
+    /** Light theme colors */
+    lightTheme: {
+      /** Main color used in light theme; RGB format */
+      mainColor: number;
+      /** List of 1-3 additional colors used in light theme; RGB format */
+      otherColors: number[];
+    };
+    /** Dark theme colors */
+    darkTheme: {
+      /** Main color used in dark theme; RGB format */
+      mainColor: number;
+      /** List of 1-3 additional colors used in dark theme; RGB format */
+      otherColors: number[];
+    };
+  };
   /** The custom emoji ID for the profile background. */
   profileBackgroundCustomEmojiId?: string;
   /** The custom emoji ID for the emoji status. */
@@ -16843,7 +17348,7 @@ export declare class UserChatBoosts {
   [Symbol.iterator](): IterableIterator<ChatBoost>;
 }
 
-export declare class StickerSet {
+export declare class StickerSet extends Base {
   /**
    * @param client - The client that instantiated this
    * @param data - Data about the represents a sticker
@@ -16862,6 +17367,69 @@ export declare class StickerSet {
   stickers: Sticker[];
   /** Sticker set thumbnail in the .WEBP, .TGS, or .WEBM format */
   thumbnail?: Photo;
+  /**
+   * Adds a new sticker to the set. The set must be created by the bot.
+   * @param userId - User identifier of the sticker set owner
+   * @param sticker - Information about the added sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.add(ownerId, { sticker: fileId, format: "static", emoji_list: ["😺"] });
+   * ```
+   */
+  add(
+    userId: string | number,
+    sticker: MethodParameters["addStickerToSet"]["sticker"],
+  ): Promise<true>;
+  /**
+   * Replaces an existing sticker in the set with a new one.
+   * @param userId - User identifier of the sticker set owner
+   * @param oldSticker - The replaced sticker or its file identifier
+   * @param sticker - Information about the added sticker
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.replace(ownerId, set.stickers[0], { sticker: fileId, format: "static", emoji_list: ["😺"] });
+   * ```
+   */
+  replace(
+    userId: string | number,
+    oldSticker: string | Sticker,
+    sticker: MethodParameters["replaceStickerInSet"]["sticker"],
+  ): Promise<true>;
+  /**
+   * Sets the title of the set and updates `title`.
+   * @param title - Sticker set title, 1-64 characters
+   * @returns Returns True on success.
+   */
+  setTitle(title: string): Promise<true>;
+  /**
+   * Sets the thumbnail of a regular or mask sticker set. Without a thumbnail the first sticker is used.
+   * @param userId - User identifier of the sticker set owner
+   * @param format - Format of the thumbnail: “static”, “animated” or “video”
+   * @param thumbnail - The thumbnail file
+   * @returns Returns True on success.
+   * @example
+   * ```ts
+   * await set.setThumbnail(ownerId, "static", createReadStream("./thumbnail.webp"));
+   * ```
+   */
+  setThumbnail(
+    userId: string | number,
+    format: MethodParameters["setStickerSetThumbnail"]["format"],
+    thumbnail?: MethodParameters["setStickerSetThumbnail"]["thumbnail"],
+  ): Promise<true>;
+  /**
+   * Sets the thumbnail of a custom emoji sticker set. Without an identifier the first sticker is used.
+   * @param customEmojiId - Custom emoji identifier of a sticker from the set
+   * @returns Returns True on success.
+   */
+  setCustomEmojiThumbnail(customEmojiId?: string): Promise<true>;
+  /**
+   * Deletes the set. The set must be created by the bot.
+   * @returns Returns True on success.
+   */
+  delete(): Promise<true>;
 }
 
 export declare class RevenueWithdrawalState {
@@ -17262,11 +17830,16 @@ export type MarkupOptions = {
 /** Represents an inline keyboard for Telegram bots. */
 export declare class InlineKeyboardBuilder {
   readonly inline_keyboard: InlineKeyboardButton[][];
+  readonly force_reply?: boolean;
   /**
    * Creates an instance of InlineKeyboard.
    * @param inline_keyboard - A 2D array of inline keyboard buttons.
+   * @param force_reply - Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'. The value of the field can't be changed when the inline keyboard is edited.
    */
-  constructor(inline_keyboard?: InlineKeyboardButton[][]);
+  constructor(
+    inline_keyboard?: InlineKeyboardButton[][],
+    force_reply?: boolean,
+  );
   /**
    * Adds buttons to the last row of the inline keyboard.
    * @param buttons - The buttons to add.
@@ -17593,6 +18166,26 @@ export declare class InlineKeyboardBuilder {
    * const copy = keyboard.clone().text("Back", "back");
    * ```
    */
+  /**
+   * Adds a disabled button that does nothing.
+   * @param text - The button text.
+   * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * keyboard.disabled("Sold out");
+   * ```
+   */
+  disabled(text: string): this;
+  /**
+   * Creates a disabled button that does nothing.
+   * @param text - The button text.
+   * @returns The disabled button.
+   * @example
+   * ```ts
+   * keyboard.add(InlineKeyboardBuilder.disabled("Sold out"));
+   * ```
+   */
+  static disabled(text: string): InlineKeyboardButton;
   clone(): InlineKeyboardBuilder;
   /**
    * Combines the current inline keyboard with another one.
@@ -17654,6 +18247,8 @@ export declare class KeyboardBuilder {
   is_persistent?: boolean;
   /** Indicates whether the keyboard is selective. */
   selective?: boolean;
+  /** Indicates whether the reply interface must be shown to the user. */
+  force_reply?: boolean;
   /** Indicates whether the keyboard is a one-time keyboard. */
   one_time_keyboard?: boolean;
   /** Indicates whether the keyboard should be resized. */
@@ -17959,6 +18554,20 @@ export declare class KeyboardBuilder {
    * ```
    */
   oneTime(isEnabled?: boolean): this;
+  /**
+   * Sets the keyboard as force reply or not.
+   * @param force - Pass True if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'.
+   * @returns The current instance for chaining.
+   * @example
+   * ```ts
+   * replyKeyboard.text("Cancel").forceReply();
+   * ```
+   */
+  forceReply(force?: boolean): this;
+  /**
+   * @deprecated Use {@link KeyboardBuilder.forceReply} instead. Unlike `forceReply()`, calling it without an argument turns force reply off.
+   */
+  forceReplay(force?: boolean): this;
   /**
    * Sets the keyboard to be resized or not.
    * @param isEnabled - Indicates whether the keyboard should be resized.
@@ -18649,9 +19258,9 @@ export declare const DefaultPollingParameters: {
 };
 
 export declare const DefaultClientParameters: {
-  readonly chatCacheMaxSize: -1;
-  readonly userCacheMaxSize: -1;
-  readonly updateCacheMaxSize: 1000;
+  readonly chatCacheMaxSize: 10000;
+  readonly userCacheMaxSize: 10000;
+  readonly updateCacheMaxSize: 0;
   readonly pollingTimeout: 300;
   readonly restOptions: {
     readonly agent: (parsedUrl: { protocol?: string | null }) => http.Agent;
@@ -18665,13 +19274,13 @@ export declare const Events: {
   readonly Disconnect: "disconnect";
   readonly RawUpdate: "rawUpdate";
   readonly Message: "message";
-  readonly GuestMessage: "message";
-  readonly ChannelPost: "message";
-  readonly BusinessMessage: "message";
+  readonly GuestMessage: "guestMessage";
+  readonly ChannelPost: "channelPost";
+  readonly BusinessMessage: "businessMessage";
   readonly BusinessConnection: "businessConnection";
   readonly EditedMessage: "messageUpdate";
-  readonly EditedChannelPost: "messageUpdate";
-  readonly EditedBusinessMessage: "messageUpdate";
+  readonly EditedChannelPost: "channelPostUpdate";
+  readonly EditedBusinessMessage: "businessMessageUpdate";
   readonly DeletedBusinessMessages: "deletedBusinessMessages";
   readonly MessageReaction: "messageReaction";
   readonly MessageReactionCount: "messageReactionCount";
@@ -18693,6 +19302,7 @@ export declare const Events: {
   readonly ChatJoinRequest: "chatJoinRequest";
   readonly ChatBoost: "chatBoost";
   readonly RemovedChatBoost: "removedChatBoost";
+  readonly PurchasedPaidMedia: "purchasedPaidMedia";
   readonly ManagedBotUpdated: "managedBotUpdated";
   readonly Subscription: "subscription";
   readonly MessageGenerationStopped: "messageGenerationStopped";
@@ -18741,17 +19351,27 @@ export declare const ApiPermissionsFlags: {
   readonly promoteMembers: "can_promote_members";
   readonly sendMessages: "can_send_messages";
   readonly sendMediaMessages: "can_send_media_messages";
+  readonly sendAudios: "can_send_audios";
+  readonly sendDocuments: "can_send_documents";
+  readonly sendPhotos: "can_send_photos";
+  readonly sendVideos: "can_send_videos";
+  readonly sendVideoNotes: "can_send_video_notes";
+  readonly sendVoiceNotes: "can_send_voice_notes";
+  readonly reactToMessages: "can_react_to_messages";
   readonly sendPolls: "can_send_polls";
   readonly sendOtherMessages: "can_send_other_messages";
   readonly addWebPagePreviews: "can_add_web_page_previews";
-  readonly manageVoiceChats: "can_manage_voice_chats";
-  readonly beEdited: "can_be_edited";
+  readonly manageVideoChats: "can_manage_video_chats";
   readonly manageChat: "can_manage_chat";
   readonly postStories: "can_post_stories";
   readonly editStories: "can_edit_stories";
   readonly deleteStories: "can_delete_stories";
   readonly manageTopics: "can_manage_topics";
+  readonly manageTags: "can_manage_tags";
+  readonly editTag: "can_edit_tag";
   readonly manageDirectMessages: "can_manage_direct_messages";
+  readonly welcomeMessages: "can_send_welcome_messages";
+  readonly isAnonymous: "is_anonymous";
 };
 
 /**
@@ -18772,6 +19392,21 @@ export declare function toApiFormat(
 >;
 
 /**
+ * Reads permissions from the API format.
+ * @param data - The API object with the permission fields.
+ * @param flags - The permissions to read, all known ones by default.
+ * @returns The permission object with the permissions present in the data.
+ * @example
+ * ```ts
+ * const permissions = fromApiFormat({ can_send_messages: true }); // { sendMessages: true }
+ * ```
+ */
+export declare function fromApiFormat(
+  data: object,
+  flags?: readonly (keyof typeof ApiPermissionsFlags | (string & {}))[],
+): Partial<Record<keyof typeof ApiPermissionsFlags, boolean>>;
+
+/**
  * Represents an HTTP response error received from Telegram API.
  * Extends the base `TelegramError` class to include specific details about the error response.
  */
@@ -18779,13 +19414,17 @@ export declare class HTTPResponseError extends Error {
   description: string;
   code: string | number;
   parameters: IRequestFailt["parameters"];
+  /** In case of exceeding flood control, the number of seconds left to wait before the request can be repeated */
+  retryAfter?: number;
+  /** The group has been migrated to a supergroup with the specified identifier */
+  migrateToChatId?: string;
   /**
    * @param response - The response data received from the Telegram API.
    * @param request - The original HTTP response object.
    */
   constructor(response: IRequestFailt, request?: Response);
   /**
-   * The URL of the request that caused the error.
+   * The URL of the request that caused the error, with the bot token replaced by `bot***`.
    * @returns The URL of the request, or null if not available.
    */
   get url(): string | null;
@@ -18826,6 +19465,10 @@ export declare enum ErrorCodes {
   InvalidEphemeralMessageId = "INVALID_EPHEMERAL_MESSAGE_ID",
   WidgetNotShared = "WIDGET_NOT_SHARED",
   ComponentNotCollected = "COMPONENT_NOT_COLLECTED",
+  FileNotFound = "FILE_NOT_FOUND",
+  CollectorEnded = "COLLECTOR_ENDED",
+  GiftNotManageable = "GIFT_NOT_MANAGEABLE",
+  NotBusinessMessage = "NOT_BUSINESS_MESSAGE",
 }
 
 export declare const ErrorMessages: {
@@ -18848,6 +19491,8 @@ export declare const ErrorMessages: {
   readonly INVALID_FILE_NAME: "The name file is not valid. Please open issue https://github.com/telegramsjs/Telegramsjs/issues";
   readonly WIDGET_NOT_SHARED: "The widget is not shared, so its shared data can't be edited.";
   readonly COMPONENT_NOT_COLLECTED: "The component collector ended without a button press. Reason: ${reason}.";
+  readonly COLLECTOR_ENDED: "The collector ended before the next item was collected. Reason: ${reason}.";
+  readonly FILE_NOT_FOUND: "The local file passed in source.media does not exist: ${path}.";
 };
 
 /**
@@ -18904,7 +19549,7 @@ export declare class StarTransactions {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").StarTransactions,
   );
-  /** The list of transactions */
+  /** The list of transactions by their id. A refund has the id of the original transaction, so if both are in the list, the key of the refund is `${id}:refund` */
   transactions: Collection<string, StarTransaction>;
   /**
    * Makes the class iterable, returning each `StarTransaction` object.
@@ -18916,6 +19561,6 @@ export declare class StarTransactions {
   [Symbol.iterator](): IterableIterator<StarTransaction>;
 }
 
-export declare const version: "4.17.0";
+export declare const version: "4.18.0";
 
 export * from "./telegram/index";
