@@ -23,6 +23,7 @@ const { Voice } = require("../media/Voice");
 const { Widget } = require("../media/Widget");
 const { PaidMediaInfo } = require("../media/paid/PaidMediaInfo");
 const { LivePhoto } = require("../media/LivePhoto");
+const { Invoice } = require("../invoice/Invoice");
 const { SuccessfulPayment } = require("../invoice/SuccessfulPayment");
 const { Location } = require("../misc/Location");
 const { Venue } = require("../misc/Venue");
@@ -320,10 +321,42 @@ class Message extends Base {
 
     if ("story" in data) {
       /**
-       * For replies to a story, the original message
+       * Message is a forwarded story
        * @type {Story | undefined}
        */
       this.story = new Story(this.client, data.story);
+    }
+
+    if ("reply_to_story" in data) {
+      /**
+       * For replies to a story, the original story
+       * @type {Story | undefined}
+       */
+      this.originalStory = new Story(this.client, data.reply_to_story);
+    }
+
+    if ("media_group_id" in data) {
+      /**
+       * The unique identifier inside this chat of a media message group this message belongs to
+       * @type {string | undefined}
+       */
+      this.mediaGroupId = data.media_group_id;
+    }
+
+    if ("has_media_spoiler" in data) {
+      /**
+       * True, if the message media is covered by a spoiler animation
+       * @type {true | undefined}
+       */
+      this.mediaSpoiler = data.has_media_spoiler;
+    }
+
+    if ("reply_markup" in data) {
+      /**
+       * Inline keyboard attached to the message. login_url buttons are represented as ordinary url buttons.
+       * @type {import("@telegram.ts/types").InlineKeyboardMarkup | undefined}
+       */
+      this.replyMarkup = data.reply_markup;
     }
 
     if ("via_bot" in data) {
@@ -459,6 +492,14 @@ class Message extends Base {
        * @type {import("../misc/user/User").User | undefined}
        */
       this.leftChatMember = this.client.users._add(data.left_chat_member);
+    }
+
+    if ("pinned_message" in data) {
+      /**
+       * Service message: the specified message was pinned
+       * @type {Message | undefined}
+       */
+      this.pinnedMessage = new Message(this.client, data.pinned_message);
     }
 
     if ("new_chat_title" in data) {
@@ -617,6 +658,14 @@ class Message extends Base {
        * @type {string | undefined}
        */
       this.migrateFromChatId = String(data.migrate_from_chat_id);
+    }
+
+    if ("invoice" in data) {
+      /**
+       * Message is an invoice for a payment, information about the invoice.
+       * @type {Invoice | undefined}
+       */
+      this.invoice = new Invoice(this.client, data.invoice);
     }
 
     if ("successful_payment" in data) {

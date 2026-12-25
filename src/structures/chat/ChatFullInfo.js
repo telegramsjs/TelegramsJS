@@ -68,6 +68,20 @@ class ChatFullInfo extends Chat {
       this.forum = data.is_forum;
     }
 
+    /**
+     * True, if the chat is the direct messages chat of a channel
+     * @type {boolean}
+     */
+    this.isDirectMessage = Boolean(data.is_direct_messages);
+
+    if ("can_send_paid_media" in data) {
+      /**
+       * True, if paid media messages can be sent or forwarded to the channel chat. The field is available only for channel chats.
+       * @type {boolean | undefined}
+       */
+      this.canSendPaidMedia = data.can_send_paid_media;
+    }
+
     if ("accent_color_id" in data) {
       /**
        * The accent color ID of the chat.

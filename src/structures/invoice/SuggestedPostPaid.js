@@ -22,7 +22,7 @@ class SuggestedPostPaid {
      */
     this.currency = data.currency;
 
-    if ("amout" in data) {
+    if ("amount" in data) {
       /**
        * The amount of the currency that was received by the channel in nanograms; for payments in TON grams only
        * @type {number | undefined}

@@ -2005,6 +2005,11 @@ export declare class MessageEntities extends Base {
    */
   get blockquote(): ReadonlyCollection<number, SearchResult>;
   /**
+   * Retrieves all expandable blockquote entities from the message.
+   * @returns A collection of expandable blockquote entities.
+   */
+  get expandableBlockquote(): ReadonlyCollection<number, SearchResult>;
+  /**
    * Retrieves all code entities from the message.
    * @returns A collection of code entities.
    */
@@ -2073,6 +2078,7 @@ export declare class MessageEntities extends Base {
       | "strikethrough"
       | "spoiler"
       | "blockquote"
+      | "expandable_blockquote"
       | "code"
       | "pre"
       | "text_link"
@@ -2102,24 +2108,28 @@ export declare class MessageEntities extends Base {
    * ```
    */
   [Symbol.iterator](): Generator<
-    SearchResult & {
-      type:
-        | "mention"
-        | "hashtag"
-        | "cashtag"
-        | "botCommand"
-        | "url"
-        | "email"
-        | "phoneNumber"
-        | "bold"
-        | "italic"
-        | "underline"
-        | "strikethrough"
-        | "spoiler"
-        | "blockquote"
-        | "code"
-        | "dateTime";
-    } & (
+    SearchResult &
+      (
+        | {
+            type:
+              | "mention"
+              | "hashtag"
+              | "cashtag"
+              | "botCommand"
+              | "url"
+              | "email"
+              | "phoneNumber"
+              | "bankCardNumber"
+              | "tonAddress"
+              | "bold"
+              | "italic"
+              | "underline"
+              | "strikethrough"
+              | "spoiler"
+              | "blockquote"
+              | "expandableBlockquote"
+              | "code";
+          }
         | { type: "pre"; language?: LanguageCode }
         | { type: "textLink"; url: string }
         | { type: "textMention"; user: User }
@@ -4052,6 +4062,8 @@ export declare class Audio extends InputFile {
   duration: number;
   /** Performer of the audio as defined by sender or by audio tags */
   performer?: string;
+  /** Title of the audio as defined by sender or by audio tags */
+  title?: string;
   /** Original filename as defined by sender */
   name?: string;
   /** Thumbnail of the album cover to which the music file belongs */
@@ -4722,6 +4734,8 @@ export class UniqueGift extends Base {
     sticker: Sticker;
     /** The number of unique gifts that receive this model for every 1000 gift upgrades. Always 0 for crafted gifts */
     rarityPerMille: number;
+    /** Rarity of the model if it is a crafted model. Currently, can be “uncommon”, “rare”, “epic”, or “legendary” */
+    rarity?: "uncommon" | "rare" | "epic" | "legendary";
   };
   /** Symbol of the gift */
   symbol: {
@@ -5041,6 +5055,8 @@ export declare class PaidMedia extends Base {
   photo?: Photo[];
   /** The video */
   video?: Video;
+  /** The live photo */
+  livePhoto?: LivePhoto;
 
   /**
    * @example
@@ -5051,6 +5067,7 @@ export declare class PaidMedia extends Base {
   isPreview(): this is this & {
     video?: undefined;
     photo?: undefined;
+    livePhoto?: undefined;
   };
 
   /**
@@ -5071,6 +5088,16 @@ export declare class PaidMedia extends Base {
    */
   isVideo(): this is this & {
     video: Video;
+  };
+
+  /**
+   * @example
+   * ```ts
+   * if (paidMedia.isLivePhoto()) console.log(paidMedia.livePhoto.duration);
+   * ```
+   */
+  isLivePhoto(): this is this & {
+    livePhoto: LivePhoto;
   };
 }
 
@@ -7990,8 +8017,16 @@ export declare class Message extends Base {
   externalReply?: ExternalReplyInfo;
   /** For replies that quote part of the original message, the quoted part of the message */
   quote?: TextQuote;
-  /** For replies to a story, the original message */
+  /** Message is a forwarded story */
   story?: Story;
+  /** For replies to a story, the original story */
+  originalStory?: Story;
+  /** The unique identifier inside this chat of a media message group this message belongs to */
+  mediaGroupId?: string;
+  /** True, if the message media is covered by a spoiler animation */
+  mediaSpoiler?: true;
+  /** Inline keyboard attached to the message. login_url buttons are represented as ordinary url buttons. */
+  replyMarkup?: import("@telegram.ts/types").InlineKeyboardMarkup;
   /** Bot through which the message was sent */
   viaBot?: User;
   /** For a message sent by a guest bot, this is the user whose original message triggered the bot's response. */
@@ -8033,6 +8068,8 @@ export declare class Message extends Base {
   newChatMembers?: Collection<string, User>;
   /** A member was removed from the group, information about them (this member may be the bot itself) */
   leftChatMember?: User;
+  /** Service message: the specified message was pinned */
+  pinnedMessage?: Message;
   /** A chat title was changed to this value */
   newChatTitle?: string;
   /** A chat photo was change to this value */
@@ -8078,6 +8115,8 @@ export declare class Message extends Base {
   migrateToChatId?: string;
   /** The supergroup has been migrated from a group with the specified identifier */
   migrateFromChatId?: string;
+  /** Message is an invoice for a payment, information about the invoice. */
+  invoice?: Invoice;
   /** Message is a service message about a successful payment, information about the payment. */
   successfulPayment?: SuccessfulPayment;
   /** Message is a service message about a refunded payment, information about the payment. */
@@ -9382,6 +9421,8 @@ declare class RichBlockTable extends Base {
   isBordered?: true;
   /** True, if the table is striped */
   isStriped?: true;
+  /** True, if table cells have smaller indents */
+  isCompact?: true;
   /** Caption of the table */
   caption?: import("@telegram.ts/types").RichText;
 }
@@ -14976,7 +15017,7 @@ export declare class BaseClient extends EventEmitter {
    * Changes the profile photo of the bot. Returns True on success.
    * @example
    * ```ts
-   * await client.setMyProfilePhoto({ type: "static", photo: "./avatar.jpg" });
+   * await client.setMyProfilePhoto({ type: "static", photo: { source: { media: "./avatar.jpg" } } });
    * ```
    */
   setMyProfilePhoto(
@@ -17103,6 +17144,8 @@ export declare class ChatFullInfo extends Chat {
   override _patch(
     data: import("@telegram.ts/types").ChatFullInfo,
   ): import("@telegram.ts/types").ChatFullInfo;
+  /** True, if paid media messages can be sent or forwarded to the channel chat. The field is available only for channel chats. */
+  canSendPaidMedia?: boolean;
   /** The accent color ID of the chat. */
   accentColorId?: number;
   /** The maximum number of reactions allowed in the chat. */

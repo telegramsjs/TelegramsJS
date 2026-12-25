@@ -248,6 +248,11 @@ class RichBlockTable extends Base {
       this.isStriped = data.is_striped;
     }
 
+    if (data.is_compact) {
+      /** True, if table cells have smaller indents */
+      this.isCompact = data.is_compact;
+    }
+
     if (data.caption) {
       /** Caption of the table */
       this.caption = data.caption;

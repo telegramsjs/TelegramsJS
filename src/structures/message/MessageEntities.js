@@ -156,6 +156,14 @@ class MessageEntities extends Base {
   }
 
   /**
+   * Retrieves all expandable blockquote entities from the message.
+   * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult>} A collection of expandable blockquote entities.
+   */
+  get expandableBlockquote() {
+    return this.searchEntity("expandable_blockquote");
+  }
+
+  /**
    * Retrieves all code entities from the message.
    * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult>} A collection of code entities.
    */
@@ -215,7 +223,7 @@ class MessageEntities extends Base {
 
   /**
    * Searches for a specific type of entity in the message.
-   * @param {"mention" | "hashtag" | "cashtag" | "bot_command" | "url" | "email" | "phone_number" | "bank_card_number" | "ton_address" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "code" | "pre" | "text_link" | "text_mention" | "custom_emoji" | "date_time"} searchType - The type of entity to search for.
+   * @param {"mention" | "hashtag" | "cashtag" | "bot_command" | "url" | "email" | "phone_number" | "bank_card_number" | "ton_address" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "expandable_blockquote" | "code" | "pre" | "text_link" | "text_mention" | "custom_emoji" | "date_time"} searchType - The type of entity to search for.
    * @returns {import("@telegram.ts/collection").ReadonlyCollection<number, SearchResult & ({ language?: import("../../client/interfaces/Language").LanguageCode } | { url: string } | { user: User } | { customEmojiId: string } | { unixTime: number; timeFormat: "r" | `${"w" | ""}${"d" | "D" | ""}${"t" | "T" | ""}` })>} A collection of found entities.
    */
   searchEntity(searchType) {
@@ -251,7 +259,7 @@ class MessageEntities extends Base {
   /**
    * Enables iteration over the message entities.
    * @returns {Generator<(SearchResult & ({ type: "mention" | "hashtag" | "cashtag" | "botCommand" | "url" | "email" |
-      "phoneNumber" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "code" | "dateTime" | { type: "pre", language?: import("../../client/interfaces/Language").LanguageCode } | { type: "text_link", url: string } | { type: "text_mention", user: User } | { type: "customEmoji", customEmojiId: string } | { type: "dateTime"; unixTime: number; timeFormat: "r" | `${"w" | ""}${"d" | "D" | ""}${"t" | "T" | ""}` } }))>} An iterator over the message entities.
+      "phoneNumber" | "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "blockquote" | "expandableBlockquote" | "bankCardNumber" | "tonAddress" | "code" | "dateTime" | { type: "pre", language?: import("../../client/interfaces/Language").LanguageCode } | { type: "text_link", url: string } | { type: "text_mention", user: User } | { type: "customEmoji", customEmojiId: string } | { type: "dateTime"; unixTime: number; timeFormat: "r" | `${"w" | ""}${"d" | "D" | ""}${"t" | "T" | ""}` } }))>} An iterator over the message entities.
    */
   *[Symbol.iterator]() {
     /** @type {(keyof MessageEntities)[]} */
@@ -263,12 +271,15 @@ class MessageEntities extends Base {
       "url",
       "email",
       "phoneNumber",
+      "bankCardNumber",
+      "tonAddress",
       "bold",
       "italic",
       "underline",
       "strikethrough",
       "spoiler",
       "blockquote",
+      "expandableBlockquote",
       "code",
       "pre",
       "textLink",
