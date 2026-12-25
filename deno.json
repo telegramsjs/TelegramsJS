@@ -10,6 +10,10 @@
     "node-fetch": "npm:@types/node-fetch@^2.6.11",
     "sandwich-stream": "npm:sandwich-stream@^2.0.2"
   },
+  "minimumDependencyAge": {
+    "age": "P1D",
+    "exclude": ["npm:telegramsjs", "npm:@telegram.ts/types", "npm:@telegram.ts/collection"]
+  },
   "unstable": ["sloppy-imports"],
   "publish": {
     "include": ["mod.js", "typings/**/*.d.ts", "README.md", "CHANGELOG.md", "LICENSE"]
