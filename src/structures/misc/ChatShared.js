@@ -1,9 +1,9 @@
 // @ts-check
+const { isDeepStrictEqual } = require("node:util");
 const { Base } = require("../Base");
 const { Photo } = require("../media/Photo");
 const { Chat } = require("../chat/Chat");
 const { UserPermissions } = require("../../util/permission/UserPermissions");
-const { isDeepStrictEqual } = require("../../util/Utils");
 
 class ChatShared extends Base {
   /**

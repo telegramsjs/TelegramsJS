@@ -1,7 +1,7 @@
 // @ts-check
+const { isDeepStrictEqual } = require("node:util");
 const { Base } = require("../Base");
 const { Sticker } = require("../media/Sticker");
-const { isDeepStrictEqual } = require("../../util/Utils");
 
 /**
  * @typedef {import("../../types").MethodParameters} MethodParameters

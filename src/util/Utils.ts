@@ -1,4 +1,3 @@
-import { deepStrictEqual } from "node:assert";
 import { Collection } from "@telegram.ts/collection";
 
 const isObject = (obj: any): obj is Record<string, any> =>
@@ -68,24 +67,6 @@ function flatten(
 }
 
 /**
- * Compares two values for deep strict equality.
- *
- * Returns `true` if the values are deeply equal, otherwise `false`.
- *
- * @param current - The first value to compare.
- * @param expect - The second value to compare against.
- * @returns `true` if values are deeply equal, otherwise `false`.
- */
-function isDeepStrictEqual(current: unknown, expect: unknown): boolean {
-  try {
-    deepStrictEqual(current, expect);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Replaces bot tokens in API and file URLs with `bot***`.
  * @param text - The text that may contain a URL with the token.
  * @returns The text without the token.
@@ -107,4 +88,4 @@ function redactError<T>(err: T): T {
   return err;
 }
 
-export { flatten, isDeepStrictEqual, redactToken, redactError };
+export { flatten, redactToken, redactError };
