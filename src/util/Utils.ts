@@ -32,7 +32,7 @@ function flatten(
     ) {
       return value;
     } else if (value instanceof Collection) {
-      return [...value.values()];
+      return value.toArray();
     } else if (Array.isArray(value)) {
       return value.map(format);
     } else if (isObject(value)) {

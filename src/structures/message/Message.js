@@ -1507,7 +1507,7 @@ class Message extends Base {
 
     return new Promise((resolve, reject) => {
       collector.once(CollectorEvents.End, (collected, reason) => {
-        const [callbackQuery] = collected.values();
+        const callbackQuery = collected.first();
         if (callbackQuery) {
           resolve(callbackQuery);
         } else {

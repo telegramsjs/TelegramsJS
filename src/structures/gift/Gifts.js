@@ -29,8 +29,8 @@ class Gifts {
   equals(other) {
     if (!other || !(other instanceof Gifts)) return false;
 
-    const thisGifts = Array.from(this.gifts).map(([_, gift]) => gift);
-    const otherGifts = Array.from(other.gifts).map(([_, gift]) => gift);
+    const thisGifts = this.gifts.toArray();
+    const otherGifts = other.gifts.toArray();
 
     return (
       thisGifts.length === otherGifts.length &&

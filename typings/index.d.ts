@@ -19549,7 +19549,7 @@ export declare class StarTransactions {
     client: TelegramClient | BaseClient,
     data: import("@telegram.ts/types").StarTransactions,
   );
-  /** The list of transactions */
+  /** The list of transactions by their id. A refund has the id of the original transaction, so if both are in the list, the key of the refund is `${id}:refund` */
   transactions: Collection<string, StarTransaction>;
   /**
    * Makes the class iterable, returning each `StarTransaction` object.

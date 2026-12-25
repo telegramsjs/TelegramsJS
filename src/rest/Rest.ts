@@ -280,6 +280,7 @@ class Rest extends EventEmitter {
       if ("parameters" in response) {
         if (response.parameters.retry_after) {
           if (this.options?.enableRateLimit) {
+            this.rateLimitState.sweep((until) => until <= Date.now());
             this.rateLimitState.set(
               rateLimitKey,
               Date.now() + response.parameters.retry_after * 1000,
