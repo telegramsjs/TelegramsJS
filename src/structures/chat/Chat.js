@@ -111,6 +111,17 @@ class Chat extends Base {
   }
 
   /**
+   * Creates a clone of the current instance
+   * @returns {this} A clone of the current instance
+   * @override
+   */
+  _clone() {
+    const { constructor: Structure } = /** @type {any} */ (this);
+    const data = { id: this.id, type: this.#chatType };
+    return Object.assign(new Structure(this.client, data), this);
+  }
+
+  /**
    * @returns {this is this & {  title: string;  username?: string;  firstName?: undefined;  lastName?: undefined;  forum?: undefined;  threadId?: undefined; inTopic?: undefined; isDirectMessage: false }}
    */
   isChannel() {
